@@ -1,5 +1,7 @@
 # Connect Market deployment
 
+Документация для разработчиков и подключения AI-агентов: `docs/README.ru.md`.
+
 Connect Market is our fork of Spree. It runs at **https://market.cnt.me**:
 
 | Path | What |
