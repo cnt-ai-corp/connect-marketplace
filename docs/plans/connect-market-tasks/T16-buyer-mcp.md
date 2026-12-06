@@ -147,3 +147,7 @@ Run `deploy/connect-market/server/script/vps-rspec.sh t16 spec/requests/connect_
 - [ ] Toolsets and read-only work on both buyer and seller servers, for list and call.
 - [ ] Only the buyer's own data is visible.
 - [ ] Specs pass; full suite passes.
+
+## Amendment — cross-role refusals (required spec cases)
+
+`/api/v3/store/mcp` returns 401 for each of these: a staff OAuth token, a `csk_` seller key, a seller JWT, and a publishable key on a tool that needs a customer. Also add the reverse cases to this task's own spec: a buyer OAuth token sent to `/api/v3/admin/mcp` and to `/api/v3/seller/mcp` gets 401.

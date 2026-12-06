@@ -124,3 +124,18 @@ Run `deploy/connect-market/server/script/vps-rspec.sh t13 spec/requests/connect_
 - [ ] Consent API works only for signed-in customers and allow-listed clients.
 - [ ] Token exchange gives a customer-owned token with scope `shop` and audience `/api/v3/store`.
 - [ ] Spec passes; full suite passes (including T06).
+
+## Amendment — security requirements and interaction with T06 (required)
+
+1. **T06 already prepends `AuthorizationsController#new`** (`ConnectMarket::AdminReturnTo::AuthorizeRemembersConsent`). It sets the staff return cookie only when `resource` is blank or names the admin resource. If your buyer flow passes through `/oauth/authorize`, it must send the buyer resource and must not call into the dashboard redirect: route buyer clients to the storefront consent page **before** `super`. Your module is prepended after T06's, so it runs first. Write this order down in your initializer comment. Add a spec showing that a buyer authorize request sets no `cm_admin_return_to` cookie and never redirects to `/dashboard`.
+2. **The grant-issuing endpoint** that the T15 consent page calls must:
+   - require a customer session JWT, never a publishable key alone;
+   - require PKCE with S256 (reject `plain` and missing challenges);
+   - match `redirect_uri` exactly against the client's registered URIs;
+   - issue codes that live 60 seconds at most and work only once;
+   - return `state` unchanged;
+   - bind the grant's `resource` to the buyer MCP resource.
+   Each rule needs one spec case.
+3. **The consent page** (T15) must send `Content-Security-Policy: frame-ancestors 'none'`. Put that requirement into T15's checklist when you hand off.
+4. **Pre-registered clients.** Before you write any redirect URI for Claude, ChatGPT or Cursor, confirm it from each vendor's current official documentation (use WebSearch or WebFetch). Cite the URL in a code comment. If you cannot confirm a URI, leave that client out and say so in NOTES.
+5. **Audience.** Staff tokens are recognised by `token.resource` matching `Spree::Api::Oauth.resources[:admin]` (`admin_audience_matches?`). Register the buyer resource with `Spree::Api::Oauth.register` (or the method `oauth.rb` line ~61 exposes) from our initializer, and give buyer tokens only that resource.

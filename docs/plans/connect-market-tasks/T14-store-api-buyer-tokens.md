@@ -103,3 +103,7 @@ Run `deploy/connect-market/server/script/vps-rspec.sh t14 spec/requests/connect_
 - [ ] JWT sessions unchanged.
 - [ ] Rate-limit bucket uses a digest.
 - [ ] Spec passes; full suite passes.
+
+## Amendment — cross-role refusals (required spec cases)
+
+The Store API must not accept, as a buyer token: a staff OAuth token (admin resource), a `csk_` seller key, or a seller JWT. Each request returns 401 and is never treated as a customer.

@@ -23,3 +23,11 @@
    - Fill the client IDs into `deploy/connect-market/docs/mcp/*.ru.md` (T18's TODO list) and commit.
    - Update the RFC status, and the memory notes for deploy and brand.
 8. **Hand-off to the user.** Release tag, links to the guides, and the one manual check each audience needs: a staff consent, a seller key, and a buyer consent.
+
+## Amendment — release checks (orchestrator)
+
+- Confirm `deploy.sh` runs `db:migrate`; T01 adds a table.
+- After deploy, run `bin/rails connect_market:brand` once on production.
+- Register the staff MCP client in Settings → AI agents, and have a staff member do one real consent in their own browser.
+- Confirm the storefront build takes the fork's `main` with the brand and SDK commits.
+- Rebuild the dashboards and rerun the T03 dist grep. If the SDK migration URL is still there, add the built SDK `dist` paths to the Vite plugin.
