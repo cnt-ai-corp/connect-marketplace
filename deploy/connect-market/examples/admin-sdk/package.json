@@ -1,0 +1,12 @@
+{
+  "name": "connect-market-admin-sdk-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@spree/admin-sdk": "npm:@cnt-ai/market-admin-sdk@^6.0.700"
+  }
+}
