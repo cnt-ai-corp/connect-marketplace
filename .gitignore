@@ -82,3 +82,10 @@ packages/cli/src/generated
 *.tsbuildinfo
 .claude/scheduled_tasks.lock
 CLAUDE.local.md
+
+# Connect Market: the deployed Rails app (the rule above is for local clones)
+!/deploy/connect-market/server/
+/deploy/connect-market/server/.env
+/deploy/connect-market/server/log/*.log
+/deploy/connect-market/server/tmp/*
+/deploy/connect-market/server/storage/*

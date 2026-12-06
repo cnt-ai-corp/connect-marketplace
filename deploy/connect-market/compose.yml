@@ -1,0 +1,69 @@
+# Connect Market on one host: Caddy (TLS) → Rails, plus PostgreSQL.
+# Lives in /opt/marketplace on the server next to its .env (never committed).
+# Only Caddy publishes ports; Rails and PostgreSQL stay on the compose network.
+# Uploaded files live in bunny.net S3, never on this host. The .env is
+# written by the deploy workflow from the repository's GitHub secrets.
+
+name: connect-market
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: connect_market
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: connect_market
+      PGDATA: /var/lib/postgresql/18/docker
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U connect_market
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    image: ${CONNECT_MARKET_IMAGE:-ghcr.io/cnt-ai-corp/connect-marketplace:latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://connect_market:${POSTGRES_PASSWORD}@postgres:5432/connect_market
+      RAILS_ASSUME_SSL: "true"
+      RAILS_FORCE_SSL: "true"
+      RAILS_LOG_TO_STDOUT: "true"
+      SOLID_QUEUE_IN_PUMA: "true"
+      WEB_CONCURRENCY: "1"
+      RAILS_MAX_THREADS: "5"
+    healthcheck:
+      test: curl -fsS http://127.0.0.1:3000/up || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    logging:
+      driver: json-file
+      options: { max-size: 20m, max-file: "5" }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SPREE_HOST: ${SPREE_HOST:?Set SPREE_HOST in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

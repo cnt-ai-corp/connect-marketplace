@@ -1,0 +1,43 @@
+name: Connect Market upstream check
+
+# Weekly: reports how far main is behind spree/spree in an issue (the merge
+# itself is done with the sync-marketplace skill), and switches off upstream
+# workflows that arrived with a sync — only connect-*.yml run in this fork.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Disable upstream workflows
+        run: |
+          gh api "repos/$GH_REPO/actions/workflows" --paginate \
+            --jq '.workflows[] | select(.state == "active") | select(.path | test("^\\.github/workflows/connect-") | not) | .id' |
+            while read -r id; do gh workflow disable "$id"; done
+
+      - name: Report upstream drift
+        run: |
+          behind=$(gh api "repos/$GH_REPO/compare/main...spree:spree:main" --jq '.ahead_by')
+          title="Upstream sync: main is behind spree/spree"
+          issue=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ "$behind" -eq 0 ]; then
+            [ -n "$issue" ] && gh issue close "$issue" --comment "main is up to date with spree/spree."
+            exit 0
+          fi
+          body="main is **$behind** commits behind [spree/spree](https://github.com/spree/spree/compare/${GITHUB_SHA}...main). Merge them with the \`sync-marketplace\` skill (\`/sync-marketplace\` in Claude Code)."
+          if [ -n "$issue" ]; then
+            gh issue edit "$issue" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

@@ -1,0 +1,6 @@
+{$SPREE_HOST} {
+	encode zstd gzip
+	reverse_proxy web:3000 {
+		header_up X-Forwarded-Proto https
+	}
+}

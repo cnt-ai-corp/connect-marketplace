@@ -1,0 +1,17 @@
+**/node_modules
+**/dist
+**/.turbo
+**/.tanstack
+.git
+.github
+.claude
+docs
+server
+storefront
+**/spec
+**/e2e
+**/*.log
+deploy/connect-market/server/.env*
+deploy/connect-market/server/log/*
+deploy/connect-market/server/tmp/*
+deploy/connect-market/server/storage/*
