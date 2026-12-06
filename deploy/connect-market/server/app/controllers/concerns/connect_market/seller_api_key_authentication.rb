@@ -83,9 +83,11 @@ module ConnectMarket
     end
 
     def rate_limit_bucket
-      return super unless seller_api_key_request?
+      # Only a real key gets its own bucket; a made-up csk_ value shares the
+      # caller's IP bucket, so guessing keys stays rate limited.
+      return super unless seller_api_key
 
-      "csk:#{Spree::ApiKey.compute_token_digest(seller_api_key_token)}"
+      "csk:#{seller_api_key.prefixed_id}"
     end
   end
 end
