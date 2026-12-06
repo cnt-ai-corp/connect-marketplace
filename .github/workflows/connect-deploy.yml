@@ -159,6 +159,7 @@ jobs:
           ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
           STORE_COUNTRY: ${{ vars.STORE_COUNTRY || 'RU' }}
           STORE_LOCALE: ${{ vars.STORE_LOCALE || 'ru' }}
+          CONNECT_BUYER_OAUTH_CLIENT_IDS: ${{ vars.CONNECT_BUYER_OAUTH_CLIENT_IDS }}
           CONNECT_MARKET_IMAGE: ${{ needs.build.outputs.image }}
           STOREFRONT_IMAGE: ${{ needs.build-storefront.outputs.image }}
         run: |
@@ -168,7 +169,7 @@ jobs:
             CONNECT_ID_CLIENT_SECRET S3_SECRET_ACCESS_KEY ADMIN_PASSWORD SPREE_HOST CDN_HOST \
             CONNECT_ID_ISSUER CONNECT_ID_CLIENT_ID CONNECT_ID_PASSWORD_LOGIN S3_ENDPOINT S3_BUCKET \
             S3_ACCESS_KEY_ID S3_REGION ADMIN_EMAIL STORE_COUNTRY STORE_LOCALE SPREE_PUBLISHABLE_KEY \
-            CONNECT_MARKET_IMAGE STOREFRONT_IMAGE; do
+            CONNECT_BUYER_OAUTH_CLIENT_IDS CONNECT_MARKET_IMAGE STOREFRONT_IMAGE; do
             printf '%s=%s\n' "$key" "${!key}"
           done > "$RUNNER_TEMP/marketplace.env"
 
