@@ -1,0 +1,11 @@
+ru:
+  spree:
+    api:
+      errors:
+        api_version_removed: 'API %{version} удалён. Используйте API v3: Store API (/api/v3/store) для витрин и приложений или Admin API (/api/v3/admin) для панели управления.'
+    locales_not_listed: 'включает языки, которые Connect Market не поддерживает: %{codes}'
+    shipping_labels:
+      errors:
+        uploaded_not_refundable: Загруженная этикетка куплена не через Connect Market, поэтому её нельзя вернуть. Удалите её.
+    tax_providers:
+      internal: Налоговые ставки Connect Market

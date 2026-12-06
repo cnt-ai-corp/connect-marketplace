@@ -39,6 +39,7 @@ services:
       SOLID_QUEUE_IN_PUMA: "true"
       WEB_CONCURRENCY: "1"
       RAILS_MAX_THREADS: "5"
+      SPREE_UPDATE_CHECK_DISABLED: "true"
       # Every storefront request reaches Rails from this one host, so the
       # per-IP limits count the whole shop at once. Sign-in is Connect ID
       # only: there is no password to guess behind the login limit.

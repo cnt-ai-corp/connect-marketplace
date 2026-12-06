@@ -1,0 +1,11 @@
+en:
+  spree:
+    api:
+      errors:
+        api_version_removed: 'API %{version} was removed. Use API v3: the Store API (/api/v3/store) for storefronts and apps, or the Admin API (/api/v3/admin) for the back office.'
+    locales_not_listed: 'includes locales Connect Market does not support: %{codes}'
+    shipping_labels:
+      errors:
+        uploaded_not_refundable: An uploaded label was not bought through Connect Market and cannot be refunded — delete it instead
+    tax_providers:
+      internal: Connect Market tax rates
