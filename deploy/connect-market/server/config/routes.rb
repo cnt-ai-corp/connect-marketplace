@@ -19,6 +19,13 @@ Rails.application.routes.draw do
     get 'callback', action: :callback, as: :connect_id_seller_callback
   end
 
+  scope '/api/v3/seller/connect', module: 'connect_market', defaults: { format: :json } do
+    get 'api_keys', to: 'seller_api_keys#index'
+    post 'api_keys', to: 'seller_api_keys#create'
+    delete 'api_keys/:id', to: 'seller_api_keys#destroy'
+    get 'api_key_scopes', to: 'seller_api_key_scopes#index'
+  end
+
   # With Connect ID as the only way in, every self-service password door is
   # closed too. A password set through any of them would let whoever set it
   # into the account its real owner later reaches through Connect ID.
