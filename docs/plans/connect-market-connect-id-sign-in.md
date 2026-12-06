@@ -139,6 +139,8 @@ The storefront is our fork `cnt-ai-corp/connect-market-storefront` of `spree/sto
 - New Connect Market code goes under `deploy/connect-market/` or the storefront fork, never into `spree/` or `packages/`.
 - Do not grant staff or seller rights from provider claims or roles. Spree membership is the only authorization source.
 - Any new secret goes into the repository's GitHub secrets and the workflow's `.env` step.
+- Email is optional. Some Connect ID users have none: phone-only users carry Zitadel's `<digits>@phone.id.cnt.me`, and others have no email claim. People are identified by `sub`, never by email. A customer without a verified email gets `<sub>@no-email.id.cnt.me` (`ConnectId::SyntheticEmail`); mail to either synthetic domain is dropped by an ActionMailer interceptor. Every feature, including checkout and notifications, must work without a real email.
+- Connect ID test accounts (`*.test`, +7 999 000 010x, fixed codes) may sign in on production. Customers created from them get `metadata.connect_id_test_account = true`, so they can be filtered or cleaned.
 
 ## Open Questions
 

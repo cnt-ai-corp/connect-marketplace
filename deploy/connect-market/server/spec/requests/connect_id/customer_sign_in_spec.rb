@@ -32,11 +32,41 @@ RSpec.describe 'Connect ID sign-in for customers' do
     expect(response).to have_http_status(:ok)
   end
 
-  it 'refuses an email Connect ID has not verified' do
+  # Connect ID does not require an email; every customer feature must still
+  # work, so the account gets an address that receives no mail.
+  it 'creates a customer who has no email in Connect ID' do
+    stub_connect_id(claims: { sub: '395449937296359428' })
+
+    expect { sign_in }.to change(Spree.customer_class, :count).by(1)
+
+    expect(response).to have_http_status(:ok)
+    expect(Spree.customer_class.last.email).to eq('395449937296359428@no-email.id.cnt.me')
+  end
+
+  it 'never uses an email Connect ID has not verified' do
+    create(:customer, email: 'eve@cnt.test', password: 'secret123', password_confirmation: 'secret123')
     stub_connect_id(claims: { sub: 'cid-2', email: 'eve@cnt.test', email_verified: false })
 
-    expect { sign_in }.not_to change(Spree.customer_class, :count)
-    expect(response).to have_http_status(:unauthorized)
+    expect { sign_in }.to change(Spree.customer_class, :count).by(1)
+
+    expect(response).to have_http_status(:ok)
+    expect(Spree.customer_class.last.email).to eq('cid-2@no-email.id.cnt.me')
+  end
+
+  it 'keeps a phone-only customer on the address Connect ID gives them' do
+    stub_connect_id(claims: { sub: 'cid-3', email: '79161234567@phone.id.cnt.me', email_verified: true })
+
+    sign_in
+
+    expect(Spree.customer_class.last.email).to eq('79161234567@phone.id.cnt.me')
+  end
+
+  it 'marks Connect ID test accounts' do
+    stub_connect_id(claims: { sub: 'cid-qa', email: 'qa@connect-id.test', email_verified: true })
+
+    sign_in
+
+    expect(Spree.customer_class.last.metadata).to eq('connect_id_test_account' => true)
   end
 
   # Whoever set a password on an address before its owner arrived through

@@ -15,6 +15,8 @@
 # every surface, leaving Connect ID as the only way in (see config/routes.rb
 # for the registration and password-reset routes it closes).
 Rails.application.config.after_initialize do
+  ActionMailer::Base.register_interceptor(ConnectId::SyntheticEmail)
+
   next unless ENV['CONNECT_ID_CLIENT_ID'].present? && ENV['CONNECT_ID_CLIENT_SECRET'].present?
 
   origin = "https://#{ENV.fetch('SPREE_HOST')}"

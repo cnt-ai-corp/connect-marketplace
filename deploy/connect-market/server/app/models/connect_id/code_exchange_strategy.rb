@@ -56,15 +56,19 @@ module ConnectId
       result
     end
 
-    # A first Connect ID login for an email nobody uses yet.
+    # A first Connect ID sign-in by someone with no account yet. Connect ID
+    # does not require an email, and an unverified one is never trusted, so
+    # without a verified email the account gets a synthetic address instead.
     def provision_user(claims)
-      return not_provisioned_failure unless email_claim_trusted?(claims) && claims['email'].present?
+      email = claims['email'].presence if email_claim_trusted?(claims)
+      email ||= SyntheticEmail.for(claims['sub'])
 
       user = user_class.transaction do
         user_class.create!(
-          email: claims['email'],
+          email: email,
           first_name: claims['given_name'],
-          last_name: claims['family_name']
+          last_name: claims['family_name'],
+          metadata: SyntheticEmail.test_account?(email) ? { 'connect_id_test_account' => true } : {}
         ).tap do |created|
           created.identities.create!(provider: registry_key, uid: claims['sub'], info: identity_info(claims))
         end
