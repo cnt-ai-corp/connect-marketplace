@@ -36,6 +36,12 @@ Rails.application.routes.draw do
     delete 'authorization', to: 'buyer_oauth_authorizations#destroy'
   end
 
+  # Connected AI apps: the shopper's own session only, never a buyer OAuth token.
+  scope '/api/v3/store/connect', module: 'connect_market', defaults: { format: :json } do
+    get 'agent_apps', to: 'buyer_agent_apps#index'
+    delete 'agent_apps/:id', to: 'buyer_agent_apps#destroy'
+  end
+
   # With Connect ID as the only way in, every self-service password door is
   # closed too. A password set through any of them would let whoever set it
   # into the account its real owner later reaches through Connect ID.
