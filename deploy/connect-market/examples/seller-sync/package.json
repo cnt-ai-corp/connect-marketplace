@@ -1,0 +1,9 @@
+{
+  "name": "connect-market-seller-sync",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@spree/seller-sdk": "npm:@cnt-ai/market-seller-sdk@^6.0.700"
+  }
+}
