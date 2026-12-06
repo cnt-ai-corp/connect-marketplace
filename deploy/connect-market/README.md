@@ -4,16 +4,18 @@ Connect Market is our fork of Spree. It runs at **https://market.cnt.me**:
 
 | Path | What |
 | --- | --- |
-| `/dashboard` | Admin dashboard; sign-in through Connect ID (Zitadel) only |
-| `/sellers` | Seller panel; email and password |
+| `/` | Storefront for customers ([connect-market-storefront](https://github.com/cnt-ai-corp/connect-market-storefront), Next.js) |
+| `/dashboard` | Admin dashboard |
+| `/sellers` | Seller panel |
 | `/api/v3/store`, `/api/v3/admin`, `/api/v3/seller` | REST APIs |
 | `/api/v3/admin/mcp` | MCP server for the back office |
 
 ## Layout
 
 - `Dockerfile` — one image built from the repository root. It holds the Rails app (`server/`, which runs the Spree gems of this monorepo) and the dashboard and seller panel, built from `packages/`.
-- `compose.yml` — PostgreSQL, Rails (Solid Queue runs inside Puma) and Caddy, which handles TLS. Only Caddy publishes ports.
-- `deploy.sh` — runs on the server: switches to an image and waits for `/up`.
+- `compose.yml` — PostgreSQL, Rails (Solid Queue runs inside Puma), the storefront and Caddy, which handles TLS. Only Caddy publishes ports.
+- `Caddyfile` — sends the API, dashboards, uploads and Rails tooling to Rails, and every other path to the storefront.
+- `deploy.sh` — runs on the server: switches to a Rails image and a storefront image and waits until both are healthy.
 - `env.example` — the server's `.env`. The real file lives only on the server.
 
 ## Server
@@ -30,12 +32,13 @@ Publish a GitHub Release whose tag starts with `market-v`:
 gh release create market-v2026.12.06 --target main --generate-notes
 ```
 
-`.github/workflows/connect-deploy.yml` builds `ghcr.io/cnt-ai-corp/connect-marketplace:<tag>`, copies `compose.yml`, `Caddyfile` and `deploy.sh` to the server, and runs the deploy. Migrations run when the container starts. To redeploy any ref, run the workflow by hand.
+`.github/workflows/connect-deploy.yml` builds `ghcr.io/cnt-ai-corp/connect-marketplace:<tag>` and the storefront image `ghcr.io/cnt-ai-corp/connect-marketplace-storefront:<tag>-sf-<sha>` (from the storefront fork at the `STOREFRONT_REF` variable, default `main`; its pages are prerendered against the live API), copies `compose.yml`, `Caddyfile` and `deploy.sh` to the server, and runs the deploy. Migrations run when the container starts. To redeploy any ref, run the workflow by hand.
 
 The workflow needs these settings:
 - secret `MARKETPLACE_SSH_KEY` — the `deploy` user's private key;
 - secret `MARKETPLACE_KNOWN_HOSTS` — the server's host key;
-- variable `MARKETPLACE_HOST` — the server address.
+- variable `MARKETPLACE_HOST` — the server address;
+- secret `SPREE_PUBLISHABLE_KEY` — the store's publishable API key named "Connect Market storefront".
 
 ## Upstream
 
@@ -43,4 +46,16 @@ Upstream Spree is merged into `main` with the `sync-marketplace` Claude Code ski
 
 ## Connect ID
 
-The OIDC client `cnt-market-web` lives in the `connect` project of Connect ID. Its issuer is `https://login.cnt.me`, and its redirect is `https://market.cnt.me/api/v3/admin/auth/callback/zitadel`. A Connect ID login never creates an admin. It links to an existing admin whose email matches the verified Connect ID email, so invite admins with their Connect ID email first. Password sign-in is off (`CONNECT_ID_PASSWORD_LOGIN=false`, a repository variable). Spree has no SSO for the seller panel yet, so sellers sign in with email and password.
+Everyone signs in through Connect ID (Zitadel), client `cnt-market-web` in the `connect` project, issuer `https://login.cnt.me`. Design: `docs/plans/connect-market-connect-id-sign-in.md`.
+
+| Who | Callback | First sign-in |
+| --- | --- | --- |
+| Staff | `/api/v3/admin/auth/callback/zitadel` | links to an invited admin with the same verified email |
+| Sellers | `/api/v3/seller/auth/connect_id/callback` | links to an invited seller member with the same verified email |
+| Customers | `/auth/connect-id/callback` (storefront) | creates the customer |
+
+- Connect ID accounts are matched by `sub`. Email is optional: a customer without a verified email gets `<sub>@no-email.id.cnt.me`, and no mail goes to it.
+- With `CONNECT_ID_PASSWORD_LOGIN=false` (a repository variable), password sign-in, registration and password resets are closed everywhere.
+- Connect ID test accounts can sign in. Customers created from them carry `metadata.connect_id_test_account = true`.
+
+Break-glass if Connect ID is down: on the server, set a password with `docker compose exec web bin/rails runner`, set the variable `CONNECT_ID_PASSWORD_LOGIN=true`, and redeploy. Switch it back afterwards.

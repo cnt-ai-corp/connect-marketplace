@@ -1,4 +1,5 @@
-# Connect Market on one host: Caddy (TLS) → Rails, plus PostgreSQL.
+# Connect Market on one host: Caddy (TLS) → Rails and the Next.js storefront,
+# plus PostgreSQL.
 # Lives in /opt/marketplace on the server next to its .env (never committed).
 # Only Caddy publishes ports; Rails and PostgreSQL stay on the compose network.
 # Uploaded files live in bunny.net S3, never on this host. The .env is
@@ -38,6 +39,12 @@ services:
       SOLID_QUEUE_IN_PUMA: "true"
       WEB_CONCURRENCY: "1"
       RAILS_MAX_THREADS: "5"
+      # Every storefront request reaches Rails from this one host, so the
+      # per-IP limits count the whole shop at once. Sign-in is Connect ID
+      # only: there is no password to guess behind the login limit.
+      SPREE_RATE_LIMIT_PER_KEY: "3000"
+      SPREE_RATE_LIMIT_LOGIN: "120"
+      SPREE_RATE_LIMIT_REFRESH: "600"
     healthcheck:
       test: curl -fsS http://127.0.0.1:3000/up || exit 1
       interval: 10s
@@ -48,10 +55,38 @@ services:
       driver: json-file
       options: { max-size: 20m, max-file: "5" }
 
+  storefront:
+    image: ${STOREFRONT_IMAGE:-ghcr.io/cnt-ai-corp/connect-marketplace-storefront:latest}
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      # Through Caddy by the public name (see its network alias below), so
+      # TLS and Rails' host checks see the same request a browser makes.
+      SPREE_API_URL: https://${SPREE_HOST}
+      SPREE_PUBLISHABLE_KEY: ${SPREE_PUBLISHABLE_KEY:?Set SPREE_PUBLISHABLE_KEY in .env}
+      NEXT_PUBLIC_SITE_URL: https://${SPREE_HOST}
+      CONNECT_ID_ISSUER: ${CONNECT_ID_ISSUER}
+      CONNECT_ID_CLIENT_ID: ${CONNECT_ID_CLIENT_ID}
+    healthcheck:
+      test: wget -qO /dev/null http://127.0.0.1:3001/favicon.ico || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: 20m, max-file: "5" }
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
-    depends_on: [web]
+    depends_on: [web, storefront]
+    networks:
+      default:
+        aliases:
+          - ${SPREE_HOST}
     ports:
       - "80:80"
       - "443:443"

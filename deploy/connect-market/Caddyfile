@@ -1,6 +1,19 @@
+# Rails owns the API, the dashboards, uploads (the CDN pulls /rails/*) and its
+# own tooling; the storefront owns every other path, Connect ID sign-in
+# included.
 {$SPREE_HOST} {
 	encode zstd gzip
-	reverse_proxy web:3000 {
-		header_up X-Forwarded-Proto https
+
+	@rails path /api/v3/* /dashboard /dashboard/* /sellers /sellers/* /rails/* /oauth/* /.well-known/* /jobs /jobs/* /assets/* /up
+	handle @rails {
+		reverse_proxy web:3000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	handle {
+		reverse_proxy storefront:3001 {
+			header_up X-Forwarded-Proto https
+		}
 	}
 }

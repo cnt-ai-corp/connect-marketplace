@@ -1,7 +1,9 @@
 name: Connect Market deploy
 
-# Publishing a GitHub Release tagged market-v* builds the image and deploys
-# it to market.cnt.me. Run it by hand to redeploy any ref.
+# Publishing a GitHub Release tagged market-v* builds the Rails and storefront
+# images and deploys them to market.cnt.me. Run it by hand to redeploy any ref.
+# The storefront is built from cnt-ai-corp/connect-market-storefront at
+# STOREFRONT_REF (a repository variable, default main) or the input below.
 on:
   release:
     types: [published]
@@ -11,6 +13,9 @@ on:
         description: Branch, tag or commit to deploy
         default: main
         required: true
+      storefront_ref:
+        description: Storefront branch, tag or commit (default the STOREFRONT_REF variable, else main)
+        required: false
 
 concurrency:
   group: connect-market-deploy
@@ -22,6 +27,7 @@ permissions:
 
 env:
   IMAGE: ghcr.io/cnt-ai-corp/connect-marketplace
+  STOREFRONT_IMAGE: ghcr.io/cnt-ai-corp/connect-marketplace-storefront
 
 jobs:
   build:
@@ -61,8 +67,52 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  build-storefront:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'market-v')
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: cnt-ai-corp/connect-market-storefront
+          ref: ${{ inputs.storefront_ref || vars.STOREFRONT_REF || 'main' }}
+
+      - id: meta
+        run: |
+          tag="${{ github.event.release.tag_name }}"
+          [ -n "$tag" ] || tag="sha-${GITHUB_SHA::7}"
+          echo "image=${STOREFRONT_IMAGE}:${tag}-sf-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      # NEXT_PUBLIC_* values are inlined at build. The upstream Dockerfile
+      # takes no argument for them, but it copies .env.production.
+      - name: Write build environment
+        run: printf 'NEXT_PUBLIC_SITE_URL=https://%s\n' "${{ vars.SPREE_HOST }}" > .env.production
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Pages are prerendered against the live Spree API.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: |
+            SPREE_API_URL=https://${{ vars.SPREE_HOST }}
+            SPREE_PUBLISHABLE_KEY=${{ secrets.SPREE_PUBLISHABLE_KEY }}
+          tags: |
+            ${{ steps.meta.outputs.image }}
+            ${{ env.STOREFRONT_IMAGE }}:latest
+          cache-from: type=gha,scope=storefront
+          cache-to: type=gha,mode=max,scope=storefront
+
   deploy:
-    needs: build
+    needs: [build, build-storefront]
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -91,6 +141,7 @@ jobs:
           CONNECT_ID_CLIENT_SECRET: ${{ secrets.CONNECT_ID_CLIENT_SECRET }}
           S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          SPREE_PUBLISHABLE_KEY: ${{ secrets.SPREE_PUBLISHABLE_KEY }}
           SPREE_HOST: ${{ vars.SPREE_HOST }}
           CDN_HOST: ${{ vars.CDN_HOST }}
           CONNECT_ID_ISSUER: ${{ vars.CONNECT_ID_ISSUER }}
@@ -104,13 +155,15 @@ jobs:
           STORE_COUNTRY: ${{ vars.STORE_COUNTRY || 'RU' }}
           STORE_LOCALE: ${{ vars.STORE_LOCALE || 'ru' }}
           CONNECT_MARKET_IMAGE: ${{ needs.build.outputs.image }}
+          STOREFRONT_IMAGE: ${{ needs.build-storefront.outputs.image }}
         run: |
           umask 077
           for key in SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY \
             ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT \
             CONNECT_ID_CLIENT_SECRET S3_SECRET_ACCESS_KEY ADMIN_PASSWORD SPREE_HOST CDN_HOST \
             CONNECT_ID_ISSUER CONNECT_ID_CLIENT_ID CONNECT_ID_PASSWORD_LOGIN S3_ENDPOINT S3_BUCKET \
-            S3_ACCESS_KEY_ID S3_REGION ADMIN_EMAIL STORE_COUNTRY STORE_LOCALE CONNECT_MARKET_IMAGE; do
+            S3_ACCESS_KEY_ID S3_REGION ADMIN_EMAIL STORE_COUNTRY STORE_LOCALE SPREE_PUBLISHABLE_KEY \
+            CONNECT_MARKET_IMAGE STOREFRONT_IMAGE; do
             printf '%s=%s\n' "$key" "${!key}"
           done > "$RUNNER_TEMP/marketplace.env"
 
@@ -118,10 +171,11 @@ jobs:
         env:
           HOST: deploy@${{ vars.MARKETPLACE_HOST }}
           IMAGE: ${{ needs.build.outputs.image }}
+          SF_IMAGE: ${{ needs.build-storefront.outputs.image }}
         run: |
           cd deploy/connect-market
           scp compose.yml Caddyfile deploy.sh "$HOST:/opt/marketplace/"
           scp "$RUNNER_TEMP/marketplace.env" "$HOST:/opt/marketplace/.env"
           rm "$RUNNER_TEMP/marketplace.env"
           echo "${{ secrets.GITHUB_TOKEN }}" | ssh "$HOST" docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          ssh "$HOST" "/opt/marketplace/deploy.sh '$IMAGE'; status=\$?; docker logout ghcr.io >/dev/null; exit \$status"
+          ssh "$HOST" "/opt/marketplace/deploy.sh '$IMAGE' '$SF_IMAGE'; status=\$?; docker logout ghcr.io >/dev/null; exit \$status"
