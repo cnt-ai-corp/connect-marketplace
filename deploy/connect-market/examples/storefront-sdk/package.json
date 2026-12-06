@@ -1,0 +1,13 @@
+{
+  "name": "connect-market-storefront-sdk-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "products": "node index.mjs",
+    "webhook": "node webhook.mjs"
+  },
+  "dependencies": {
+    "@spree/sdk": "npm:@cnt-ai/market-sdk@^6.0.700"
+  }
+}
