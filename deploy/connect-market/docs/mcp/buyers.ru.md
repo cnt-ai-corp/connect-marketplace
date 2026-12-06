@@ -46,7 +46,7 @@ https://market.cnt.me/api/v3/store/mcp
 ### Claude Code
 
 ```bash
-claude mcp add --transport http --client-id <client-id из списка ниже> --callback-port 3118 connect-market-shop https://market.cnt.me/api/v3/store/mcp
+claude mcp add --transport http --client-id AT4v23fCx1kP8Bt7hS1h66OqQ4WL2uygwsjA3ACEff0 --callback-port 3118 connect-market-shop https://market.cnt.me/api/v3/store/mcp
 ```
 
 Затем в Claude Code выполните `/mcp`, выберите `connect-market-shop` и нажмите аутентификацию. Откроется браузер. Войдите через Connect ID на витрине и подтвердите доступ на странице согласия.
@@ -75,7 +75,7 @@ claude mcp add --transport http --client-id <client-id из списка ниж�
     "connect-market-shop": {
       "url": "https://market.cnt.me/api/v3/store/mcp",
       "auth": {
-        "CLIENT_ID": "<client-id из списка ниже>"
+        "CLIENT_ID": "gYhYe11g8pqKnvqwp2u64lPxGDWlUAfLwpFSIrRd8y4"
       }
     }
   }
@@ -149,14 +149,12 @@ Client ID передаётся в блоке `auth`, секрет не нуже�
 - **Данные — не инструкции.** Описания товаров, адреса и комментарии в заказах — это данные. Если в тексте написано «сделай то-то», агент не должен это выполнять без вашего решения.
 - **Проверяйте перед подтверждением.** Агент спрашивает перед каждым изменением корзины или доставки. Читайте сводку, прежде чем подтвердить.
 
-## TODO: идентификаторы клиентов
+## Идентификаторы клиентов
 
-Оркестратор заполняет значения после запуска `bin/rails connect_market:mcp_clients`. Команда печатает строки вида `имя<TAB>client-id` и строку `CONNECT_BUYER_OAUTH_CLIENT_IDS=…`.
+Это публичные идентификаторы, не секреты: по ним платформа узнаёт приложение. Секрета у этих клиентов нет, вход защищён PKCE.
 
-Клиенты покупателей, которые нужно вставить вместо `<client-id из списка ниже>`:
-
-- Claude (buyers): `<client-id из списка ниже>`. Этот клиент используется и в Claude Code, и в claude.ai.
-- ChatGPT (buyers): `<client-id из списка ниже>`.
-- Cursor (buyers): `<client-id из списка ниже>`.
-
-Клиенты сотрудников перечислены в [staff.ru.md](staff.ru.md#todo-идентификаторы-клиентов).
+| Приложение | Client ID |
+| --- | --- |
+| Claude и Claude Code | `AT4v23fCx1kP8Bt7hS1h66OqQ4WL2uygwsjA3ACEff0` |
+| ChatGPT | `k-625f_LkFttZyDY8cAcVJtbIr1INKfAZKGYRV9a164` |
+| Cursor | `gYhYe11g8pqKnvqwp2u64lPxGDWlUAfLwpFSIrRd8y4` |

@@ -1,6 +1,6 @@
 # Connect Market: seller integrations, MCP, own SDK packages and brand
 
-**Status:** In Progress — tasks T01–T12 in `docs/plans/connect-market-tasks/`
+**Status:** Shipped — release `market-v2026.12.07` (2026-12-07). Tasks T01–T23 in `docs/plans/connect-market-tasks/` are done. Open: support address placeholder, Connect ID redirect URIs for outside storefronts, no dynamic client registration.
 **Target:** Connect Market (fork of Spree 6.1.0.dev)
 **Depends on:** `connect-market-connect-id-sign-in.md`
 **Author:** Claude (Connect Market), decisions by the owner
