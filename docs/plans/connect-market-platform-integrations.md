@@ -32,7 +32,7 @@ Full reports are in the session transcript. These are the conclusions.
 - **Seller MCP does not exist.** `docs/plans/6.1-store-mcp-server.md` gives the pattern: a second endpoint (not a mode), one registry per surface, tools that call the surface's own API through `Spree::AgentTools::ApiDispatch`, and `Spree::Mcp::ToolAdapter` reused.
 - **npm.**
   - The Docker image already builds the dashboards from the workspace. Only the storefront installs `@spree/sdk` (and `@spree/cli` for e2e) from npm.
-  - Rename at publish time only: keep `@spree/*` names in source and in built files, publish as `@cnt-ai/x`, and point internal dependencies at our packages with npm aliases (`"@spree/core": "npm:@cnt-ai/core@6.0.700"`). Consumers alias too: `"@spree/sdk": "npm:@cnt-ai/sdk@^6.0.700"`.
+  - Rename at publish time only: keep `@spree/*` names in source and in built files, publish as `@cnt-ai/x`, and point internal dependencies at our packages with npm aliases (`"@spree/core": "npm:@cnt-ai/market-core@6.0.700"`). Consumers alias too: `"@spree/sdk": "npm:@cnt-ai/market-sdk@^6.0.700"`.
   - Version scheme `major.minor.(upstreamPatch*100+n)`, so upstream 6.0.7 becomes 6.0.700, 6.0.701 and so on. A prerelease suffix would sort below 6.0.7 and break existing ranges.
 - **Brand.**
   - Spree text lives mostly in the storefront (footer, hero, logo, OG image, favicon) and the dashboards: titles, favicons, login artwork, docs, community and feedback links, update notices, enterprise upsell, and 59 locale keys.
@@ -125,7 +125,7 @@ Full reports are in the session transcript. These are the conclusions.
   4. runs `npm publish --access public` with `NPM_TOKEN`, skipping versions that already exist.
 - The version is computed from the package's own version: patch × 100 + `CONNECT_PATCH` (default 0).
 - **Verification:** install the packed tarballs into a scratch project outside the workspace and type-check an import of each SDK.
-- **Storefront (T09):** `"@spree/sdk": "npm:@cnt-ai/sdk@^6.0.700"`, `"@spree/cli": "npm:@cnt-ai/cli@…"` (or drop the CLI and use the API), `npx @spree/cli` changed to `pnpm exec spree`, lockfile regenerated.
+- **Storefront (T09):** `"@spree/sdk": "npm:@cnt-ai/market-sdk@^6.0.700"`, `"@spree/cli": "npm:@cnt-ai/market-cli@…"` (or drop the CLI and use the API), `npx @spree/cli` changed to `pnpm exec spree`, lockfile regenerated.
 
 ### 5. Brand (T02, T03, T04)
 
@@ -174,6 +174,105 @@ Full reports are in the session transcript. These are the conclusions.
 
 After each wave the orchestrator reviews, runs `script/vps-rspec.sh` and the JS checks, commits to `main`, and the release workflow deploys.
 
+## Addendum: buyer MCP, staff MCP and developer guides
+
+Added 2026-12-07 after the user asked for MCP for buyers and staff, developer guides for outside sites, and one final release. The research behind it is in `connect-market-mcp-research.md` (Cloudflare Code Mode, Workers OAuth Provider, GitHub toolsets).
+
+### Decisions
+
+10. **One MCP server per audience, not one unified server.**
+
+    | Audience | Endpoint | Credential |
+    | --- | --- | --- |
+    | Staff | `POST /api/v3/admin/mcp` (exists) | OAuth, resource `/api/v3/admin` |
+    | Seller | `POST /api/v3/seller/mcp` (T10) | Seller key `csk_` plus `X-Spree-Seller-Id` |
+    | Buyer | `POST /api/v3/store/mcp` (new) | OAuth, resource `/api/v3/store` |
+
+    Reasons:
+    - **Least privilege.** Each connection carries exactly one role's authority. A buyer agent can never reach a staff tool, even through a bug in tool filtering, because the endpoint never loads staff tools.
+    - **No cross-role escalation.** Each audience has its own token audience (RFC 8707 resource) and its own owner check. A staff token is refused on the buyer endpoint, and the other way round.
+    - **Separate consent.** The person approves "act as a buyer" in the storefront and "act as staff" in the dashboard, with different wording and different scopes.
+    - **Context.** Each server lists at most 12 tools by default. One unified server would list all three sets, or would need a role switch that is itself a privilege boundary inside one token.
+    - **Same pattern as Cloudflare.** Cloudflare keeps one main server per product family. GitHub keeps one server with toolsets: we use toolsets *within* each audience.
+11. **A person with all three roles adds up to three servers**, each named for its role: `connect-market-staff`, `connect-market-seller-<shop>` and `connect-market-shop`. They add only the ones they need; the guides say so.
+12. **A seller member with several sellers** adds one seller server per seller. Each key belongs to exactly one seller (T01), and the server name carries the shop. This keeps a mistaken write on the wrong shop impossible within a connection.
+13. **No model-written code runs on our servers.** Cloudflare's server-side Code Mode needs a V8 sandbox, and Rails has none. We keep the staff pattern instead:
+    - generic describe, search and get tools;
+    - operation tools resolved lazily;
+    - small toolsets.
+
+    If an audience grows past about 40 tools, add `search_operations` and `call_operation` over the OpenAPI document. This is a JSON call, not code.
+14. **Toolsets and read-only on every server.**
+    - The MCP URL accepts `?toolsets=a,b`, or the header `X-Connect-Toolsets: a,b`.
+    - `?read_only=1` lists only non-mutating tools.
+    - Unknown toolset names are ignored.
+    - Default toolsets: staff, the upstream default; seller, `catalog,orders`; buyer, `catalog,cart,orders`.
+    - Filtering only hides tools. Authority always comes from the credential's scopes.
+15. **Buyer authentication is OAuth with a customer audience, not personal keys.** Reasons:
+    - Buyers connect from consumer apps (claude.ai, Claude Desktop, ChatGPT). These accept OAuth connectors and not custom headers.
+    - A pasted long-lived key is the riskiest thing to ask a consumer to handle.
+    - Spree's Doorkeeper set-up already records the resource owner polymorphically, "a customer when a storefront client needs one", and resources register per key. So the whole feature is additive, from our app.
+    - Consent is a storefront page: the buyer signs in with Connect ID there, then approves.
+16. **The Store API accepts buyer OAuth tokens directly.** Buyer MCP tools forward the caller's own bearer, as T10 does, and no JWT is minted.
+    - A prepended module on the Store API base controller resolves a Doorkeeper token whose audience is `/api/v3/store` and whose owner is a customer.
+    - The publishable key header still comes from the store, added server-side.
+    - Account-destroying endpoints are refused for OAuth tokens: profile update, data requests and erasure, password, payment methods.
+17. **Scope `shop`.** Buyer tokens carry one scope, `shop`, added to Doorkeeper's optional scopes from our app. Finer buyer scopes (for example `orders:read` only) are a later phase.
+18. **Payment stays with the person.** The buyer MCP prepares the cart (items, address, delivery method) and returns a storefront checkout link. It never creates payments and never sees card data.
+19. **Pre-registered public OAuth clients.** A rake task registers, idempotently, these clients for both the staff and buyer audiences:
+    - **Claude Code:** `http://localhost:<port>/callback` loopback;
+    - **Claude (claude.ai and Desktop):** `https://claude.ai/api/mcp/auth_callback`;
+    - **Cursor:** `cursor://anysphere.cursor-retrieval/oauth/user-mcp/callback`.
+    
+    Their client IDs are published in the guides. Check each client's current callback URL when the task runs and record the source. DCR and CIMD are open questions.
+20. **Staff MCP brand.** T02 rebrands the server name, the instructions and the 401 message. Tool descriptions also say "Spree fields", so a prepend on `Spree::Mcp::ToolAdapter.build` passes titles and descriptions through `ConnectMarket::Branding.rebrand`. Tool names never change.
+21. **Guides live in `deploy/connect-market/docs/`, in Russian, one per audience, plus an index.** Each has the same sections:
+    - what it gives you;
+    - setup for Claude Code, Claude Desktop / claude.ai, Cursor and generic HTTP;
+    - sign-in or keys;
+    - scopes and toolsets;
+    - revoking access;
+    - troubleshooting;
+    - security.
+    
+    Developer guides cover:
+    - a custom storefront with `@cnt-ai/market-sdk`;
+    - seller integrations (T12);
+    - back-office automation with `@cnt-ai/market-admin-sdk`.
+    
+    Each has a runnable example.
+22. **One release at the end.** After all waves: an integration review, the full spec suite, the storefront checks, then one `connect-deploy` release that ships everything. The orchestrator runs it, not a Haiku agent.
+
+### Design: buyer OAuth flow
+
+1. The client calls `POST /api/v3/store/mcp` with no token.
+   - The response is 401 with `WWW-Authenticate: Bearer resource_metadata="<origin>/api/v3/oauth/protected-resource/store"`.
+   - That document lists `scopes_supported: ["shop"]`. This needs a metadata override for the `store` key.
+2. The client opens `/oauth/authorize?...&resource=<origin>/api/v3/store`.
+   - Our prepend on `Spree::Api::V3::Oauth::AuthorizationsController#consent_url` detects the store resource and redirects to the storefront page `/<country>/<locale>/account/agents/authorize?<same params>`.
+   - Staff requests still go to the dashboard.
+3. The storefront page:
+   - if the buyer is not signed in, it sends them to Connect ID sign-in with `return_to` set back to itself;
+   - it calls `GET /api/v3/store/connect/oauth/authorization?<params>` with the customer's session and shows the client name, the scope and the redirect host;
+   - **Allow** calls `POST` and **Deny** calls `DELETE` on the same path;
+   - both return `{ redirect_uri }`, and the page navigates there.
+4. The Rails consent controller (our app) mirrors the admin one:
+   - it builds `Doorkeeper::OAuth::PreAuthorization` with the current customer as resource owner, scope `shop` and resource `/api/v3/store`;
+   - it accepts only clients flagged for buyers (an allow-list of client UIDs in `CONNECT_BUYER_OAUTH_CLIENT_IDS`).
+5. The token is exchanged at `/oauth/token` (unchanged). The buyer MCP endpoint:
+   - verifies the bearer with `Spree::OauthAccessToken.by_token` and checks the audience, `accessible?`, and that the owner `is_a?(Spree.user_class)`;
+   - builds a tool context and dispatches to `/api/v3/store/...` in-process, forwarding `Authorization` plus the store's publishable key.
+
+### Waves (addendum)
+
+| Wave | Tasks | Notes |
+| --- | --- | --- |
+| 4 | T13, T17, T20, T21 | T13 after T06; T17 after T02 and T06; T20 and T21 need only the published packages |
+| 5 | T14, T15 | After T13 |
+| 6 | T16 | After T14 and T10 (shares the toolset helper) |
+| 7 | T18, T19 | MCP connection guides; after T10, T16 and T17. Developer guide index; after T12, T20 and T21 |
+| 8 | T22 | Orchestrator only: integration review, full specs, one release |
+
 ## Constraints on Current Work
 
 - New Connect Market code goes in `deploy/connect-market/**`, `scripts/connect-*`, `.github/workflows/connect-*.yml` or the storefront fork. Upstream files may be edited only where a task names them.
@@ -187,6 +286,8 @@ After each wave the orchestrator reviews, runs `script/vps-rspec.sh` and the JS 
 - **Seller MCP OAuth** (claude.ai and ChatGPT connectors): Connect ID as the authorization server needs a Zitadel resource or audience. Deferred.
 - **Russian for the dashboards** (the admin and seller panels ship no `ru` locale): separate task after branding.
 - **CLI and create-app** under `@cnt-ai`: phase 2.
+- **DCR or CIMD for buyer connectors.** Pre-registered clients cover Claude and Cursor. ChatGPT and other consumer apps may need Dynamic Client Registration or Client ID Metadata Documents.
+- **Connect ID for outside storefronts.** A developer's own website signs buyers in through Connect ID only if its redirect URI is registered in Zitadel. Who approves that, and how, is not decided yet.
 
 ## References
 

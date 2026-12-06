@@ -1,6 +1,6 @@
 # T09 — Storefront installs our SDK from @cnt-ai
 
-Read `README.md` in this folder first. Before you start, the orchestrator must confirm that `@cnt-ai/sdk` and `@cnt-ai/core` exist on npm: `npm view @cnt-ai/sdk versions --json`. If `npm view` fails, stop and report.
+Read `README.md` in this folder first. Before you start, the orchestrator must confirm that `@cnt-ai/market-sdk` and `@cnt-ai/market-core` exist on npm: `npm view @cnt-ai/market-sdk versions --json`. If `npm view` fails, stop and report.
 
 Work in `/Users/zurabmagomadov/projects/connect-market-storefront`.
 
@@ -22,19 +22,19 @@ The storefront no longer installs anything from the `@spree` npm scope at runtim
 
 ## Steps
 
-1. Read the newest version: `V=$(npm view @cnt-ai/sdk version)`.
+1. Read the newest version: `V=$(npm view @cnt-ai/market-sdk version)`.
 2. In `package.json`:
-   - change `"@spree/sdk": "^6.0.7"` to `"@spree/sdk": "npm:@cnt-ai/sdk@^$V"` (write the real number);
+   - change `"@spree/sdk": "^6.0.7"` to `"@spree/sdk": "npm:@cnt-ai/market-sdk@^$V"` (write the real number);
    - change `"description"` to `"Connect Market storefront."`;
    - leave `"@spree/cli"` in devDependencies unchanged, and mention it in NOTES.
-3. `pnpm install`. Then `pnpm why @spree/sdk` must show `@cnt-ai/sdk`, and `pnpm why @spree/core` (if it appears) must show `@cnt-ai/core`. Paste both outputs in CHECKS.
+3. `pnpm install`. Then `pnpm why @spree/sdk` must show `@cnt-ai/market-sdk`, and `pnpm why @spree/core` (if it appears) must show `@cnt-ai/market-core`. Paste both outputs in CHECKS.
 4. `grep -c "registry.npmjs.org/@spree/sdk\|/@spree/sdk/-/" pnpm-lock.yaml` must print 0.
 5. `pnpm lint && pnpm exec tsc --noEmit && pnpm test 2>&1 | tail -5`.
 6. Production build, exactly as in T04's "Verify" section (one ssh command for the publishable key; never print it).
-7. `CONNECT_MARKET.md` section "Packages": the storefront installs `@cnt-ai/sdk` under the name `@spree/sdk`. Explain how to bump it: change the version in `package.json`, then `pnpm install`.
+7. `CONNECT_MARKET.md` section "Packages": the storefront installs `@cnt-ai/market-sdk` under the name `@spree/sdk`. Explain how to bump it: change the version in `package.json`, then `pnpm install`.
 
 ## Checklist
 
-- [ ] `@spree/sdk` resolves to `@cnt-ai/sdk`; the lockfile has no upstream SDK tarball.
+- [ ] `@spree/sdk` resolves to `@cnt-ai/market-sdk`; the lockfile has no upstream SDK tarball.
 - [ ] lint, tsc, tests and build pass.
 - [ ] Only `package.json`, `pnpm-lock.yaml` and `CONNECT_MARKET.md` changed.

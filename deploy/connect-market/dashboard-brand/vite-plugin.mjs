@@ -16,6 +16,30 @@ const SWAPS = [
   ],
 ]
 
+const UI_SOURCE_DIRS = [
+  '/packages/dashboard/src/',
+  '/packages/dashboard-core/src/',
+  '/packages/seller-dashboard/src/',
+  '/@spree/dashboard/src/',
+  '/@spree/dashboard-core/src/',
+  '/@spree/seller-dashboard/src/',
+  '/packages/sdk-core/src/',
+  '/@spree/sdk-core/src/',
+]
+const UI_SOURCE_EXTENSIONS = /\.(?:ts|tsx|js|mjs)$/
+const LINK_REWRITES = [
+  [/https:\/\/demo\.spreecommerce\.org[^'"`\s)]*/g, 'https://market.cnt.me'],
+  [/https:\/\/(?:www\.)?spreecommerce\.org[^'"`\s)]*/g, 'https://cnt.me'],
+  [/https:\/\/github\.com\/spree\/[^'"`\s)]*/g, 'https://cnt.me'],
+  [/https:\/\/discord\.spreecommerce\.org[^'"`\s)]*/g, 'https://cnt.me'],
+]
+const TITLE_REWRITES = [
+  ["'Spree Admin'", "'Connect Market'"],
+  ['"Spree Admin"', '"Connect Market"'],
+  ["'Spree Seller Panel'", "'Connect Market'"],
+  ['"Spree Seller Panel"', '"Connect Market"'],
+]
+
 export function connectMarketBrand() {
   return {
     name: 'connect-market-brand',
@@ -27,6 +51,20 @@ export function connectMarketBrand() {
       const id = resolved.id.split('?')[0].split(path.sep).join('/')
       const swap = SWAPS.find(([suffix]) => id.endsWith(suffix))
       return swap ? swap[1] : null
+    },
+    transform(code, id) {
+      const clean = id.split('?')[0].split(path.sep).join('/')
+      if (!UI_SOURCE_DIRS.some((dir) => clean.includes(dir))) return null
+      if (!UI_SOURCE_EXTENSIONS.test(clean)) return null
+      // Order matters: the demo host must be rewritten before the bare spreecommerce.org host.
+      let next = code
+      for (const [pattern, replacement] of LINK_REWRITES) {
+        next = next.replace(pattern, replacement)
+      }
+      for (const [literal, replacement] of TITLE_REWRITES) {
+        next = next.replaceAll(literal, replacement)
+      }
+      return next === code ? null : { code: next, map: null }
     },
   }
 }

@@ -37,7 +37,7 @@ Plain Russian, short sentences, headings:
    - One `curl` example: create a product. Take the body from T10's `create_product` tool or the seller products request spec.
    - Errors: 401 means a bad, revoked or expired key; 403 means a scope is missing or the seller is wrong; 429 means the rate limit.
 4. **SDK.**
-   - Install: `pnpm add @spree/seller-sdk@npm:@cnt-ai/seller-sdk`.
+   - Install: `pnpm add @spree/seller-sdk@npm:@cnt-ai/market-seller-sdk`.
    - Create the client with the key, using the real factory and option names from `packages/seller-sdk/src`.
    - Three calls: list products, create a product, list orders.
 5. **MCP для AI-агента.**
@@ -53,7 +53,7 @@ Plain Russian, short sentences, headings:
 
 ## Example (`examples/seller-sync`)
 
-- `package.json`: `"type": "module"`, a dependency `"@spree/seller-sdk": "npm:@cnt-ai/seller-sdk@^<latest>"`. Use `npm view @cnt-ai/seller-sdk version`; if that fails because the package is not published yet, use `^6.0.700` and say so.
+- `package.json`: `"type": "module"`, a dependency `"@spree/seller-sdk": "npm:@cnt-ai/market-seller-sdk@^<latest>"`. Use `npm view @cnt-ai/market-seller-sdk version`; if that fails because the package is not published yet, use `^6.0.700` and say so.
 - `index.mjs`:
   - reads `CONNECT_MARKET_URL` (default `https://market.cnt.me`), `CONNECT_MARKET_KEY` and `CONNECT_MARKET_SELLER_ID`;
   - lists the first page of products and prints `id name status` per line;

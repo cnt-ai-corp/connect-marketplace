@@ -1,7 +1,7 @@
 # Connect Market npm packages
 
 The TypeScript packages are published to npm under the `@cnt-ai` scope:
-`@cnt-ai/core`, `@cnt-ai/sdk`, `@cnt-ai/admin-sdk` and `@cnt-ai/seller-sdk`.
+`@cnt-ai/market-core`, `@cnt-ai/market-sdk`, `@cnt-ai/market-admin-sdk` and `@cnt-ai/market-seller-sdk`.
 
 ## Publish
 
@@ -30,7 +30,7 @@ node scripts/connect-publish.mjs --pack-only --out /path/to/folder
 Install under the name your code already imports:
 
 ```sh
-pnpm add @spree/sdk@npm:@cnt-ai/sdk
+pnpm add @spree/sdk@npm:@cnt-ai/market-sdk
 ```
 
 Import paths stay `@spree/sdk`, `@spree/core`, `@spree/admin-sdk` and

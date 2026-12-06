@@ -21,7 +21,7 @@ function sdkManifest(overrides = {}) {
 
 test('renames the package to the @cnt-ai scope', () => {
   const out = rewriteManifest(sdkManifest(), { versions, patch: 0 })
-  assert.equal(out.name, '@cnt-ai/sdk')
+  assert.equal(out.name, '@cnt-ai/market-sdk')
 })
 
 test('converts the version with patch 0 and patch 12', () => {
@@ -38,13 +38,13 @@ test('rejects prerelease versions and patch values out of range', () => {
 
 test('aliases dependencies on published packages to exact @cnt-ai versions', () => {
   const out = rewriteManifest(sdkManifest(), { versions, patch: 3 })
-  assert.equal(out.dependencies['@spree/core'], 'npm:@cnt-ai/core@6.0.703')
+  assert.equal(out.dependencies['@spree/core'], 'npm:@cnt-ai/market-core@6.0.703')
   assert.equal(out.dependencies['left-pad'], '^1.0.0')
 })
 
 test('aliases peer dependencies with a caret range and keeps the @spree key', () => {
   const out = rewriteManifest(sdkManifest(), { versions, patch: 0 })
-  assert.equal(out.peerDependencies['@spree/core'], 'npm:@cnt-ai/core@^6.0.700')
+  assert.equal(out.peerDependencies['@spree/core'], 'npm:@cnt-ai/market-core@^6.0.700')
   assert.equal(out.peerDependencies.typescript, '>=4.7.0')
 })
 

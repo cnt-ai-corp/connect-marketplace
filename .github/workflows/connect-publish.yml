@@ -9,6 +9,10 @@ on:
         description: 'Last number of the Connect Market version (0 to 99)'
         required: false
         default: '0'
+      deprecate_legacy:
+        description: 'Deprecate the pre-rename @cnt-ai/{core,sdk,admin-sdk,seller-sdk} packages'
+        type: boolean
+        default: false
       dry_run:
         description: 'Only build and upload the tarballs'
         type: boolean
@@ -54,5 +58,14 @@ jobs:
       - name: Build and publish
         if: ${{ !inputs.dry_run }}
         run: node scripts/connect-publish.mjs --publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Deprecate pre-rename package names
+        if: ${{ inputs.deprecate_legacy && !inputs.dry_run }}
+        run: |
+          for p in core sdk admin-sdk seller-sdk; do
+            npm deprecate "@cnt-ai/$p" "Renamed to @cnt-ai/market-$p"
+          done
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

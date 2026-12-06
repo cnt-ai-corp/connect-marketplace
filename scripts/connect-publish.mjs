@@ -31,7 +31,8 @@ const PURPOSE = {
 }
 
 const SPREE_SCOPE = '@spree/'
-const CNT_SCOPE = '@cnt-ai/'
+// Our repository holds many packages, so every published name carries market-.
+const PUBLISHED_PREFIX = '@cnt-ai/market-'
 const REPOSITORY = 'git+https://github.com/cnt-ai-corp/connect-marketplace.git'
 const HOMEPAGE = 'https://market.cnt.me'
 const DROPPED_SCRIPTS = ['prepack', 'prepublishOnly', 'prepare', 'postinstall']
@@ -58,7 +59,7 @@ export function connectVersion(upstream, patch) {
 // on names missing from it are left alone.
 function alias(name, versions, patch, range) {
   const folder = folderOf(name)
-  return `npm:${CNT_SCOPE}${folder}@${range}${connectVersion(versions[name], patch)}`
+  return `npm:${PUBLISHED_PREFIX}${folder}@${range}${connectVersion(versions[name], patch)}`
 }
 
 export function rewriteManifest(manifest, { versions, patch }) {
@@ -66,7 +67,7 @@ export function rewriteManifest(manifest, { versions, patch }) {
   if (!PURPOSE[folder]) throw new Error(`No description for ${manifest.name}`)
   const out = structuredClone(manifest)
 
-  out.name = `${CNT_SCOPE}${folder}`
+  out.name = `${PUBLISHED_PREFIX}${folder}`
   out.version = connectVersion(manifest.version, patch)
 
   for (const field of ['dependencies', 'optionalDependencies']) {
@@ -92,14 +93,14 @@ export function rewriteManifest(manifest, { versions, patch }) {
 }
 
 function readme(folder) {
-  return `# @cnt-ai/${folder}
+  return `# @cnt-ai/market-${folder}
 
 Connect Market ${PURPOSE[folder]}, published under the @cnt-ai scope on npm.
 
 Install it under the name your code already imports:
 
 \`\`\`sh
-pnpm add @spree/${folder}@npm:@cnt-ai/${folder}
+pnpm add @spree/${folder}@npm:@cnt-ai/market-${folder}
 \`\`\`
 
 Import paths stay \`@spree/${folder}\`.

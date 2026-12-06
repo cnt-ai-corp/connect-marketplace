@@ -76,7 +76,7 @@ Check, by reading `createRequestFn` in `packages/sdk-core`, that `request` takes
 - "Connect" section, static text with copy buttons. Substitute `SELLER_ID` = `sellerId` and `ORIGIN` = `window.location.origin`:
   ```
   # SDK (Node / browser)
-  pnpm add @spree/seller-sdk@npm:@cnt-ai/seller-sdk
+  pnpm add @spree/seller-sdk@npm:@cnt-ai/market-seller-sdk
   import { createSellerClient } from '@spree/seller-sdk'
   const client = createSellerClient({ baseUrl: 'ORIGIN', jwtToken: process.env.CONNECT_MARKET_KEY, sellerId: 'SELLER_ID' })
   ```

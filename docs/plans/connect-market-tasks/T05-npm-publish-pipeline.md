@@ -7,8 +7,8 @@ Read `README.md` in this folder first.
 Publish our builds of the TypeScript packages to npmjs under the scope **`@cnt-ai`** (organisation https://www.npmjs.com/settings/cnt-ai). Consumers then stop installing `@spree/*` from npm.
 
 The trick that keeps upstream merges conflict-free: **source stays `@spree/*`; only the published `package.json` changes.**
-- Each published package's `name` becomes `@cnt-ai/<x>`.
-- Each internal dependency becomes an npm alias, so code that imports `@spree/core` still works: `"@spree/core": "npm:@cnt-ai/core@6.0.700"`.
+- Each published package's `name` becomes `@cnt-ai/market-<x>`.
+- Each internal dependency becomes an npm alias, so code that imports `@spree/core` still works: `"@spree/core": "npm:@cnt-ai/market-core@6.0.700"`.
 
 ## Where you work
 
@@ -63,25 +63,25 @@ Steps:
    1. `pnpm pack --pack-destination <tmp>` inside `packages/<folder>`. pnpm pack resolves `workspace:` and `catalog:` ranges.
    2. Extract with `tar -xzf <tgz> -C <stage>/<folder>`; the content lands in `<stage>/<folder>/package/`.
    3. Read `package/package.json` and apply the pure function `rewriteManifest(manifest, { versions, patch })`, exported from the script so the test can import it. It must:
-      - set `name` to `@cnt-ai/<x>` (from `@spree/<x>`);
+      - set `name` to `@cnt-ai/market-<x>` (from `@spree/<x>`);
       - set `version` to the converted version;
-      - in `dependencies` and `optionalDependencies`, replace every `@spree/<y>` that is in our publish list with `"npm:@cnt-ai/<y>@<converted exact version of y>"`;
-      - in `peerDependencies`, keep the key `@spree/<y>` and set the value to `"npm:@cnt-ai/<y>@^<converted version of y>"`. If testing (step 4) shows that npm rejects aliased peers, fall back to deleting those peer entries and moving them to `dependencies` with the same alias, and explain this in NOTES;
+      - in `dependencies` and `optionalDependencies`, replace every `@spree/<y>` that is in our publish list with `"npm:@cnt-ai/market-<y>@<converted exact version of y>"`;
+      - in `peerDependencies`, keep the key `@spree/<y>` and set the value to `"npm:@cnt-ai/market-<y>@^<converted version of y>"`. If testing (step 4) shows that npm rejects aliased peers, fall back to deleting those peer entries and moving them to `dependencies` with the same alias, and explain this in NOTES;
       - leave `devDependencies` out entirely (delete the key);
       - delete `scripts.prepack`, `scripts.prepublishOnly`, `scripts.prepare` and `scripts.postinstall` if present;
       - set `repository` to `{ "type": "git", "url": "git+https://github.com/cnt-ai-corp/connect-marketplace.git", "directory": "packages/<folder>" }`;
       - set `homepage` to `https://market.cnt.me` and `bugs` to `{ "url": "https://market.cnt.me" }`;
       - set `description` to `"Connect Market <short purpose>"`, where the purpose comes from a map in the script: core "shared utilities", sdk "storefront SDK", admin-sdk "admin API SDK", seller-sdk "seller API SDK" (add dashboard entries too, for phase 2: dashboard-ui "dashboard UI kit", dashboard-core "dashboard framework", dashboard "admin dashboard", seller-dashboard "seller panel", dashboard-sentry "dashboard Sentry integration");
       - keep `license`, `exports`, `main`, `module`, `types`, `files`, `bin` and `publishConfig` exactly as they are (except `publishConfig.access`, which must be `"public"`).
-   4. Write a new `README.md` in `package/` (replace the upstream one) with: the package name `@cnt-ai/<x>`, one paragraph, and install instructions that use the alias:
+   4. Write a new `README.md` in `package/` (replace the upstream one) with: the package name `@cnt-ai/market-<x>`, one paragraph, and install instructions that use the alias:
       ```
-      pnpm add @spree/<x>@npm:@cnt-ai/<x>
+      pnpm add @spree/<x>@npm:@cnt-ai/market-<x>
       ```
       Import paths stay `@spree/<x>`. The README must not mention Spree as a brand. Package names in code blocks are fine.
    5. Keep `LICENSE` as is.
    6. Repack: `npm pack <stage>/<folder>/package --pack-destination <out>`.
 3. With `--publish`, for each tarball, in order:
-   - skip it if `npm view @cnt-ai/<x>@<version> version` succeeds (already published);
+   - skip it if `npm view @cnt-ai/market-<x>@<version> version` succeeds (already published);
    - otherwise run `npm publish <tgz> --access public --tag latest`.
 4. Print a summary table: package, version, published or skipped.
 
@@ -126,7 +126,7 @@ The workflow file name must start with `connect-`: a weekly job disables every o
    npm init -y >/dev/null
    P=/private/tmp/claude-501/s/163303915253/scratchpad/cnt-packs
    # install by file, aliasing to the @spree names consumers use
-   npm install "@spree/core@file:$(ls $P/cnt-ai-core-*.tgz)" "@spree/sdk@file:$(ls $P/cnt-ai-sdk-*.tgz)" "@spree/seller-sdk@file:$(ls $P/cnt-ai-seller-sdk-*.tgz)" "@spree/admin-sdk@file:$(ls $P/cnt-ai-admin-sdk-*.tgz)" typescript@5
+   npm install "@spree/core@file:$(ls $P/cnt-ai-market-core-*.tgz)" "@spree/sdk@file:$(ls $P/cnt-ai-market-sdk-*.tgz)" "@spree/seller-sdk@file:$(ls $P/cnt-ai-market-seller-sdk-*.tgz)" "@spree/admin-sdk@file:$(ls $P/cnt-ai-market-admin-sdk-*.tgz)" typescript@5
    cat > check.mts <<'EOF'
    import { createClient } from '@spree/sdk'
    import { createSellerClient } from '@spree/seller-sdk'
@@ -136,13 +136,13 @@ The workflow file name must start with `connect-`: a weekly job disables every o
    npx tsc --noEmit --module nodenext --moduleResolution nodenext --skipLibCheck false check.mts && node check.mts
    ```
    First check the real export names in each SDK's `src/index.ts`. Expected output: three `function`s. Report the output exactly.
-4. Inspect one rewritten manifest: `tar -xzf $P/cnt-ai-sdk-*.tgz -O package/package.json | head -60`. Name, version, aliases and repository must match the rules.
+4. Inspect one rewritten manifest: `tar -xzf $P/cnt-ai-market-sdk-*.tgz -O package/package.json | head -60`. Name, version, aliases and repository must match the rules.
 
 ## Checklist
 
 - [ ] Script, test, workflow and doc created; no upstream file changed.
 - [ ] Unit test passes.
-- [ ] 4 tarballs produced, named `cnt-ai-<x>-<version>.tgz`, versions `X.Y.(Z*100+N)`.
+- [ ] 4 tarballs produced, named `cnt-ai-market-<x>-<version>.tgz`, versions `X.Y.(Z*100+N)`.
 - [ ] Rewritten manifests are correct; LICENSE is kept; README is ours.
 - [ ] Consumer test type-checks and prints three functions.
 - [ ] Workflow defaults to dry run and uses `secrets.NPM_TOKEN` only in the publish step.
