@@ -1,0 +1,177 @@
+{
+  "admin": {
+    "app_name": "Connect Market",
+    "company_memberships": {
+      "roles_enterprise_help": "Dodani tu członkowie mogą kupować dla tej firmy i zarządzać jej katalogiem osób. Role, ścieżki akceptacji i limity wydatków są dostępne w Connect Market."
+    },
+    "email_templates": {
+      "badges": {
+        "default_updated": "Zaktualizowany przez Connect Market",
+        "showing_default": "Domyślny szablon Connect Market – to otrzymują klienci"
+      },
+      "confirm": {
+        "revert_every_language_message": "Od teraz klienci we wszystkich językach otrzymują domyślny e-mail Connect Market, a szkic zostanie usunięty. Opublikowane wersje zostają w historii, więc możesz później przywrócić jedną z nich.",
+        "revert_message": "Od teraz klienci otrzymują domyślny e-mail Connect Market, a szkic zostanie usunięty. Opublikowane wersje zostają w historii, więc możesz później przywrócić jedną z nich.",
+        "revert_title": "Przywrócić domyślny szablon Connect Market?"
+      },
+      "default_update": {
+        "after": "Obecny domyślny szablon Connect Market",
+        "description": "Connect Market zmienił domyślną wersję tego szablonu, odkąd powstała Twoja wersja. Porównaj je, zanim zdecydujesz.",
+        "dialog_title": "Co zmieniło się w domyślnym szablonie Connect Market",
+        "title": "Zaktualizowany przez Connect Market"
+      },
+      "list": {
+        "empty": "Nie ma tu szablonów e-maili do edycji. Szablony e-maili do klientów dostarcza pakiet e-maili."
+      },
+      "messages": {
+        "reverted": "Przywrócono domyślny szablon Connect Market"
+      }
+    },
+    "enterprise": {
+      "available_in": "Dostępne w Connect Market",
+      "cta": "Poznaj Connect Market",
+      "footer": "To dodaje funkcje do sklepu, którego już używasz. Twoje dane, sklep i integracje pozostają bez zmian.",
+      "learn_more": "Dowiedz się więcej o Connect Market",
+      "previews": {
+        "audit_log": {
+          "intro": "Gdy sklep prowadzi kilka osób, musisz wiedzieć, kto zmienił cenę, stan magazynowy lub ustawienie. Connect Market zapisuje każdą ważną zmianę wraz z jej autorem, czasem oraz wartościami przed zmianą i po niej.",
+          "steps": {
+            "record": {
+              "description": "Connect Market zapisuje, kto, kiedy i co zmienił."
+            }
+          }
+        },
+        "company_onboarding": {
+          "intro": "Gdy firma zarejestruje się w Twoim sklepie, Connect Market wstrzymuje jej konto do weryfikacji. Firma może przeglądać katalog bez widocznych cen, a Twój zespół w tym czasie sprawdza jej dane, prosi o brakujące informacje i zatwierdza konto."
+        },
+        "lots": {
+          "intro": "Sprzedawcy żywności, kosmetyków, produktów zdrowotnych i innych towarów regulowanych muszą wiedzieć, która partia trafiła do kogo. Connect Market prowadzi stany magazynowe według partii, z ilościami i datami ważności, i dobiera właściwą partię do każdej przesyłki.",
+          "steps": {
+            "allocate": {
+              "description": "Connect Market dobiera partie do każdej przesyłki według Twojej reguły."
+            }
+          }
+        },
+        "quotes": {
+          "note": {
+            "description": "Z Connect Market kupujący mogą przejrzeć zamówienie robocze, poprosić o zmiany i zaakceptować je online przed upływem terminu ważności."
+          }
+        },
+        "shopify": {
+          "benefits": {
+            "control": {
+              "description": "Pole edytowane przez Twój zespół w Connect Market przestaje się synchronizować, dopóki nie wznowisz synchronizacji. Zamówienie, którego nie da się przesłać, zostaje oznaczone."
+            }
+          },
+          "note": {
+            "description": "Z Connect Market produkty, stany magazynowe i zamówienia tego sprzedawcy są zsynchronizowane z jego własnym sklepem Shopify."
+          }
+        }
+      }
+    },
+    "feedback": {
+      "copied_to_paste": "Za długie na link, więc zostało skopiowane. Wklej to do formularza.",
+      "description": "Trafia do zespołu Connect Market. Nic nie zostanie wysłane, dopóki tego nie potwierdzisz.",
+      "message": {
+        "idea": "Co Connect Market powinno umieć?"
+      },
+      "open_discussion": "Otwórz dyskusję",
+      "open_issue": "Otwórz zgłoszenie",
+      "placeholder": {
+        "other": "Cokolwiek, o czym zespół Connect Market powinien wiedzieć"
+      }
+    },
+    "fields": {
+      "channel": {
+        "active": {
+          "help": "Nieaktywne kanały sprzedaży przestają przyjmować zamówienia i nie są dopasowywane przez nagłówek X-Spree-Channel."
+        },
+        "code": {
+          "help": "Stabilny identyfikator używany przez klientów API za pośrednictwem nagłówka X-Spree-Channel oraz do przypisywania zamówień. Pozostaw puste, aby wyprowadzić automatycznie z nazwy. Małe litery, cyfry, myślniki, podkreślenia."
+        }
+      },
+      "custom_field_definition": {
+        "searchable": {
+          "help": "Uwzględnij wartości w wyszukiwaniu produktów storefront. Po włączeniu z Meilisearch uruchom rake spree:search:reindex, aby zaktualizować istniejące produkty."
+        },
+        "sortable": {
+          "help": "Pozwól sortować listy produktów storefront według tego pola. Po włączeniu z Meilisearch uruchom rake spree:search:reindex, aby zaktualizować istniejące produkty."
+        }
+      },
+      "store": {
+        "data_sources": {
+          "internal": "Connect Market (wbudowane)",
+          "inventory": {
+            "description": "Podłącz system magazynowy lub ERP, aby odpowiadał na stany zamiast rekordów Connect Market."
+          },
+          "policies": {
+            "fallback": {
+              "label": "Użyj danych Connect Market"
+            }
+          },
+          "pricing": {
+            "description": "Podłącz system ERP lub cen kontraktowych, aby odpowiadał na ceny zamiast katalogu Connect Market."
+          },
+          "pricing_provider": {
+            "help": "Connect Market wylicza ceny z katalogu i cenników, chyba że odpowiada system zewnętrzny."
+          }
+        }
+      }
+    },
+    "imports": {
+      "step_descriptions": {
+        "map_fields": "Dopasuj każdą kolumnę pliku do pola w Connect Market."
+      }
+    },
+    "maintenance_tasks": {
+      "description": "Uruchamiaj kroki danych aktualizacji Connect Market i śledź ich postęp. Każde uruchomienie jest zapisywane.",
+      "upgrade": {
+        "boundary": "Connect Market {{from}} → {{to}}",
+        "title": "Aktualizacja do Connect Market {{version}}",
+        "up_to_date_description": "Gdy zaktualizujesz Connect Market do nowej wersji, pojawią się tutaj kroki danych wymagane przez to wydanie, gotowe do uruchomienia po kolei."
+      }
+    },
+    "messages": {
+      "invitation_accepted": "Witamy w Connect Market"
+    },
+    "notifications": {
+      "release_notes_unavailable": "Nie udało się wczytać informacji o wydaniu. Spróbuj ponownie później.",
+      "view_on_github": "Zobacz informacje o wydaniu"
+    },
+    "pages": {
+      "getting_started": {
+        "storefront_sheet": {
+          "deploy_copy": "Wdrożenie klonuje storefront na Twoje konto Git i buduje go na Vercel z wypełnionymi danymi uwierzytelniającymi. Po zakończeniu skopiuj jego adres URL do pola poniżej.",
+          "env_description": "Adres URL Connect Market Store API oraz publiczny klucz API. Oba są wstępnie wypełnione z Twojego sklepu — w razie potrzeby dostosuj je przed wdrożeniem."
+        },
+        "tasks": {
+          "setup_business_entity": {
+            "description": "Nazwa prawna, adres i numer podatkowy Twojej firmy, drukowane na każdej fakturze i paragonie. Connect Market nie wystawi żadnego dokumentu, dopóki ich nie dodasz."
+          }
+        }
+      },
+      "settings": {
+        "storefront": {
+          "url": {
+            "help": "Miejsce, w którym klienci robią zakupy. Connect Market linkuje do niego z e-maili i panelu oraz pozwala mu wywoływać Store API."
+          }
+        }
+      }
+    },
+    "setup": {
+      "missing_token_message": "Otwórz link konfiguracyjny wyświetlony podczas instalacji — zawiera jednorazowy token. Uruchom \"bin/rails spree:setup:token\", aby wygenerować nowy.",
+      "title": "Skonfiguruj Connect Market"
+    },
+    "system_info": {
+      "report_issue": "Zgłoś problem"
+    },
+    "taxes": {
+      "description": "Jak opodatkowane są Twoje produkty, jakie stawki nalicza Connect Market i dlaczego firmy mogą kupować bez podatku.",
+      "rates_help": "Podatek naliczany według kategorii i regionu. Używane tylko na rynkach korzystających ze stawek Connect Market: podłączona usługa, np. Avalara, sama oblicza podatek i pomija te stawki."
+    },
+    "updates": {
+      "available": "Dostępna jest wersja Connect Market {{version}}",
+      "running": "Używasz Connect Market {{version}}."
+    }
+  }
+}

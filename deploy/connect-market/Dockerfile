@@ -14,6 +14,7 @@ ENV CI=1
 WORKDIR /src
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json .npmrc .pnpmfile.cjs ./
 COPY packages ./packages
+COPY deploy/connect-market/dashboard-brand ./deploy/connect-market/dashboard-brand
 RUN corepack enable && \
   pnpm install --frozen-lockfile \
     --filter "@spree/dashboard-starter..." \
@@ -22,8 +23,8 @@ RUN corepack enable && \
     --filter "@spree/dashboard-starter^..." \
     --filter "@spree/seller-dashboard-starter^..." \
     --filter "!@spree/cli" && \
-  VITE_BASE_PATH=/dashboard/ pnpm --dir packages/dashboard-starter build && \
-  VITE_BASE_PATH=/sellers/ pnpm --dir packages/seller-dashboard-starter build
+  VITE_SPREE_ENTERPRISE_PREVIEWS=false VITE_BASE_PATH=/dashboard/ pnpm --dir packages/dashboard-starter build && \
+  VITE_SPREE_ENTERPRISE_PREVIEWS=false VITE_BASE_PATH=/sellers/ pnpm --dir packages/seller-dashboard-starter build
 
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 WORKDIR /src/deploy/connect-market/server

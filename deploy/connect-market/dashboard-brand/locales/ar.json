@@ -1,0 +1,177 @@
+{
+  "admin": {
+    "app_name": "Connect Market",
+    "company_memberships": {
+      "roles_enterprise_help": "الأعضاء المضافون هنا يمكنهم الشراء لهذه الشركة وإدارة دليلها. الأدوار ومسارات الموافقة وحدود الإنفاق متاحة في Connect Market."
+    },
+    "email_templates": {
+      "badges": {
+        "default_updated": "حدّثه Connect Market",
+        "showing_default": "القالب الافتراضي من Connect Market — ما يتلقاه العملاء"
+      },
+      "confirm": {
+        "revert_every_language_message": "سيتلقى العملاء بكل اللغات من الآن رسالة Connect Market الافتراضية وستُحذف المسودة. تبقى النسخ المنشورة في السجل لتتمكن من استعادة إحداها لاحقًا.",
+        "revert_message": "سيتلقى العملاء من الآن رسالة Connect Market الافتراضية وستُحذف المسودة. تبقى النسخ المنشورة في السجل لتتمكن من استعادة إحداها لاحقًا.",
+        "revert_title": "العودة إلى القالب الافتراضي من Connect Market؟"
+      },
+      "default_update": {
+        "after": "القالب الافتراضي الحالي من Connect Market",
+        "description": "غيّر Connect Market القالب الافتراضي منذ إنشاء نسختك منه. قارن بينهما قبل أن تقرر.",
+        "dialog_title": "ما الذي تغيّر في القالب الافتراضي من Connect Market",
+        "title": "حدّثه Connect Market"
+      },
+      "list": {
+        "empty": "لا توجد هنا قوالب رسائل قابلة للتعديل. تأتي قوالب رسائل العملاء مع حزمة الرسائل."
+      },
+      "messages": {
+        "reverted": "تمت العودة إلى القالب الافتراضي من Connect Market"
+      }
+    },
+    "enterprise": {
+      "available_in": "متاح في Connect Market",
+      "cta": "احصل على Connect Market",
+      "footer": "تضيف هذه الميزة إلى المتجر الذي تديره بالفعل. تبقى بياناتك ومتجرك وتكاملاتك كما هي.",
+      "learn_more": "تعرّف على Connect Market",
+      "previews": {
+        "audit_log": {
+          "intro": "عندما يدير عدة أشخاص المتجر، تحتاج إلى معرفة من غيّر سعرًا أو مستوى مخزون أو إعدادًا. يسجّل Connect Market كل تغيير مهم مع الشخص الذي أجراه ووقته والقيم قبل التغيير وبعده.",
+          "steps": {
+            "record": {
+              "description": "يحفظ Connect Market من أجرى التغيير ومتى وما الذي تغيّر."
+            }
+          }
+        },
+        "company_onboarding": {
+          "intro": "عندما تسجّل شركة في متجرك، يوقف Connect Market حسابها للمراجعة. يمكن للشركة تصفح الكتالوج مع إخفاء الأسعار، بينما يتحقق فريقك من بياناتها ويطلب أي معلومات ناقصة ثم يعتمدها."
+        },
+        "lots": {
+          "intro": "يحتاج بائعو الأغذية ومستحضرات التجميل والمنتجات الصحية وغيرها من السلع الخاضعة للتنظيم إلى معرفة مكان وصول كل دفعة. يحتفظ Connect Market بالمخزون حسب الدفعة مع الكميات وتواريخ انتهاء الصلاحية، ويختار الدفعة الصحيحة لكل شحنة.",
+          "steps": {
+            "allocate": {
+              "description": "يختار Connect Market الدفعات لكل شحنة وفق قاعدتك."
+            }
+          }
+        },
+        "quotes": {
+          "note": {
+            "description": "مع Connect Market، يمكن للمشترين مراجعة المسودة وطلب تعديلات وقبولها عبر الإنترنت قبل انتهاء صلاحيتها."
+          }
+        },
+        "shopify": {
+          "benefits": {
+            "control": {
+              "description": "يتوقف تزامن أي حقل يعدّله فريقك في Connect Market حتى تختار استئنافه. ويتم تنبيهك إلى أي طلب يتعذر إرساله."
+            }
+          },
+          "note": {
+            "description": "مع Connect Market، تبقى منتجات هذا البائع ومخزونه وطلباته متزامنة مع متجره على Shopify."
+          }
+        }
+      }
+    },
+    "feedback": {
+      "copied_to_paste": "النص أطول من أن يوضع في رابط، لذا تم نسخه. الصقه في النموذج.",
+      "description": "تصل إلى فريق Connect Market. لا يُرسل أي شيء حتى تؤكد الإرسال.",
+      "message": {
+        "idea": "ما الذي تود أن يفعله Connect Market؟"
+      },
+      "open_discussion": "فتح نقاش",
+      "open_issue": "فتح مشكلة",
+      "placeholder": {
+        "other": "أي شيء تود أن يعرفه فريق Connect Market"
+      }
+    },
+    "fields": {
+      "channel": {
+        "active": {
+          "help": "قنوات البيع غير النشطة تتوقف عن قبول الطلبات ولا تُطابق ترويسة X-Spree-Channel."
+        },
+        "code": {
+          "help": "معرّف ثابت يستخدمه عملاء API عبر ترويسة X-Spree-Channel ولإسناد الطلبات. اتركه فارغًا للاشتقاق التلقائي من الاسم. حروف صغيرة وأرقام وشرطات وشرطات سفلية."
+        }
+      },
+      "custom_field_definition": {
+        "searchable": {
+          "help": "تضمين القيم في بحث منتجات الواجهة. بعد التفعيل مع Meilisearch، نفّذ rake spree:search:reindex لتحديث المنتجات الحالية."
+        },
+        "sortable": {
+          "help": "السماح بفرز قوائم منتجات الواجهة حسب هذا الحقل. بعد التفعيل مع Meilisearch، نفّذ rake spree:search:reindex لتحديث المنتجات الحالية."
+        }
+      },
+      "store": {
+        "data_sources": {
+          "internal": "Connect Market (مدمج)",
+          "inventory": {
+            "description": "اربط نظام مستودعات أو ERP ليجيب عن المخزون بدلاً من سجلات Connect Market."
+          },
+          "policies": {
+            "fallback": {
+              "label": "استخدم أرقام Connect Market"
+            }
+          },
+          "pricing": {
+            "description": "اربط نظام ERP أو نظام تسعير تعاقدي ليجيب عن الأسعار بدلاً من كتالوج Connect Market."
+          },
+          "pricing_provider": {
+            "help": "يسعّر Connect Market من الكتالوج وقوائم الأسعار ما لم يجب نظام خارجي."
+          }
+        }
+      }
+    },
+    "imports": {
+      "step_descriptions": {
+        "map_fields": "طابق كل عمود في ملفك مع حقل في Connect Market."
+      }
+    },
+    "maintenance_tasks": {
+      "description": "شغّل خطوات البيانات في ترقية Connect Market وتابع تقدّمها. يُسجَّل كل تشغيل.",
+      "upgrade": {
+        "boundary": "Connect Market {{from}} ← {{to}}",
+        "title": "الترقية إلى Connect Market {{version}}",
+        "up_to_date_description": "عند ترقية Connect Market إلى إصدار جديد، ستظهر هنا خطوات البيانات التي يحتاجها ذلك الإصدار، جاهزة للتشغيل بالترتيب."
+      }
+    },
+    "messages": {
+      "invitation_accepted": "مرحبًا بك في Connect Market"
+    },
+    "notifications": {
+      "release_notes_unavailable": "تعذر تحميل ملاحظات الإصدار. حاول مرة أخرى لاحقًا.",
+      "view_on_github": "عرض ملاحظات الإصدار"
+    },
+    "pages": {
+      "getting_started": {
+        "storefront_sheet": {
+          "deploy_copy": "يستنسخ النشر واجهة المتجر إلى حساب Git الخاص بك ويبنيها على Vercel مع تعبئة بيانات الاعتماد مسبقًا. بعد الانتهاء، انسخ عنوان URL الخاص بها في الحقل أدناه.",
+          "env_description": "عنوان URL لـ Connect Market Store API ومفتاحك القابل للنشر. كلاهما معبأ مسبقًا من متجرك — عدّلهما قبل النشر إذا لزم الأمر."
+        },
+        "tasks": {
+          "setup_business_entity": {
+            "description": "الاسم القانوني لشركتك وعنوانها ورقمها الضريبي، وتُطبع على كل فاتورة وإيصال. لن يُصدر Connect Market أي مستند حتى تضيفها."
+          }
+        }
+      },
+      "settings": {
+        "storefront": {
+          "url": {
+            "help": "حيث يتسوق العملاء. يربط Connect Market إليها من الرسائل ولوحة التحكم، ويسمح لها باستدعاء Store API."
+          }
+        }
+      }
+    },
+    "setup": {
+      "missing_token_message": "افتح رابط الإعداد الذي ظهر أثناء التثبيت — فهو يحتوي على رمز الإعداد لمرة واحدة. شغّل \"bin/rails spree:setup:token\" لطباعة رابط جديد.",
+      "title": "إعداد Connect Market"
+    },
+    "system_info": {
+      "report_issue": "الإبلاغ عن مشكلة"
+    },
+    "taxes": {
+      "description": "كيف تُفرض الضريبة على منتجاتك، والمعدلات التي يطبقها Connect Market، ولماذا يمكن للشركات الشراء دون ضريبة.",
+      "rates_help": "الضريبة المفروضة حسب الفئة والمنطقة. تُستخدم فقط في الأسواق التي تعتمد معدلات Connect Market الضريبية: خدمة متصلة مثل Avalara تحسب الضريبة بنفسها وتتجاهل هذه المعدلات."
+    },
+    "updates": {
+      "available": "الإصدار Connect Market {{version}} متاح",
+      "running": "أنت تستخدم Connect Market {{version}}."
+    }
+  }
+}

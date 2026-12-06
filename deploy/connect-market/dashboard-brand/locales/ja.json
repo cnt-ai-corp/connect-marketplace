@@ -1,0 +1,177 @@
+{
+  "admin": {
+    "app_name": "Connect Market",
+    "company_memberships": {
+      "roles_enterprise_help": "ここで追加したメンバーは、この会社のために購入し、名簿を管理できます。役割・承認フロー・支出上限は Connect Market で使えます。"
+    },
+    "email_templates": {
+      "badges": {
+        "default_updated": "Connect Market が更新",
+        "showing_default": "Connect Market の既定 — 顧客に届くもの"
+      },
+      "confirm": {
+        "revert_every_language_message": "これからはすべての言語の顧客に Connect Market の既定のメールが届き、下書きは削除されます。公開した版は履歴に残るので、後で戻すこともできます。",
+        "revert_message": "これからは Connect Market の既定のメールが顧客に届き、下書きは削除されます。公開した版は履歴に残るので、後で戻すこともできます。",
+        "revert_title": "Connect Market の既定に戻しますか？"
+      },
+      "default_update": {
+        "after": "今の Connect Market の既定",
+        "description": "あなたの版を作った後に、Connect Market がこのテンプレートの既定を変えました。決める前に両方を比べてください。",
+        "dialog_title": "Connect Market の既定で変わったところ",
+        "title": "Connect Market が更新"
+      },
+      "list": {
+        "empty": "ここで編集できるメールのテンプレートはありません。顧客向けメールのテンプレートはメールパッケージに含まれています。"
+      },
+      "messages": {
+        "reverted": "Connect Market の既定に戻しました"
+      }
+    },
+    "enterprise": {
+      "available_in": "Connect Market で利用できます",
+      "cta": "Connect Market を入手",
+      "footer": "Connect Market は、今お使いのストアにこの機能を加えます。データ・ストア・連携はそのままです。",
+      "learn_more": "Connect Market について詳しく",
+      "previews": {
+        "audit_log": {
+          "intro": "何人かでストアを運営していると、誰が価格や在庫数や設定を変えたのか知る必要があります。Connect Market は大事な変更をすべて、変更した人・時刻・変更前後の値とともに記録します。",
+          "steps": {
+            "record": {
+              "description": "Connect Market が、変更した人・時刻・変更内容を保存します。"
+            }
+          }
+        },
+        "company_onboarding": {
+          "intro": "事業者がストアで登録すると、Connect Market はそのアカウントを審査待ちにします。チームが詳細を確かめ、足りないものを求めて承認するまで、事業者は価格を隠したままカタログを見られます。"
+        },
+        "lots": {
+          "intro": "食品・化粧品・健康食品などの規制のある商品を売るには、どのロットがどこへ行ったかを知る必要があります。Connect Market は数量と有効期限とともにロットごとに在庫を管理し、発送ごとに正しいロットを選びます。",
+          "steps": {
+            "allocate": {
+              "description": "Connect Market が決めたルールで、発送ごとにロットを選びます。"
+            }
+          }
+        },
+        "quotes": {
+          "note": {
+            "description": "Connect Market なら、買い手は下書きを確認し、変更を依頼し、期限までにオンラインで承諾できます。"
+          }
+        },
+        "shopify": {
+          "benefits": {
+            "control": {
+              "description": "チームが Connect Market で編集した項目は、再開するまで同期しません。送れない注文には印が付きます。"
+            }
+          },
+          "note": {
+            "description": "Connect Market なら、この販売者の商品・在庫・注文が、販売者の Shopify ショップと同期し続けます。"
+          }
+        }
+      }
+    },
+    "feedback": {
+      "copied_to_paste": "リンクには長すぎるためコピーしました。フォームに貼り付けてください。",
+      "description": "Connect Market のチームに届きます。送信するまで何も送られません。",
+      "message": {
+        "idea": "Connect Market に何をしてほしいですか？"
+      },
+      "open_discussion": "ディスカッションを開く",
+      "open_issue": "Issue を開く",
+      "placeholder": {
+        "other": "Connect Market チームに伝えたいこと"
+      }
+    },
+    "fields": {
+      "channel": {
+        "active": {
+          "help": "無効の販売チャネルは注文を受け付けず、X-Spree-Channel ヘッダーでも一致しません。"
+        },
+        "code": {
+          "help": "API クライアントが X-Spree-Channel ヘッダーで使い、注文の出どころの記録にも使う固定の識別子です。空欄なら名前から自動で作ります。小文字の英字・数字・ハイフン・アンダースコアが使えます。"
+        }
+      },
+      "custom_field_definition": {
+        "searchable": {
+          "help": "ストアの商品テキスト検索に値を含めます。Meilisearch で有効にした後は、既存の商品を更新するために rake spree:search:reindex を実行してください。"
+        },
+        "sortable": {
+          "help": "ストアの商品一覧をこのフィールドで並べ替えられるようにします。Meilisearch で有効にした後は、既存の商品を更新するために rake spree:search:reindex を実行してください。"
+        }
+      },
+      "store": {
+        "data_sources": {
+          "internal": "Connect Market（組み込み）",
+          "inventory": {
+            "description": "Connect Market の記録の代わりに、倉庫や ERP システムに在庫を問い合わせるよう接続します。"
+          },
+          "policies": {
+            "fallback": {
+              "label": "Connect Market の数値を使う"
+            }
+          },
+          "pricing": {
+            "description": "Connect Market のカタログの代わりに、ERP や契約価格のシステムに価格を問い合わせるよう接続します。"
+          },
+          "pricing_provider": {
+            "help": "外部のシステムが答えない限り、Connect Market はカタログと価格リストから価格を決めます。"
+          }
+        }
+      }
+    },
+    "imports": {
+      "step_descriptions": {
+        "map_fields": "ファイルの各列を Connect Market の項目に対応させます。"
+      }
+    },
+    "maintenance_tasks": {
+      "description": "Connect Market のアップグレードのデータ手順を実行し、進み具合を確かめます。実行はすべて記録されます。",
+      "upgrade": {
+        "boundary": "Connect Market {{from}} → {{to}}",
+        "title": "Connect Market {{version}} にアップグレード",
+        "up_to_date_description": "Connect Market を新しいバージョンにアップグレードすると、そのリリースで必要なデータの手順がここに順番どおり表示されます。"
+      }
+    },
+    "messages": {
+      "invitation_accepted": "Connect Market へようこそ"
+    },
+    "notifications": {
+      "release_notes_unavailable": "リリースノートを読み込めませんでした。しばらくしてから再度お試しください。",
+      "view_on_github": "リリースノートを見る"
+    },
+    "pages": {
+      "getting_started": {
+        "storefront_sheet": {
+          "deploy_copy": "デプロイすると、ストアフロントがあなたの Git アカウントに複製され、認証情報を入れた状態で Vercel にビルドされます。終わったら、その URL を下の欄にコピーしてください。",
+          "env_description": "Connect Market の Store API の URL と公開可能キーです。どちらもストアから入れてあります。必要ならデプロイ前に調整してください。"
+        },
+        "tasks": {
+          "setup_business_entity": {
+            "description": "すべての請求書と領収書に記載される、会社の正式名称、住所、税番号です。追加するまで Connect Market は書類を発行しません。"
+          }
+        }
+      },
+      "settings": {
+        "storefront": {
+          "url": {
+            "help": "お客様が買い物をする場所です。Connect Market はメールやダッシュボードからここにリンクし、Store API の呼び出しを許可します。"
+          }
+        }
+      }
+    },
+    "setup": {
+      "missing_token_message": "インストール中に表示された設定用のリンクを開いてください。1 回限りの設定用トークンが含まれています。新しいものを表示するには「bin/rails spree:setup:token」を実行してください。",
+      "title": "Connect Market を設定"
+    },
+    "system_info": {
+      "report_issue": "問題を報告"
+    },
+    "taxes": {
+      "description": "商品への課税方法、Connect Market が請求する税率、事業者が非課税で購入できる理由です。",
+      "rates_help": "区分と地域ごとにかける税です。Connect Market の税率を使うマーケットだけで使います。Avalara などの接続したサービスは自分で税を計算し、これらの税率を無視します。"
+    },
+    "updates": {
+      "available": "Connect Market {{version}} が使えます",
+      "running": "Connect Market {{version}} を使っています。"
+    }
+  }
+}

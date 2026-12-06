@@ -1,0 +1,177 @@
+{
+  "admin": {
+    "app_name": "Connect Market",
+    "company_memberships": {
+      "roles_enterprise_help": "在此添加的成员可以为该公司采购并管理其目录。角色、审批流程和支出限额可在 Connect Market 中使用。"
+    },
+    "email_templates": {
+      "badges": {
+        "default_updated": "Connect Market 已更新",
+        "showing_default": "Connect Market 默认 — 客户收到的内容"
+      },
+      "confirm": {
+        "revert_every_language_message": "从现在起所有语言的客户都将收到 Connect Market 的默认邮件，草稿将被删除。已发布的版本保留在历史记录中，以后可以恢复。",
+        "revert_message": "从现在起客户将收到 Connect Market 的默认邮件，草稿将被删除。已发布的版本保留在历史记录中，以后可以恢复。",
+        "revert_title": "恢复为 Connect Market 默认？"
+      },
+      "default_update": {
+        "after": "当前的 Connect Market 默认",
+        "description": "自您的版本创建以来，Connect Market 更改了此模板的默认内容。请先比较两者再做决定。",
+        "dialog_title": "Connect Market 默认模板的变化",
+        "title": "Connect Market 已更新"
+      },
+      "list": {
+        "empty": "这里没有可编辑的邮件模板。客户邮件模板随邮件包提供。"
+      },
+      "messages": {
+        "reverted": "已恢复为 Connect Market 默认"
+      }
+    },
+    "enterprise": {
+      "available_in": "Connect Market 提供此功能",
+      "cta": "了解 Connect Market",
+      "footer": "Connect Market 在您已在使用的店铺基础上增加此功能。您的数据、网店和集成均保持不变。",
+      "learn_more": "了解 Connect Market",
+      "previews": {
+        "audit_log": {
+          "intro": "多人共同管理店铺时，您需要知道是谁更改了价格、库存或设置。Connect Market 会记录每一项重要更改，包括操作人、时间以及更改前后的值。",
+          "steps": {
+            "record": {
+              "description": "Connect Market 保存操作人、时间及更改内容。"
+            }
+          }
+        },
+        "company_onboarding": {
+          "intro": "当企业在您的网店注册时，Connect Market 会将其账户置于待审核状态。企业可以浏览商品目录，但看不到价格；与此同时，您的团队核实其资料、索取缺少的信息并批准申请。"
+        },
+        "lots": {
+          "intro": "食品、化妆品、健康产品及其他受监管商品的卖家需要知道每个批次的去向。Connect Market 按批次管理库存，记录数量和到期日期，并为每个货件选出正确的批次。",
+          "steps": {
+            "allocate": {
+              "description": "Connect Market 按您的规则为每个货件分配批次。"
+            }
+          }
+        },
+        "quotes": {
+          "note": {
+            "description": "使用 Connect Market，买家可在到期前在线查看草稿、要求修改并接受。"
+          }
+        },
+        "shopify": {
+          "benefits": {
+            "control": {
+              "description": "您的团队在 Connect Market 中编辑过的字段会暂停同步，直到您选择恢复。无法发送的订单会标记出来提醒您。"
+            }
+          },
+          "note": {
+            "description": "使用 Connect Market，此卖家的产品、库存和订单将与其 Shopify 店铺保持同步。"
+          }
+        }
+      }
+    },
+    "feedback": {
+      "copied_to_paste": "内容太长无法放入链接，已复制。请粘贴到表单中。",
+      "description": "发送给 Connect Market 团队。在您提交之前不会发送任何内容。",
+      "message": {
+        "idea": "您希望 Connect Market 能做什么？"
+      },
+      "open_discussion": "发起讨论",
+      "open_issue": "创建 issue",
+      "placeholder": {
+        "other": "任何您想让 Connect Market 团队知道的事"
+      }
+    },
+    "fields": {
+      "channel": {
+        "active": {
+          "help": "已停用的销售渠道将停止接受订单，且不会被 X-Spree-Channel header 匹配。"
+        },
+        "code": {
+          "help": "API 客户端通过 X-Spree-Channel header 使用的稳定标识符，也用于订单归因。留空则自动从名称派生。仅限小写字母、数字、连字符、下划线。"
+        }
+      },
+      "custom_field_definition": {
+        "searchable": {
+          "help": "将值纳入店面商品全文搜索。启用 Meilisearch 后请运行 rake spree:search:reindex，以便更新现有商品。"
+        },
+        "sortable": {
+          "help": "允许店面商品列表按此字段排序。启用 Meilisearch 后请运行 rake spree:search:reindex，以便更新现有商品。"
+        }
+      },
+      "store": {
+        "data_sources": {
+          "internal": "Connect Market（内置）",
+          "inventory": {
+            "description": "连接仓储或 ERP 系统，由其代替 Connect Market 自身记录来提供库存。"
+          },
+          "policies": {
+            "fallback": {
+              "label": "使用 Connect Market 自己的数据"
+            }
+          },
+          "pricing": {
+            "description": "连接 ERP 或合同定价系统，由其代替 Connect Market 目录来提供价格。"
+          },
+          "pricing_provider": {
+            "help": "除非有外部系统作答，否则 Connect Market 按您的目录和价格表定价。"
+          }
+        }
+      }
+    },
+    "imports": {
+      "step_descriptions": {
+        "map_fields": "将文件中的每一列与 Connect Market 中的字段对应。"
+      }
+    },
+    "maintenance_tasks": {
+      "description": "运行 Connect Market 升级中的数据步骤并跟踪其进度。每次运行都会被记录。",
+      "upgrade": {
+        "boundary": "Connect Market {{from}} → {{to}}",
+        "title": "升级到 Connect Market {{version}}",
+        "up_to_date_description": "将 Connect Market 升级到新版本后，该版本所需的数据步骤会显示在这里，可按顺序运行。"
+      }
+    },
+    "messages": {
+      "invitation_accepted": "欢迎使用 Connect Market"
+    },
+    "notifications": {
+      "release_notes_unavailable": "无法加载版本说明，请稍后重试。",
+      "view_on_github": "查看版本说明"
+    },
+    "pages": {
+      "getting_started": {
+        "storefront_sheet": {
+          "deploy_copy": "部署会将店铺前台复制到您的 Git 账户，并在 Vercel 上使用预填的凭据构建。完成后，将其 URL 复制到下方字段。",
+          "env_description": "您的 Connect Market Store API URL 和可发布密钥。两者均已从您的店铺预填——如有需要，请在部署前调整。"
+        },
+        "tasks": {
+          "setup_business_entity": {
+            "description": "贵公司的法定名称、地址和税号，将打印在每张发票和收据上。添加之前，Connect Market 不会开具任何单据。"
+          }
+        }
+      },
+      "settings": {
+        "storefront": {
+          "url": {
+            "help": "客户购物的地方。Connect Market 会在邮件和后台中链接到这里，并允许它调用 Store API。"
+          }
+        }
+      }
+    },
+    "setup": {
+      "missing_token_message": "请打开安装时输出的设置链接——其中包含一次性设置令牌。运行 \"bin/rails spree:setup:token\" 可重新生成。",
+      "title": "设置 Connect Market"
+    },
+    "system_info": {
+      "report_issue": "报告问题"
+    },
+    "taxes": {
+      "description": "您的商品如何计税、Connect Market 收取哪些税率，以及企业为何可以免税购买。",
+      "rates_help": "按类别和地区收取的税费。仅适用于使用 Connect Market 税率的市场：Avalara 等已连接的服务会自行计算税费，忽略这些税率。"
+    },
+    "updates": {
+      "available": "Connect Market {{version}} 现已发布",
+      "running": "您正在使用 Connect Market {{version}}。"
+    }
+  }
+}

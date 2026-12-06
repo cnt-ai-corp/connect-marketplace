@@ -1,6 +1,7 @@
 import { spreeSellerDashboardPlugin } from '@spree/seller-dashboard/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
+import { connectMarketBrand } from '../../deploy/connect-market/dashboard-brand/vite-plugin.mjs'
 
 export default defineConfig(({ mode }) => {
   // loadEnv, not process.env: Vite doesn't load .env files before evaluating
@@ -13,7 +14,7 @@ export default defineConfig(({ mode }) => {
     // spreeSellerDashboardPlugin bundles Tailwind, injects @source directives
     // for every Spree dashboard package, and composes the panel's file routes
     // into src/routeTree.gen.ts on each dev start/build — commit that file.
-    plugins: [spreeSellerDashboardPlugin(), react()],
+    plugins: [connectMarketBrand(), spreeSellerDashboardPlugin(), react()],
     // Proxy /api to Rails so the panel is same-origin with the API in dev,
     // keeping the refresh-token cookie working under SameSite=Lax without
     // HTTPS. /rails covers Active Storage's presigned URLs.

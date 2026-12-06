@@ -1,0 +1,177 @@
+{
+  "admin": {
+    "app_name": "Connect Market",
+    "company_memberships": {
+      "roles_enterprise_help": "Các thành viên bạn thêm vào đây có thể mua cho công ty này và quản lý thư mục của công ty. Vai trò, quy trình phê duyệt và giới hạn chi tiêu có sẵn trong Connect Market."
+    },
+    "email_templates": {
+      "badges": {
+        "default_updated": "Được cập nhật bởi Connect Market",
+        "showing_default": "Mặc định của Connect Market - những gì khách hàng nhận được"
+      },
+      "confirm": {
+        "revert_every_language_message": "Khách hàng ở mọi ngôn ngữ sẽ nhận được email mặc định của Connect Market kể từ bây giờ và bản nháp sẽ bị xóa. Các phiên bản đã xuất bản vẫn được lưu trong lịch sử nên bạn có thể khôi phục phiên bản này sau.",
+        "revert_message": "Từ nay khách hàng nhận được email mặc định của Connect Market và bản nháp sẽ bị xóa. Các phiên bản đã xuất bản vẫn được lưu trong lịch sử nên bạn có thể khôi phục phiên bản này sau.",
+        "revert_title": "Hoàn nguyên về mặc định của Connect Market?"
+      },
+      "default_update": {
+        "after": "Hiện tại Connect Market được mặc định",
+        "description": "Connect Market đã thay đổi mặc định cho mẫu này kể từ khi phiên bản của bạn được tạo từ nó. So sánh cả hai trước khi bạn quyết định.",
+        "dialog_title": "Điều gì đã thay đổi trong mặc định của Connect Market",
+        "title": "Được cập nhật bởi Connect Market"
+      },
+      "list": {
+        "empty": "Không có mẫu email nào có thể được chỉnh sửa ở đây. Mẫu email của khách hàng đi kèm với gói email."
+      },
+      "messages": {
+        "reverted": "Đã hoàn nguyên về mặc định của Connect Market"
+      }
+    },
+    "enterprise": {
+      "available_in": "Có sẵn trong Connect Market",
+      "cta": "Tìm hiểu Connect Market",
+      "footer": "Điều này bổ sung tính năng vào cửa hàng bạn đang chạy. Dữ liệu, cửa hàng trực tuyến và tiện ích tích hợp của bạn vẫn giữ nguyên như cũ.",
+      "learn_more": "Tìm hiểu về Connect Market",
+      "previews": {
+        "audit_log": {
+          "intro": "Khi có nhiều người điều hành một cửa hàng, bạn cần biết ai đã thay đổi giá, lượng hàng tồn kho hoặc cách cài đặt. Connect Market ghi lại mọi thay đổi quan trọng về người thực hiện, thời gian và các giá trị trước và sau.",
+          "steps": {
+            "record": {
+              "description": "Connect Market lưu lại ai đã thực hiện thay đổi, khi nào và những gì đã thay đổi."
+            }
+          }
+        },
+        "company_onboarding": {
+          "intro": "Khi một doanh nghiệp đăng ký trên cửa hàng của bạn, Connect Market sẽ giữ tài khoản của doanh nghiệp đó để xem xét. Doanh nghiệp có thể duyệt danh mục của bạn với mức giá ẩn trong khi nhóm của bạn kiểm tra thông tin chi tiết, yêu cầu bất kỳ điều gì còn thiếu và phê duyệt danh mục đó."
+        },
+        "lots": {
+          "intro": "Người bán thực phẩm, mỹ phẩm, sản phẩm y tế và các hàng hóa được quản lý khác cần biết lô hàng nào đã đi đâu. Connect Market lưu kho theo lô, có số lượng và ngày hết hạn, đồng thời chọn đúng lô cho mỗi lô hàng.",
+          "steps": {
+            "allocate": {
+              "description": "Connect Market chọn lô cho mỗi lô hàng theo quy tắc của bạn."
+            }
+          }
+        },
+        "quotes": {
+          "note": {
+            "description": "Với Connect Market, người mua có thể xem lại bản nháp, yêu cầu thay đổi và chấp nhận trực tuyến trước khi hết hạn."
+          }
+        },
+        "shopify": {
+          "benefits": {
+            "control": {
+              "description": "Trường mà nhóm của bạn chỉnh sửa trong Connect Market sẽ ngừng đồng bộ hóa cho đến khi bạn chọn tiếp tục trường đó. Một đơn hàng không thể gửi được sẽ được gắn cờ cho bạn."
+            }
+          },
+          "note": {
+            "description": "Với Connect Market, sản phẩm, kho hàng và đơn hàng của người bán này được đồng bộ hóa với cửa hàng Shopify của riêng họ."
+          }
+        }
+      }
+    },
+    "feedback": {
+      "copied_to_paste": "Quá dài cho một liên kết nên đã được sao chép. Hãy dán vào biểu mẫu.",
+      "description": "Gửi đến nhóm Connect Market. Không có gì được gửi cho đến khi bạn xác nhận.",
+      "message": {
+        "idea": "Bạn muốn Connect Market làm được gì?"
+      },
+      "open_discussion": "Mở thảo luận",
+      "open_issue": "Mở issue",
+      "placeholder": {
+        "other": "Bất cứ điều gì bạn muốn nhóm Connect Market biết"
+      }
+    },
+    "fields": {
+      "channel": {
+        "active": {
+          "help": "Các kênh bán hàng không hoạt động sẽ ngừng nhận đơn đặt hàng và không khớp với tiêu đề X-Spree-Channel."
+        },
+        "code": {
+          "help": "Mã định danh ổn định được khách hàng API sử dụng thông qua tiêu đề X-Spree-Channel và để phân bổ đơn đặt hàng. Để trống để tự động lấy tên. Chữ thường, số, dấu gạch nối, dấu gạch dưới."
+        }
+      },
+      "custom_field_definition": {
+        "searchable": {
+          "help": "Bao gồm các giá trị trong tìm kiếm văn bản sản phẩm trên cửa hàng trực tuyến. Sau khi kích hoạt Meilisearch, hãy chạy rake spree:search:reindex để các sản phẩm hiện có được cập nhật."
+        },
+        "sortable": {
+          "help": "Cho phép danh sách sản phẩm trên cửa hàng trực tuyến sắp xếp theo trường này. Sau khi kích hoạt Meilisearch, hãy chạy rake spree:search:reindex để các sản phẩm hiện có được cập nhật."
+        }
+      },
+      "store": {
+        "data_sources": {
+          "internal": "Connect Market (tích hợp sẵn)",
+          "inventory": {
+            "description": "Kết nối kho hàng hoặc hệ thống ERP để trả lời hàng tồn kho thay vì hồ sơ của Connect Market."
+          },
+          "policies": {
+            "fallback": {
+              "label": "Sử dụng số liệu của Connect Market"
+            }
+          },
+          "pricing": {
+            "description": "Kết nối ERP hoặc hệ thống định giá hợp đồng để trả lời giá thay vì danh mục của Connect Market."
+          },
+          "pricing_provider": {
+            "help": "Connect Market thay đổi giá từ danh mục và bảng giá của bạn trừ khi hệ thống bên ngoài phản hồi."
+          }
+        }
+      }
+    },
+    "imports": {
+      "step_descriptions": {
+        "map_fields": "Ghép từng cột trong tệp của bạn với một trường trong Connect Market."
+      }
+    },
+    "maintenance_tasks": {
+      "description": "Chạy các bước dữ liệu của bản nâng cấp Connect Market và theo dõi tiến trình của chúng. Mỗi lần chạy đều được ghi lại.",
+      "upgrade": {
+        "boundary": "Connect Market {{from}} → {{to}}",
+        "title": "Nâng cấp lên Connect Market {{version}}",
+        "up_to_date_description": "Khi bạn nâng cấp Connect Market lên phiên bản mới, các bước dữ liệu mà bản phát hành cần sẽ xuất hiện tại đây, sẵn sàng chạy theo thứ tự."
+      }
+    },
+    "messages": {
+      "invitation_accepted": "Chào mừng đến với Connect Market"
+    },
+    "notifications": {
+      "release_notes_unavailable": "Không thể tải ghi chú phát hành. Vui lòng thử lại sau.",
+      "view_on_github": "Xem ghi chú phát hành"
+    },
+    "pages": {
+      "getting_started": {
+        "storefront_sheet": {
+          "deploy_copy": "Việc triển khai sẽ sao chép cửa hàng trực tuyến vào tài khoản Git của bạn và xây dựng nó trên Vercel với thông tin đăng nhập được điền sẵn. Sau khi hoàn tất, hãy sao chép URL của nó vào trường bên dưới.",
+          "env_description": "URL API cửa hàng Connect Market và khóa có thể xuất bản của bạn. Cả hai đều được điền sẵn từ cửa hàng của bạn — hãy điều chỉnh trước khi triển khai nếu cần."
+        },
+        "tasks": {
+          "setup_business_entity": {
+            "description": "Tên pháp lý, địa chỉ và mã số thuế của công ty bạn, được in trên mọi hóa đơn và biên lai. Connect Market sẽ không phát hành chứng từ nào cho đến khi bạn thêm chúng."
+          }
+        }
+      },
+      "settings": {
+        "storefront": {
+          "url": {
+            "help": "Nơi khách hàng mua sắm. Connect Market liên kết đến đây từ email và bảng điều khiển, và cho phép nó gọi Store API."
+          }
+        }
+      }
+    },
+    "setup": {
+      "missing_token_message": "Mở liên kết thiết lập được in trong khi cài đặt — nó chứa mã thông báo thiết lập một lần. Chạy \"bin/rails spree:setup:token\" để in một cái mới.",
+      "title": "Thiết lập Connect Market"
+    },
+    "system_info": {
+      "report_issue": "Báo cáo sự cố"
+    },
+    "taxes": {
+      "description": "Sản phẩm của bạn bị đánh thuế như thế nào, tỷ lệ Connect Market tính phí và lý do doanh nghiệp có thể mua hàng mà không phải chịu thuế.",
+      "rates_help": "Thuế được tính theo danh mục và khu vực. Chỉ được các thị trường áp dụng thuế suất Connect Market sử dụng: một dịch vụ được kết nối như Avalara tự tính thuế và bỏ qua các mức thuế này."
+    },
+    "updates": {
+      "available": "Connect Market {{version}} có sẵn",
+      "running": "Bạn đang chạy Connect Market {{version}}."
+    }
+  }
+}

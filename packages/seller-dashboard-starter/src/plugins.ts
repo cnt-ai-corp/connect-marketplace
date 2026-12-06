@@ -35,4 +35,29 @@
 // `@spree/dashboard-core` and `@spree/dashboard-ui` are already installed —
 // import hooks, providers and UI primitives straight from them.
 
-export {}
+import { i18n } from '@spree/dashboard-core'
+import cmAr from '../../../deploy/connect-market/dashboard-brand/locales/ar.json'
+import cmDe from '../../../deploy/connect-market/dashboard-brand/locales/de.json'
+import cmEn from '../../../deploy/connect-market/dashboard-brand/locales/en.json'
+import cmEs from '../../../deploy/connect-market/dashboard-brand/locales/es.json'
+import cmFr from '../../../deploy/connect-market/dashboard-brand/locales/fr.json'
+import cmJa from '../../../deploy/connect-market/dashboard-brand/locales/ja.json'
+import cmPl from '../../../deploy/connect-market/dashboard-brand/locales/pl.json'
+import cmVi from '../../../deploy/connect-market/dashboard-brand/locales/vi.json'
+import cmZhCN from '../../../deploy/connect-market/dashboard-brand/locales/zh-CN.json'
+
+// Connect Market brand text overrides every shipped locale.
+const connectMarketLocales = {
+  ar: cmAr,
+  de: cmDe,
+  en: cmEn,
+  es: cmEs,
+  fr: cmFr,
+  ja: cmJa,
+  pl: cmPl,
+  vi: cmVi,
+  'zh-CN': cmZhCN,
+}
+for (const [code, bundle] of Object.entries(connectMarketLocales)) {
+  i18n.addResourceBundle(code, 'translation', bundle, true, true)
+}

@@ -1,0 +1,177 @@
+{
+  "admin": {
+    "app_name": "Connect Market",
+    "company_memberships": {
+      "roles_enterprise_help": "Members you add here can buy for this company and manage its directory. Roles, approval workflows and spending limits are available in Connect Market."
+    },
+    "email_templates": {
+      "badges": {
+        "default_updated": "Updated by Connect Market",
+        "showing_default": "Connect Market default — what customers receive"
+      },
+      "confirm": {
+        "revert_every_language_message": "Customers in every language receive the Connect Market default email from now on and the draft is deleted. Published versions stay in the history, so you can restore one later.",
+        "revert_message": "Customers receive the Connect Market default email from now on and the draft is deleted. Published versions stay in the history, so you can restore one later.",
+        "revert_title": "Revert to the Connect Market default?"
+      },
+      "default_update": {
+        "after": "Current Connect Market default",
+        "description": "Connect Market changed its default for this template since your version was made from it. Compare the two before you decide.",
+        "dialog_title": "What changed in the Connect Market default",
+        "title": "Updated by Connect Market"
+      },
+      "list": {
+        "empty": "No email templates can be edited here. Customer email templates come with the email package."
+      },
+      "messages": {
+        "reverted": "Reverted to the Connect Market default"
+      }
+    },
+    "enterprise": {
+      "available_in": "Available in Connect Market",
+      "cta": "Get Connect Market",
+      "footer": "This adds features to the store you already run. Your data, storefront and integrations stay as they are.",
+      "learn_more": "Learn about Connect Market",
+      "previews": {
+        "audit_log": {
+          "intro": "When several people run a store, you need to know who changed a price, a stock level or a setting. Connect Market records every important change with the person who made it, the time, and the values before and after.",
+          "steps": {
+            "record": {
+              "description": "Connect Market saves who made the change, when, and what changed."
+            }
+          }
+        },
+        "company_onboarding": {
+          "intro": "When a business signs up on your storefront, Connect Market holds its account for review. The business can browse your catalog with prices hidden while your team checks its details, asks for anything missing and approves it."
+        },
+        "lots": {
+          "intro": "Sellers of food, cosmetics, health products and other regulated goods need to know which lot went where. Connect Market keeps stock by lot, with quantities and expiry dates, and picks the right lot for each shipment.",
+          "steps": {
+            "allocate": {
+              "description": "Connect Market picks lots for each shipment by your rule."
+            }
+          }
+        },
+        "quotes": {
+          "note": {
+            "description": "With Connect Market, buyers can review a draft, ask for changes and accept it online before it expires."
+          }
+        },
+        "shopify": {
+          "benefits": {
+            "control": {
+              "description": "A field your team edits in Connect Market stops syncing until you choose to resume it. An order that cannot be sent is flagged for you."
+            }
+          },
+          "note": {
+            "description": "With Connect Market, this seller's products, stock and orders stay in sync with their own Shopify shop."
+          }
+        }
+      }
+    },
+    "feedback": {
+      "copied_to_paste": "Too long for a link, so it was copied. Paste it into the form.",
+      "description": "Goes to the Connect Market team. Nothing is sent until you submit it.",
+      "message": {
+        "idea": "What would you like Connect Market to do?"
+      },
+      "open_discussion": "Open discussion",
+      "open_issue": "Open issue",
+      "placeholder": {
+        "other": "Anything you'd like the Connect Market team to know"
+      }
+    },
+    "fields": {
+      "channel": {
+        "active": {
+          "help": "Inactive sales channels stop accepting orders and aren't matched by the X-Spree-Channel header."
+        },
+        "code": {
+          "help": "Stable identifier used by API clients via the X-Spree-Channel header and for order attribution. Leave blank to auto-derive from the name. Lowercase letters, numbers, hyphens, underscores."
+        }
+      },
+      "custom_field_definition": {
+        "searchable": {
+          "help": "Include values in storefront product text search. After enabling with Meilisearch, run rake spree:search:reindex so existing products are updated."
+        },
+        "sortable": {
+          "help": "Allow storefront product listings to sort by this field. After enabling with Meilisearch, run rake spree:search:reindex so existing products are updated."
+        }
+      },
+      "store": {
+        "data_sources": {
+          "internal": "Connect Market (built in)",
+          "inventory": {
+            "description": "Connect a warehouse or ERP system to answer stock instead of Connect Market's own records."
+          },
+          "policies": {
+            "fallback": {
+              "label": "Use Connect Market's own figures"
+            }
+          },
+          "pricing": {
+            "description": "Connect an ERP or contract-pricing system to answer prices instead of Connect Market's catalog."
+          },
+          "pricing_provider": {
+            "help": "Connect Market prices from your catalog and price lists unless an external system answers instead."
+          }
+        }
+      }
+    },
+    "imports": {
+      "step_descriptions": {
+        "map_fields": "Match each column in your file to a field in Connect Market."
+      }
+    },
+    "maintenance_tasks": {
+      "description": "Run the data steps of a Connect Market upgrade and follow their progress. Every run is recorded.",
+      "upgrade": {
+        "boundary": "Connect Market {{from}} → {{to}}",
+        "title": "Upgrade to Connect Market {{version}}",
+        "up_to_date_description": "When you upgrade Connect Market to a new version, the data steps that release needs will appear here, ready to run in order."
+      }
+    },
+    "messages": {
+      "invitation_accepted": "Welcome to Connect Market"
+    },
+    "notifications": {
+      "release_notes_unavailable": "The release notes could not be loaded. Try again later.",
+      "view_on_github": "View release notes"
+    },
+    "pages": {
+      "getting_started": {
+        "storefront_sheet": {
+          "deploy_copy": "Deploying clones the storefront to your Git account and builds it on Vercel with your credentials prefilled. Once it finishes, copy its URL into the field below.",
+          "env_description": "Your Connect Market Store API URL and publishable key. Both are prefilled from your store — adjust them before deploying if needed."
+        },
+        "tasks": {
+          "setup_business_entity": {
+            "description": "Your company's legal name, address and tax number, printed on every invoice and receipt. Connect Market issues none until you add them."
+          }
+        }
+      },
+      "settings": {
+        "storefront": {
+          "url": {
+            "help": "Where customers shop. Connect Market links to it from emails and the dashboard, and allows it to call the Store API."
+          }
+        }
+      }
+    },
+    "setup": {
+      "missing_token_message": "Open the setup link printed during installation — it contains the one-time setup token. Run \"bin/rails spree:setup:token\" to print a fresh one.",
+      "title": "Set up Connect Market"
+    },
+    "system_info": {
+      "report_issue": "Report an issue"
+    },
+    "taxes": {
+      "description": "How your products are taxed, the rates Connect Market charges, and why businesses may buy without tax.",
+      "rates_help": "The tax charged per category and region. Used only by markets on Connect Market tax rates: a connected service such as Avalara works out tax itself and ignores these rates."
+    },
+    "updates": {
+      "available": "Connect Market {{version}} is available",
+      "running": "You are running Connect Market {{version}}."
+    }
+  }
+}
