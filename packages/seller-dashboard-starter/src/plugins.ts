@@ -61,3 +61,5 @@ const connectMarketLocales = {
 for (const [code, bundle] of Object.entries(connectMarketLocales)) {
   i18n.addResourceBundle(code, 'translation', bundle, true, true)
 }
+
+import './connect-market/register'

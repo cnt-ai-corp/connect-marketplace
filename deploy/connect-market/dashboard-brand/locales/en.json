@@ -1,4 +1,65 @@
 {
+  "connect_market": {
+    "api_keys": {
+      "title": "API keys and integrations",
+      "description": "Connect your own tools to this seller account. Each key acts for this seller with the permissions you choose.",
+      "create_cta": "Create key",
+      "empty": "No API keys yet",
+      "empty_description": "Create a key to connect an SDK or an AI assistant to this seller account.",
+      "never": "Never",
+      "columns": {
+        "name": "Name",
+        "key": "Key",
+        "scopes": "Scopes",
+        "created": "Created",
+        "last_used": "Last used",
+        "status": "Status"
+      },
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "revoked": "Revoked"
+      },
+      "revoke": "Revoke",
+      "revoke_confirm": {
+        "title": "Revoke this API key?",
+        "message": "{{name}} stops working straight away. Tools that use it will fail until you connect them with a new key."
+      },
+      "messages": {
+        "created": "API key created",
+        "revoked": "API key revoked"
+      },
+      "create": {
+        "title": "Create API key",
+        "description": "The key acts for this seller with the permissions you tick.",
+        "name": "Name",
+        "name_placeholder": "For example, storefront sync",
+        "name_required": "Enter a name for this key.",
+        "name_too_long": "Use 100 characters or fewer.",
+        "scopes": "Permissions",
+        "expires": "Expiry date (optional)",
+        "expires_help": "Leave empty for a key that does not expire.",
+        "submit": "Create key",
+        "submitting": "Creating…"
+      },
+      "new_key": {
+        "title": "Your new key",
+        "warning": "Copy it now. You will not see it again.",
+        "field_label": "New API key",
+        "copy": "Copy key",
+        "copied": "Copied",
+        "done": "Done"
+      },
+      "connect": {
+        "title": "Connect",
+        "description": "Set CONNECT_MARKET_KEY to a key from above, then run a snippet below.",
+        "sdk": "SDK (Node or browser)",
+        "mcp": "MCP (Claude Code)",
+        "copy": "Copy snippet",
+        "copied": "Copied"
+      }
+    }
+  },
   "admin": {
     "app_name": "Connect Market",
     "company_memberships": {
