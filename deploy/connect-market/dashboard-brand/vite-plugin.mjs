@@ -25,8 +25,13 @@ const UI_SOURCE_DIRS = [
   '/@spree/seller-dashboard/src/',
   '/packages/sdk-core/src/',
   '/@spree/sdk-core/src/',
+  // The dashboards import the built SDKs, which bundle sdk-core's links.
+  '/packages/admin-sdk/dist/',
+  '/@spree/admin-sdk/dist/',
+  '/packages/seller-sdk/dist/',
+  '/@spree/seller-sdk/dist/',
 ]
-const UI_SOURCE_EXTENSIONS = /\.(?:ts|tsx|js|mjs)$/
+const UI_SOURCE_EXTENSIONS = /\.(?:ts|tsx|js|mjs|cjs|json)$/
 const LINK_REWRITES = [
   [/https:\/\/demo\.spreecommerce\.org[^'"`\s)]*/g, 'https://market.cnt.me'],
   [/https:\/\/(?:www\.)?spreecommerce\.org[^'"`\s)]*/g, 'https://cnt.me'],
@@ -38,6 +43,7 @@ const TITLE_REWRITES = [
   ['"Spree Admin"', '"Connect Market"'],
   ["'Spree Seller Panel'", "'Connect Market'"],
   ['"Spree Seller Panel"', '"Connect Market"'],
+  ['open-source Spree', 'Connect Market'],
 ]
 
 export function connectMarketBrand() {
