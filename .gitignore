@@ -89,3 +89,5 @@ CLAUDE.local.md
 /deploy/connect-market/server/log/*.log
 /deploy/connect-market/server/tmp/*
 /deploy/connect-market/server/storage/*
+
+.connect-publish/

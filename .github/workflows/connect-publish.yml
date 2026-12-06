@@ -1,0 +1,58 @@
+name: Connect Market packages
+
+# Builds the @spree/* packages under the @cnt-ai npm scope. Manual runs
+# default to a dry run that only uploads the tarballs. A tag push publishes.
+on:
+  workflow_dispatch:
+    inputs:
+      connect_patch:
+        description: 'Last number of the Connect Market version (0 to 99)'
+        required: false
+        default: '0'
+      dry_run:
+        description: 'Only build and upload the tarballs'
+        type: boolean
+        default: true
+  push:
+    tags:
+      - 'packages-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      CONNECT_PATCH: ${{ inputs.connect_patch || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: node --test scripts/connect-publish.test.mjs
+
+      - name: Build and pack (dry run)
+        if: inputs.dry_run
+        run: node scripts/connect-publish.mjs --pack-only
+
+      - name: Upload tarballs (dry run)
+        if: inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: connect-packages
+          path: .connect-publish/*.tgz
+
+      - name: Build and publish
+        if: ${{ !inputs.dry_run }}
+        run: node scripts/connect-publish.mjs --publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
