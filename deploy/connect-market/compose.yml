@@ -46,6 +46,10 @@ services:
       SPREE_RATE_LIMIT_PER_KEY: "3000"
       SPREE_RATE_LIMIT_LOGIN: "120"
       SPREE_RATE_LIMIT_REFRESH: "600"
+      # Comma-separated client UIDs that may connect as a buyer. Empty: no buyer client.
+      CONNECT_BUYER_OAUTH_CLIENT_IDS: ${CONNECT_BUYER_OAUTH_CLIENT_IDS:-}
+      # The storefront hosts the buyer consent page.
+      CONNECT_STOREFRONT_URL: ${CONNECT_STOREFRONT_URL:-https://${SPREE_HOST}}
     healthcheck:
       test: curl -fsS http://127.0.0.1:3000/up || exit 1
       interval: 10s

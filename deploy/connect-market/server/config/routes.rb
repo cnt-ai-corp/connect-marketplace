@@ -26,6 +26,15 @@ Rails.application.routes.draw do
     get 'api_key_scopes', to: 'seller_api_key_scopes#index'
   end
 
+  post '/api/v3/seller/mcp', to: 'connect_market/seller_mcp#create'
+
+  # Buyer OAuth consent, called by the storefront with the shopper's session.
+  scope '/api/v3/store/connect/oauth', module: 'connect_market', defaults: { format: :json } do
+    get 'authorization', to: 'buyer_oauth_authorizations#show'
+    post 'authorization', to: 'buyer_oauth_authorizations#create'
+    delete 'authorization', to: 'buyer_oauth_authorizations#destroy'
+  end
+
   # With Connect ID as the only way in, every self-service password door is
   # closed too. A password set through any of them would let whoever set it
   # into the account its real owner later reaches through Connect ID.
