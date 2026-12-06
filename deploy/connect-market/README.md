@@ -4,7 +4,7 @@ Connect Market is our fork of Spree. It runs at **https://market.cnt.me**:
 
 | Path | What |
 | --- | --- |
-| `/dashboard` | Admin dashboard; sign in with Connect ID (Zitadel) |
+| `/dashboard` | Admin dashboard; sign-in through Connect ID (Zitadel) only |
 | `/sellers` | Seller panel; email and password |
 | `/api/v3/store`, `/api/v3/admin`, `/api/v3/seller` | REST APIs |
 | `/api/v3/admin/mcp` | MCP server for the back office |
@@ -43,4 +43,4 @@ Upstream Spree is merged into `main` with the `sync-marketplace` Claude Code ski
 
 ## Connect ID
 
-The OIDC client `cnt-market-web` lives in the `connect` project of Connect ID. Its issuer is `https://login.cnt.me`, and its redirect is `https://market.cnt.me/api/v3/admin/auth/callback/zitadel`. A Connect ID login never creates an admin. It links to an existing admin whose email matches the verified Connect ID email, so invite admins with their Connect ID email first.
+The OIDC client `cnt-market-web` lives in the `connect` project of Connect ID. Its issuer is `https://login.cnt.me`, and its redirect is `https://market.cnt.me/api/v3/admin/auth/callback/zitadel`. A Connect ID login never creates an admin. It links to an existing admin whose email matches the verified Connect ID email, so invite admins with their Connect ID email first. Password sign-in is off (`CONNECT_ID_PASSWORD_LOGIN=false`, a repository variable). Spree has no SSO for the seller panel yet, so sellers sign in with email and password.
