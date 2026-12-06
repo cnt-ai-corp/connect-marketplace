@@ -29,6 +29,11 @@ id="$1"; remote="$2"; shift 2
 exec 9>/root/ci.lock
 echo "waiting for the spec lock…" >&2
 flock 9
+image=cm-ci-ruby:4.0.10
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  printf 'FROM ruby:4.0.10-slim\nRUN apt-get update -qq && apt-get install -y -qq build-essential git libpq-dev libyaml-dev pkg-config zlib1g-dev libvips && rm -rf /var/lib/apt/lists/*\n' \
+    | docker build -q -t "$image" - >/dev/null
+fi
 net="cm-ci-${id}"; pg="cm-ci-pg-${id}"
 docker network create "$net" >/dev/null 2>&1 || true
 docker rm -f "$pg" >/dev/null 2>&1 || true
@@ -39,7 +44,7 @@ docker run --rm -m 1500m --network "$net" -v "${remote}:/src" -v cm-ci-bundle:/u
   -e RAILS_ENV=test -e "DATABASE_URL=postgres://postgres@${pg}:5432/cm_test" -e SPREE_HOST=market.test \
   -e CONNECT_ID_ISSUER=https://login.cnt.test -e CONNECT_ID_CLIENT_ID=client-test -e CONNECT_ID_CLIENT_SECRET=secret-test \
   -e CONNECT_ID_PASSWORD_LOGIN=false -e SECRET_KEY_BASE=test \
-  ruby:4.0.10-slim sh -c "apt-get update -qq >/dev/null && apt-get install -y -qq build-essential git libpq-dev libyaml-dev pkg-config zlib1g-dev libvips >/dev/null 2>&1 && bundle install -j4 --quiet && bin/rails db:create db:migrate >/dev/null && bundle exec rspec $*" 2>&1 \
+  "$image" sh -c "bundle install -j4 --quiet && bin/rails db:create db:migrate >/dev/null && bundle exec rspec $*" 2>&1 \
   | grep -vE 'warning:|^\s+# /usr/local'
 status=${PIPESTATUS[0]}
 docker rm -f "$pg" >/dev/null 2>&1

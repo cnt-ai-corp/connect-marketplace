@@ -59,3 +59,13 @@ Everyone signs in through Connect ID (Zitadel), client `cnt-market-web` in the `
 - Connect ID test accounts can sign in. Customers created from them carry `metadata.connect_id_test_account = true`.
 
 Break-glass if Connect ID is down: on the server, set a password with `docker compose exec web bin/rails runner`, set the variable `CONNECT_ID_PASSWORD_LOGIN=true`, and redeploy. Switch it back afterwards.
+
+## AI agents (MCP) for staff
+
+The back office has an MCP server at `https://market.cnt.me/api/v3/admin/mcp`. An agent acts for the person who approves it, with that person's permissions.
+
+1. In the admin dashboard open Settings → AI agents and register the client (for Claude Code pick the Claude Code preset). Copy its client ID.
+2. Connect: `claude mcp add --transport http --client-id <client-id> --callback-port 3118 connect-market https://market.cnt.me/api/v3/admin/mcp`
+3. In Claude Code run `/mcp`, choose connect-market and authenticate. The browser opens; sign in with Connect ID if asked, then approve.
+
+Approving needs a staff role with the `write_oauth_applications` permission. Tokens last two hours and refresh automatically.
