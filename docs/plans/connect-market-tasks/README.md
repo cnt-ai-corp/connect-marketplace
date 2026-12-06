@@ -122,3 +122,13 @@ NOTES: (anything the orchestrator must know; problems; things you did not do)
 | T10 | 3 | Seller MCP endpoint and tools | T07 |
 | T11 | 3 | Seller panel: API keys and MCP card | T08 |
 | T12 | 3 | Seller integration guide and SDK example | T07, T10 |
+| T13 | 4 | Buyer OAuth: store resource, `shop` scope, consent API | T06 |
+| T14 | 5 | Store API accepts buyer OAuth tokens | T13 |
+| T15 | 5 | Storefront: buyer consent page for AI apps | T13 |
+| T16 | 6 | Buyer MCP server, plus toolsets for buyer and seller servers | T10, T14 |
+| T17 | 4 | Staff MCP: tool brand, client registration, smoke script | T02, T03, T06 |
+| T18 | 7 | MCP connection guides (staff, sellers, buyers) | T10, T16, T17 |
+| T19 | 7 | Developer documentation index | T12, T18, T20, T21 |
+| T20 | 4 | Developer guide: own website with the store SDK | published packages |
+| T21 | 4 | Developer guide: back-office automation with the admin SDK | published packages |
+| T22 | 8 | Integration review and one release (orchestrator only) | all |

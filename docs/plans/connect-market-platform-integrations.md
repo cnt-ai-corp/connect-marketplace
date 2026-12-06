@@ -267,7 +267,7 @@ Added 2026-12-07 after the user asked for MCP for buyers and staff, developer gu
 
 | Wave | Tasks | Notes |
 | --- | --- | --- |
-| 4 | T13, T17, T20, T21 | T13 after T06; T17 after T02 and T06; T20 and T21 need only the published packages |
+| 4 | T13, T17, T20, T21 | T13 after T06; T17 after T02, T03 and T06; T20 and T21 need only the published packages |
 | 5 | T14, T15 | After T13 |
 | 6 | T16 | After T14 and T10 (shares the toolset helper) |
 | 7 | T18, T19 | MCP connection guides; after T10, T16 and T17. Developer guide index; after T12, T20 and T21 |
