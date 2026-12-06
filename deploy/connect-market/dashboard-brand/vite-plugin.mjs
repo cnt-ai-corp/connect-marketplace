@@ -64,6 +64,12 @@ export function connectMarketBrand() {
       for (const [literal, replacement] of TITLE_REWRITES) {
         next = next.replaceAll(literal, replacement)
       }
+      // The staff MCP is registered under connect-market-staff, so the connect sheet suggests that name.
+      if (clean.endsWith('/components/spree/mcp-connect-sheet.tsx')) {
+        next = next
+          .replaceAll(` spree \${url}`, ` connect-market-staff \${url}`)
+          .replaceAll('mcp add spree ', 'mcp add connect-market-staff ')
+      }
       return next === code ? null : { code: next, map: null }
     },
   }
