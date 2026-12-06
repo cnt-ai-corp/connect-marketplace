@@ -65,3 +65,12 @@ gem 'thruster', require: false
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem 'tzinfo-data', platforms: %i[windows jruby]
+
+# Connect Market's own specs (spec/); run by .github/workflows/connect-ci.yml.
+group :test do
+  gem 'factory_bot_rails', '~> 6.2.0'
+  gem 'ffaker'
+  gem 'observer' # factory_bot 6.2 needs it; no longer in Ruby 4's standard library
+  gem 'rspec-rails'
+  gem 'webmock'
+end

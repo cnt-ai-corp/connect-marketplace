@@ -1,0 +1,54 @@
+name: Connect Market specs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/connect-market/server/**'
+      - 'spree/**'
+      - '.github/workflows/connect-ci.yml'
+  pull_request:
+    paths:
+      - 'deploy/connect-market/server/**'
+      - 'spree/**'
+      - '.github/workflows/connect-ci.yml'
+  workflow_dispatch:
+
+jobs:
+  rspec:
+    runs-on: ubuntu-latest
+    container: ruby:4.0.10-slim
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: deploy/connect-market/server
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres@postgres:5432/connect_market_test
+      SECRET_KEY_BASE: test
+      SPREE_HOST: market.test
+      CONNECT_ID_ISSUER: https://login.cnt.test
+      CONNECT_ID_CLIENT_ID: client-test
+      CONNECT_ID_CLIENT_SECRET: secret-test
+      CONNECT_ID_PASSWORD_LOGIN: 'false'
+    steps:
+      - name: Install system packages
+        working-directory: /
+        run: apt-get update -qq && apt-get install -y -qq build-essential git libpq-dev libyaml-dev pkg-config zlib1g-dev libvips
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: /usr/local/bundle
+          key: bundle-${{ hashFiles('deploy/connect-market/server/Gemfile.lock') }}
+      - name: Install gems
+        run: bundle install -j4
+      - name: Prepare database
+        run: bin/rails db:create db:migrate
+      - name: Run specs
+        run: bundle exec rspec

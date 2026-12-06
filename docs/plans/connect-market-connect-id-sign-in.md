@@ -1,6 +1,6 @@
 # Connect Market: Connect ID as the only sign-in, for everyone
 
-**Status:** Draft — RFC, nothing built beyond the admin dashboard (already Connect ID only)
+**Status:** In Progress — RFC accepted 2026-12-06 (customers created on first sign-in; seller UI option B; storefront fork `cnt-ai-corp/connect-market-storefront`; no Connect ID roles; RP-initiated logout for staff and sellers). Admin dashboard done; sellers, storefront and logout remain
 **Target:** Connect Market (fork of Spree 6.1.0.dev), not upstream Spree
 **Depends on:** `6.0-platform-auth.md` (strategy registries, `OidcStrategy`, refresh tokens); `deploy/connect-market/`
 **Author:** Connect Market team + Claude
@@ -141,6 +141,8 @@ The storefront is our fork `cnt-ai-corp/connect-market-storefront` of `spree/sto
 - Any new secret goes into the repository's GitHub secrets and the workflow's `.env` step.
 
 ## Open Questions
+
+_Decided 2026-12-06:_ question 1 — no roles for now; question 2 — staff and seller sign-out also ends the Connect ID session, customers stay signed in to Connect ID. RP-initiated logout needs the dashboards' sign-out to redirect to `end_session_endpoint`. That lives in `dashboard-core`'s `AuthProvider`, so it rides in the same upstream PR as the seller login (step 6) and is built after sellers and storefront.
 
 0. **Unverified:** does Zitadel accept PKCE on `cnt-market-web`, a confidential `client_secret_post` client created without PKCE? If it does not, the server-side flows drop PKCE and rely on the client secret plus signed `state` and nonce, which is still compliant with RFC 9700 for confidential clients.
 

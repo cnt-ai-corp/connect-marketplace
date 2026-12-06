@@ -12,6 +12,24 @@ Rails.application.routes.draw do
     end
   end
 
+  # Connect Market — Connect ID sign-in. Drawn before the Spree mount so these
+  # take precedence over Spree's own routes for the same paths.
+  scope '/api/v3/seller/auth/connect_id', controller: 'connect_id/seller_sessions', defaults: { format: 'json' } do
+    get 'start', action: :start, as: :connect_id_seller_start
+    get 'callback', action: :callback, as: :connect_id_seller_callback
+  end
+
+  # With Connect ID as the only way in, every self-service password door is
+  # closed too. A password set through any of them would let whoever set it
+  # into the account its real owner later reaches through Connect ID.
+  if ENV['CONNECT_ID_PASSWORD_LOGIN'] == 'false'
+    closed = ->(_env) { [404, { 'content-type' => 'application/json' }, ['{"error":{"code":"not_found","message":"Sign in with Connect ID"}}']] }
+    post '/api/v3/store/customers', to: closed
+    match '/api/v3/store/password_resets(/:id)', to: closed, via: [:post, :patch]
+    match '/api/v3/admin/auth/password_resets(/:id)', to: closed, via: [:post, :patch]
+    match '/api/v3/seller/auth/password_resets(/:id)', to: closed, via: [:post, :patch]
+  end
+
   # The app's front door is the dashboard. Spree resolves where it lives:
   # SPREE_DASHBOARD_URL when set, else the /dashboard this app serves, else
   # the Vite dev server in development. 302, not 301, so browsers don't cache
