@@ -9,6 +9,7 @@ module ConnectMarket
       mutating!
       additive!
       audience :seller
+      class_attribute :toolset, instance_accessor: false, default: :catalog
 
       param :name, required: true, description: 'The product name.'
       param :price, required: true, description: 'The price as a decimal string, such as "1990.00".'

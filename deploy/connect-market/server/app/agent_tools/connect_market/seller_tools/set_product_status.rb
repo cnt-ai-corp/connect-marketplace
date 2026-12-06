@@ -12,6 +12,7 @@ module ConnectMarket
       permission 'write_products'
       mutating!
       audience :seller
+      class_attribute :toolset, instance_accessor: false, default: :catalog
 
       param :id, required: true, description: 'The product id, such as prod_… from list_products.'
       param :status, required: true, description: 'One of active, draft or archived.'

@@ -25,8 +25,8 @@ RSpec.describe 'Seller MCP endpoint', type: :request do
     headers
   end
 
-  def send_rpc(headers, method, params = {})
-    post '/api/v3/seller/mcp',
+  def send_rpc(headers, method, params = {}, query = '')
+    post "/api/v3/seller/mcp#{query}",
          params: { jsonrpc: '2.0', id: 1, method: method, params: params },
          headers: headers,
          as: :json
@@ -37,8 +37,8 @@ RSpec.describe 'Seller MCP endpoint', type: :request do
     JSON.parse(JSON.parse(response.body).dig('result', 'content', 0, 'text'))
   end
 
-  def tool_names(headers)
-    send_rpc(headers, 'tools/list')
+  def tool_names(headers, query = '')
+    send_rpc(headers, 'tools/list', {}, query)
     JSON.parse(response.body).dig('result', 'tools').map { |tool| tool['name'] }
   end
 
@@ -136,6 +136,12 @@ RSpec.describe 'Seller MCP endpoint', type: :request do
 
       expect(names).to include('list_products', 'get_product')
       expect(names).not_to include('create_product', 'update_product', 'fulfill_order')
+    end
+
+    it 'hides create_product for ?read_only=1' do
+      names = tool_names(key_headers(create_key), '?read_only=1')
+
+      expect(names).not_to include('create_product')
     end
   end
 

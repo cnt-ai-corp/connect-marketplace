@@ -12,17 +12,26 @@ module ConnectMarket
         Этот сервер управляет магазином одного продавца на Connect Market: товары, остатки и заказы.
       TEXT
 
+      DEFAULT_TOOLSETS = %i[catalog orders].freeze
+
       class << self
         # @param context [Spree::AgentTools::Context]
         # @param seller [Spree::Seller]
+        # @param toolsets [Array<String>] toolsets the client asked for; empty means all
+        # @param read_only [Boolean] offer only tools that do not change data
         # @return [::MCP::Server]
-        def for(context, seller:)
+        def for(context, seller:, toolsets: [], read_only: false)
+          tools = ConnectMarket::McpToolsets.filter(
+            ConnectMarket.seller_agent_tools.available_for(context),
+            requested: Array(toolsets), default: DEFAULT_TOOLSETS, read_only: read_only
+          )
+
           ::MCP::Server.new(
             name: 'connect-market-seller',
             title: "#{seller.name} (Connect Market seller)",
             version: Spree.version,
             instructions: INSTRUCTIONS,
-            tools: ConnectMarket.seller_agent_tools.available_for(context).map { |tool| Spree::Mcp::ToolAdapter.build(tool) },
+            tools: tools.map { |tool| Spree::Mcp::ToolAdapter.build(tool) },
             server_context: { seller_id: seller.id }
           )
         end

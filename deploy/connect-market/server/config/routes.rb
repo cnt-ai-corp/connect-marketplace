@@ -27,6 +27,7 @@ Rails.application.routes.draw do
   end
 
   post '/api/v3/seller/mcp', to: 'connect_market/seller_mcp#create'
+  post '/api/v3/store/mcp', to: 'connect_market/buyer_mcp#create'
 
   # Buyer OAuth consent, called by the storefront with the shopper's session.
   scope '/api/v3/store/connect/oauth', module: 'connect_market', defaults: { format: :json } do

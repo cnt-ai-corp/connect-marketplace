@@ -7,6 +7,7 @@ module ConnectMarket
                   'Pass an id to get_order for the full order.'
       permission 'read_orders'
       audience :seller
+      class_attribute :toolset, instance_accessor: false, default: :orders
 
       param :page, type: :integer, description: 'Page number, starting at 1.'
 

@@ -7,6 +7,7 @@ module ConnectMarket
                   'Pass the prefixed id from list_products.'
       permission 'read_products'
       audience :seller
+      class_attribute :toolset, instance_accessor: false, default: :catalog
 
       param :id, required: true, description: 'The product id, such as prod_… from list_products.'
 

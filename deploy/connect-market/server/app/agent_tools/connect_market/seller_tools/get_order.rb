@@ -7,6 +7,7 @@ module ConnectMarket
                   'from list_orders.'
       permission 'read_orders'
       audience :seller
+      class_attribute :toolset, instance_accessor: false, default: :orders
 
       param :id, required: true, description: 'The order id, such as ord_… from list_orders.'
 

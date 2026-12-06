@@ -7,6 +7,7 @@ module ConnectMarket
                   'has id, name, status and price (a string). Pass an id to get_product or update_product.'
       permission 'read_products'
       audience :seller
+      class_attribute :toolset, instance_accessor: false, default: :catalog
 
       param :query, description: 'Part of the product name to search for.'
       param :page, type: :integer, description: 'Page number, starting at 1.'

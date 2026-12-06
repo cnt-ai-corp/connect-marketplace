@@ -26,7 +26,12 @@ module ConnectMarket
           .merge('HTTP_X_SPREE_SELLER_ID' => seller.prefixed_id)
       )
 
-      body = ConnectMarket::SellerMcp::Server.for(context, seller: seller).handle_json(request.body.read)
+      body = ConnectMarket::SellerMcp::Server.for(
+        context,
+        seller: seller,
+        toolsets: ConnectMarket::McpToolsets.requested_from(request),
+        read_only: ConnectMarket::McpToolsets.read_only?(request)
+      ).handle_json(request.body.read)
       # A JSON-RPC notification has no answer to send back.
       return head :accepted if body.nil?
 

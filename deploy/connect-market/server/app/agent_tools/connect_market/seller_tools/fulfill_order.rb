@@ -8,6 +8,7 @@ module ConnectMarket
       permission 'write_fulfillments'
       mutating!
       audience :seller
+      class_attribute :toolset, instance_accessor: false, default: :orders
 
       param :order_id, required: true, description: 'The order id, such as ord_….'
       param :fulfillment_id, required: true, description: 'The shipment id from get_order.'
