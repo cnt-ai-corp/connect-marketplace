@@ -67,10 +67,12 @@ jobs:
   release-web:
     needs: build-web
     runs-on: ubuntu-latest
+    environment: connect-cloud
     steps:
+      # The release script comes from the branch this run started on, not from
+      # inputs.ref: the environment opens the API key to main only.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
           sparse-checkout: deploy/connect-market
 
       - name: Release web container
@@ -193,10 +195,12 @@ jobs:
   release-storefront:
     needs: build-storefront
     runs-on: ubuntu-latest
+    environment: connect-cloud
     steps:
+      # The release script comes from the branch this run started on, not from
+      # inputs.ref: the environment opens the API key to main only.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
           sparse-checkout: deploy/connect-market
 
       - name: Release storefront container

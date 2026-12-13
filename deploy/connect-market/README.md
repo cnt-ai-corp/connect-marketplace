@@ -47,7 +47,8 @@ The workflow needs these settings:
 `.github/workflows/connect-cloud-deploy.yml` builds both images, tags them with the commit (no `latest`), releases the Rails container and waits for `/up`, then releases the storefront and checks `/`, `/up` and `/api/v3/store`. Run it by hand from the Actions tab, or with `gh workflow run connect-cloud-deploy.yml`. `deploy/connect-market/cloud/release.py` makes the platform API calls.
 
 Settings:
-- secrets `CONNECT_CLOUD_API_KEY`, `CLOUD_DATABASE_URL`, `CLOUD_S3_SECRET_ACCESS_KEY`, `SPREE_PUBLISHABLE_KEY`, plus the Rails keys of `connect-deploy.yml`;
+- secret `CONNECT_CLOUD_API_KEY` in the GitHub environment `connect-cloud`, which only `main` can use, so start the workflow from `main`. Create the key for our two containers only (`resources`), with the operations `containers.get`, `containers.set_env` and `containers.deploy`;
+- repository secrets `CLOUD_DATABASE_URL`, `CLOUD_S3_SECRET_ACCESS_KEY`, `SPREE_PUBLISHABLE_KEY`, plus the Rails keys of `connect-deploy.yml`;
 - variables `CLOUD_API_URL`, `CLOUD_SPREE_HOST`, `CLOUD_WEB_CONTAINER_ID`, `CLOUD_STOREFRONT_CONTAINER_ID`, `CLOUD_S3_*`, `CONNECT_ID_ISSUER`, `CONNECT_ID_CLIENT_ID`, `ADMIN_EMAIL`;
 - optional `CLOUD_CDN_HOST`, `CLOUD_STOREFRONT_API_URL`, `CONNECT_BUYER_OAUTH_CLIENT_IDS`.
 
