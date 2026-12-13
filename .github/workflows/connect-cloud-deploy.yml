@@ -1,0 +1,233 @@
+name: Connect Cloud deploy
+
+# Builds the Rails and storefront images and releases them to the two containers
+# on Connect Cloud, in order: the API first, then the storefront, which prerenders
+# its pages against the live API. Run it by hand. The images are tagged with the
+# commit; latest is not pushed. Background jobs stay off unless
+# CLOUD_SOLID_QUEUE_IN_PUMA is set to true (see deploy/connect-market/README.md).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to deploy
+        default: main
+        required: true
+      storefront_ref:
+        description: Storefront branch, tag or commit (default the STOREFRONT_REF variable, else main)
+        required: false
+
+concurrency:
+  group: connect-market-cloud-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/cnt-ai-corp/connect-marketplace
+  STOREFRONT_IMAGE: ghcr.io/cnt-ai-corp/connect-marketplace-storefront
+
+jobs:
+  build-web:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      sha: ${{ steps.meta.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - id: meta
+        run: |
+          sha="$(git rev-parse --short HEAD)"
+          echo "image=${IMAGE}:sha-${sha}" >> "$GITHUB_OUTPUT"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/connect-market/Dockerfile
+          push: true
+          build-args: GIT_SHA=${{ steps.meta.outputs.sha }}
+          tags: |
+            ${{ steps.meta.outputs.image }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  release-web:
+    needs: build-web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          sparse-checkout: deploy/connect-market
+
+      - name: Release web container
+        env:
+          CLOUD_API_URL: ${{ vars.CLOUD_API_URL }}
+          CLOUD_API_KEY: ${{ secrets.CONNECT_CLOUD_API_KEY }}
+          CONTAINER_ID: ${{ vars.CLOUD_WEB_CONTAINER_ID }}
+          IMAGE: ${{ needs.build-web.outputs.image }}
+          ENV_REQUIRED: >-
+            SECRET_KEY_BASE JWT_SECRET_KEY ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY
+            ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT
+            CONNECT_ID_CLIENT_SECRET ADMIN_PASSWORD DATABASE_URL S3_SECRET_ACCESS_KEY
+            SPREE_HOST S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID
+            CONNECT_ID_ISSUER CONNECT_ID_CLIENT_ID ADMIN_EMAIL
+            CONNECT_ID_PASSWORD_LOGIN STORE_COUNTRY STORE_LOCALE CONNECT_STOREFRONT_URL
+            S3_FORCE_PATH_STYLE SOLID_QUEUE_IN_PUMA RAILS_ASSUME_SSL RAILS_FORCE_SSL
+            RAILS_LOG_TO_STDOUT WEB_CONCURRENCY RAILS_MAX_THREADS SPREE_UPDATE_CHECK_DISABLED
+            SPREE_RATE_LIMIT_PER_KEY SPREE_RATE_LIMIT_LOGIN SPREE_RATE_LIMIT_REFRESH
+          ENV_OPTIONAL: CDN_HOST CONNECT_BUYER_OAUTH_CLIENT_IDS
+          SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: ${{ secrets.ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY }}
+          ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: ${{ secrets.ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY }}
+          ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: ${{ secrets.ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT }}
+          CONNECT_ID_CLIENT_SECRET: ${{ secrets.CONNECT_ID_CLIENT_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          DATABASE_URL: ${{ secrets.CLOUD_DATABASE_URL }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.CLOUD_S3_SECRET_ACCESS_KEY }}
+          SPREE_HOST: ${{ vars.CLOUD_SPREE_HOST }}
+          S3_ENDPOINT: ${{ vars.CLOUD_S3_ENDPOINT }}
+          S3_REGION: ${{ vars.CLOUD_S3_REGION }}
+          S3_BUCKET: ${{ vars.CLOUD_S3_BUCKET }}
+          S3_ACCESS_KEY_ID: ${{ vars.CLOUD_S3_ACCESS_KEY_ID }}
+          CONNECT_ID_ISSUER: ${{ vars.CONNECT_ID_ISSUER }}
+          CONNECT_ID_CLIENT_ID: ${{ vars.CONNECT_ID_CLIENT_ID }}
+          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+          CONNECT_ID_PASSWORD_LOGIN: ${{ vars.CONNECT_ID_PASSWORD_LOGIN || 'false' }}
+          STORE_COUNTRY: RU
+          STORE_LOCALE: ru
+          CONNECT_STOREFRONT_URL: https://${{ vars.CLOUD_SPREE_HOST }}
+          S3_FORCE_PATH_STYLE: 'true'
+          SOLID_QUEUE_IN_PUMA: ${{ vars.CLOUD_SOLID_QUEUE_IN_PUMA || 'false' }}
+          RAILS_ASSUME_SSL: 'true'
+          RAILS_FORCE_SSL: 'true'
+          RAILS_LOG_TO_STDOUT: 'true'
+          WEB_CONCURRENCY: '1'
+          RAILS_MAX_THREADS: '5'
+          SPREE_UPDATE_CHECK_DISABLED: 'true'
+          SPREE_RATE_LIMIT_PER_KEY: '3000'
+          SPREE_RATE_LIMIT_LOGIN: '120'
+          SPREE_RATE_LIMIT_REFRESH: '600'
+          CDN_HOST: ${{ vars.CLOUD_CDN_HOST }}
+          CONNECT_BUYER_OAUTH_CLIENT_IDS: ${{ vars.CONNECT_BUYER_OAUTH_CLIENT_IDS }}
+        run: python3 deploy/connect-market/cloud/release.py
+
+      - name: Wait for Rails
+        env:
+          CLOUD_SPREE_HOST: ${{ vars.CLOUD_SPREE_HOST }}
+        run: |
+          deadline=$((SECONDS + 300))
+          while true; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "https://${CLOUD_SPREE_HOST}/up" || true)"
+            echo "/up: ${code}"
+            [ "$code" = "200" ] && break
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "/up did not answer 200 within 5 minutes"
+              exit 1
+            fi
+            sleep 5
+          done
+
+  build-storefront:
+    needs: [build-web, release-web]
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: cnt-ai-corp/connect-market-storefront
+          ref: ${{ inputs.storefront_ref || vars.STOREFRONT_REF || 'main' }}
+
+      - id: meta
+        env:
+          MAIN_SHA: ${{ needs.build-web.outputs.sha }}
+        run: |
+          echo "image=${STOREFRONT_IMAGE}:cloud-${MAIN_SHA}-sf-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      # NEXT_PUBLIC_* values are inlined at build. The upstream Dockerfile
+      # takes no argument for them, but it copies .env.production.
+      - name: Write build environment
+        run: |
+          {
+            echo "NEXT_PUBLIC_SITE_URL=https://${{ vars.CLOUD_SPREE_HOST }}"
+            echo "NEXT_PUBLIC_DEFAULT_COUNTRY=${{ vars.STOREFRONT_DEFAULT_COUNTRY || 'ru' }}"
+            echo "NEXT_PUBLIC_DEFAULT_LOCALE=${{ vars.STOREFRONT_DEFAULT_LOCALE || 'ru' }}"
+          } > .env.production
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Pages are prerendered against the live Spree API.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: |
+            SPREE_API_URL=https://${{ vars.CLOUD_SPREE_HOST }}
+            SPREE_PUBLISHABLE_KEY=${{ secrets.SPREE_PUBLISHABLE_KEY }}
+          tags: |
+            ${{ steps.meta.outputs.image }}
+          cache-from: type=gha,scope=storefront
+          cache-to: type=gha,mode=max,scope=storefront
+
+  release-storefront:
+    needs: build-storefront
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          sparse-checkout: deploy/connect-market
+
+      - name: Release storefront container
+        env:
+          CLOUD_API_URL: ${{ vars.CLOUD_API_URL }}
+          CLOUD_API_KEY: ${{ secrets.CONNECT_CLOUD_API_KEY }}
+          CONTAINER_ID: ${{ vars.CLOUD_STOREFRONT_CONTAINER_ID }}
+          IMAGE: ${{ needs.build-storefront.outputs.image }}
+          ENV_REQUIRED: SPREE_API_URL SPREE_PUBLISHABLE_KEY NEXT_PUBLIC_SITE_URL CONNECT_ID_ISSUER CONNECT_ID_CLIENT_ID
+          ENV_OPTIONAL: ''
+          SPREE_API_URL: ${{ vars.CLOUD_STOREFRONT_API_URL || format('https://{0}', vars.CLOUD_SPREE_HOST) }}
+          SPREE_PUBLISHABLE_KEY: ${{ secrets.SPREE_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_SITE_URL: https://${{ vars.CLOUD_SPREE_HOST }}
+          CONNECT_ID_ISSUER: ${{ vars.CONNECT_ID_ISSUER }}
+          CONNECT_ID_CLIENT_ID: ${{ vars.CONNECT_ID_CLIENT_ID }}
+        run: python3 deploy/connect-market/cloud/release.py
+
+      - name: Check storefront and API
+        env:
+          CLOUD_SPREE_HOST: ${{ vars.CLOUD_SPREE_HOST }}
+        run: |
+          deadline=$((SECONDS + 300))
+          for path in / /up /api/v3/store; do
+            while true; do
+              code="$(curl -s -o /dev/null -w '%{http_code}' -L "https://${CLOUD_SPREE_HOST}${path}" || true)"
+              echo "${path}: ${code}"
+              [ "$code" = "200" ] && break
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "${path} did not answer 200 within 5 minutes"
+                exit 1
+              fi
+              sleep 5
+            done
+          done

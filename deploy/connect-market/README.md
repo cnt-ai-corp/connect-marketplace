@@ -42,6 +42,17 @@ The workflow needs these settings:
 - variable `MARKETPLACE_HOST` — the server address;
 - secret `SPREE_PUBLISHABLE_KEY` — the store's publishable API key named "Connect Market storefront".
 
+## Connect Cloud
+
+`.github/workflows/connect-cloud-deploy.yml` builds both images, tags them with the commit (no `latest`), releases the Rails container and waits for `/up`, then releases the storefront and checks `/`, `/up` and `/api/v3/store`. Run it by hand from the Actions tab, or with `gh workflow run connect-cloud-deploy.yml`. `deploy/connect-market/cloud/release.py` makes the platform API calls.
+
+Settings:
+- secrets `CONNECT_CLOUD_API_KEY`, `CLOUD_DATABASE_URL`, `CLOUD_S3_SECRET_ACCESS_KEY`, `SPREE_PUBLISHABLE_KEY`, plus the Rails keys of `connect-deploy.yml`;
+- variables `CLOUD_API_URL`, `CLOUD_SPREE_HOST`, `CLOUD_WEB_CONTAINER_ID`, `CLOUD_STOREFRONT_CONTAINER_ID`, `CLOUD_S3_*`, `CONNECT_ID_ISSUER`, `CONNECT_ID_CLIENT_ID`, `ADMIN_EMAIL`;
+- optional `CLOUD_CDN_HOST`, `CLOUD_STOREFRONT_API_URL`, `CONNECT_BUYER_OAUTH_CLIENT_IDS`.
+
+Background jobs (Solid Queue) stay off: `CLOUD_SOLID_QUEUE_IN_PUMA` defaults to `false`. A second copy of the app must not run payouts and webhooks twice, so set it to `true` only on the one copy that runs them.
+
 ## Upstream
 
 Upstream Spree is merged into `main` with the `sync-marketplace` Claude Code skill. Every Monday, `connect-upstream-check.yml` opens an issue when `main` falls behind. It also switches off upstream workflows, because only `connect-*.yml` run in this fork.
