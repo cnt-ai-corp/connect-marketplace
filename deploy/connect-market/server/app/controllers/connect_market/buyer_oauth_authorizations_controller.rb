@@ -94,8 +94,11 @@ module ConnectMarket
       ).to_h.symbolize_keys.merge(scope: BuyerOauth::SCOPE, resource: buyer_resource)
     end
 
+    # The storefront calls this controller over an internal address, but the
+    # AI app uses the grant on the public host, so the public origin wins.
     def buyer_resource
-      "#{request.base_url}#{Spree::Api::Oauth.resources[:store]}"
+      origin = ENV['SPREE_HOST'].presence ? "https://#{ENV['SPREE_HOST']}" : request.base_url
+      "#{origin}#{Spree::Api::Oauth.resources[:store]}"
     end
 
     def client_name

@@ -19,18 +19,23 @@ RSpec.describe 'Buyer OAuth consent', type: :request do
   let(:buyer_app) do
     store.oauth_applications.create!(name: 'Buyer Assistant', redirect_uri: redirect_uri, confidential: false)
   end
-  let(:resource) { 'http://www.example.com/api/v3/store' }
+  let(:resource) { 'https://market.test/api/v3/store' }
   let(:verifier) { SecureRandom.urlsafe_base64(48) }
   let(:challenge) { Base64.urlsafe_encode64(Digest::SHA256.digest(verifier), padding: false) }
   let(:state) { 'state-xyz' }
 
+  # Requests arrive on the public host; the examples that cover the storefront's
+  # internal address switch to `web:3000` themselves.
+  before { host! 'market.test' }
+
   around do |example|
-    previous = ENV.to_h.slice('CONNECT_BUYER_OAUTH_CLIENT_IDS', 'CONNECT_STOREFRONT_URL')
+    previous = ENV.to_h.slice('CONNECT_BUYER_OAUTH_CLIENT_IDS', 'CONNECT_STOREFRONT_URL', 'SPREE_HOST')
     ENV['CONNECT_BUYER_OAUTH_CLIENT_IDS'] = buyer_app.uid
     ENV['CONNECT_STOREFRONT_URL'] = storefront_url
+    ENV['SPREE_HOST'] = 'market.test'
     example.run
   ensure
-    %w[CONNECT_BUYER_OAUTH_CLIENT_IDS CONNECT_STOREFRONT_URL].each { |key| ENV.delete(key) }
+    %w[CONNECT_BUYER_OAUTH_CLIENT_IDS CONNECT_STOREFRONT_URL SPREE_HOST].each { |key| ENV.delete(key) }
     ENV.update(previous)
   end
 
@@ -130,6 +135,59 @@ RSpec.describe 'Buyer OAuth consent', type: :request do
         expect(token.resource_owner).to eq(customer)
         expect(token.scopes.to_s).to eq('shop')
         expect(token.resource).to include('/api/v3/store')
+      end
+
+      it 'names the public store resource when the storefront calls over the internal host' do
+        host! 'web:3000'
+
+        get '/api/v3/store/connect/oauth/authorization', params: authorize_params, headers: customer_headers
+
+        expect(response.parsed_body['resource']).to eq('https://market.test/api/v3/store')
+      end
+
+      it 'stores the public store resource on the grant' do
+        host! 'web:3000'
+
+        post '/api/v3/store/connect/oauth/authorization', params: authorize_params, headers: customer_headers
+
+        expect(Spree::OauthAccessGrant.last.resource).to eq('https://market.test/api/v3/store')
+      end
+
+      it 'accepts the token from a grant consented over the internal host on the public buyer MCP endpoint' do
+        host! 'web:3000'
+        code = grant_for_buyer!
+
+        host! 'market.test'
+        exchange(code)
+        expect(response).to have_http_status(:ok)
+        access_token = response.parsed_body['access_token']
+
+        post '/api/v3/store/mcp',
+             params: { jsonrpc: '2.0', id: 1, method: 'tools/list' }.to_json,
+             headers: { 'Authorization' => "Bearer #{access_token}", 'Content-Type' => 'application/json' }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body['error']).to be_nil
+      end
+
+      it 'refuses an exchange whose resource names another host' do
+        host! 'web:3000'
+        code = grant_for_buyer!
+
+        host! 'market.test'
+        exchange(code, resource: 'https://other.test/api/v3/store')
+
+        expect(response.parsed_body['error']).to eq('invalid_target')
+        expect(Spree::OauthAccessToken.count).to eq(0)
+      end
+
+      it 'uses the request host when SPREE_HOST is not set' do
+        host! 'web:3000'
+        ENV.delete('SPREE_HOST')
+
+        get '/api/v3/store/connect/oauth/authorization', params: authorize_params, headers: customer_headers
+
+        expect(response.parsed_body['resource']).to eq('http://web:3000/api/v3/store')
       end
 
       it 'grants only shop even when the client asked for a staff permission' do
