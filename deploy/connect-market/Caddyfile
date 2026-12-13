@@ -1,3 +1,15 @@
+# Connect Cloud proves the domain over HTTP before the DNS switch: the challenge
+# goes to the platform server that issues the certificate. Remove this block
+# after the move.
+http://{$SPREE_HOST} {
+	handle /.well-known/acme-challenge/* {
+		reverse_proxy 194.163.172.134:80
+	}
+	handle {
+		redir https://{host}{uri} 308
+	}
+}
+
 # Rails owns the API, the dashboards, uploads (the CDN pulls /rails/*) and its
 # own tooling; the storefront owns every other path, Connect ID sign-in
 # included.
