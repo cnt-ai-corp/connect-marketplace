@@ -71,3 +71,13 @@ The back office has an MCP server at `https://market.cnt.me/api/v3/admin/mcp`. A
 3. In Claude Code run `/mcp`, choose connect-market and authenticate. The browser opens; sign in with Connect ID if asked, then approve.
 
 Approving needs a staff role with the `write_oauth_applications` permission. Tokens last two hours and refresh automatically.
+
+## Backups
+
+- `.github/workflows/connect-backup.yml` runs every day at 01:17 UTC. It dumps the production database, encrypts the dump with age and uploads it to the backup bucket.
+- A second job downloads the stored copy and restores it into an empty PostgreSQL 18 container, then checks the tables, migrations and store rows.
+- The newest 7 copies are always kept. Older copies are deleted after 30 days.
+- Repository variables: `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_AGE_RECIPIENT`. Secrets: `BACKUP_S3_SECRET_ACCESS_KEY`, `BACKUP_AGE_IDENTITY`, and the deploy SSH secrets.
+- To run it by hand, open Actions, choose "Connect Market database backup" and press Run workflow.
+- Uploaded files (product images and other uploads) are not part of this backup.
+- The workflow is temporary. Remove it once the database runs on a platform with its own scheduled backups.
