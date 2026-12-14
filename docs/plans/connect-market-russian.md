@@ -1,6 +1,6 @@
 # Connect Market in Russian by default
 
-Status: in progress (2026-12-14)
+Status: done, released 2026-12-14
 
 ## Goal
 
