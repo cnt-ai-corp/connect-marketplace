@@ -76,29 +76,29 @@ module ConnectMarket
 
     def scopes_are_grantable_to_seller
       unless scopes.is_a?(Array) && scopes.any? && scopes.all? { |scope| scope.is_a?(String) }
-        errors.add(:scopes, 'must be a non-empty list of permissions')
+        errors.add(:scopes, I18n.t('connect_market.errors.seller_api_key.scopes_not_list'))
         return
       end
 
       allowed = Spree.permissions.grantable_keys(:seller).map(&:to_s)
       unknown = scopes - allowed
-      errors.add(:scopes, "contains unknown scopes: #{unknown.join(', ')}") if unknown.any?
+      errors.add(:scopes, I18n.t('connect_market.errors.seller_api_key.unknown_scopes', scopes: unknown.join(', '))) if unknown.any?
     end
 
     def scopes_unchanged
-      errors.add(:scopes, 'cannot be changed after creation') if scopes_changed?
+      errors.add(:scopes, I18n.t('connect_market.errors.seller_api_key.scopes_immutable')) if scopes_changed?
     end
 
     def user_is_seller_member
       return if user && seller_id && user.sellers.exists?(seller_id)
 
-      errors.add(:user, 'is not a member of this seller')
+      errors.add(:user, I18n.t('connect_market.errors.seller_api_key.not_seller_member'))
     end
 
     def expires_in_future
       return if expires_at.blank? || expires_at.future?
 
-      errors.add(:expires_at, 'must be in the future')
+      errors.add(:expires_at, I18n.t('connect_market.errors.seller_api_key.expires_in_past'))
     end
   end
 end

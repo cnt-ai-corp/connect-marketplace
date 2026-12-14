@@ -42,7 +42,7 @@ module ConnectMarket
 
       render_error(
         code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],
-        message: 'API keys cannot manage API keys.',
+        message: I18n.t('connect_market.errors.seller_api_keys.cannot_manage_keys'),
         status: :forbidden
       )
     end

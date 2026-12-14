@@ -6,7 +6,6 @@ module ConnectMarket
   # refuse it.
   module StoreBuyerTokenAuthentication
     SCOPE = 'shop'.freeze
-    REFUSAL_MESSAGE = 'This action is not available to connected apps.'.freeze
 
     # [controller_path, actions]. Actions nil means every action.
     REFUSED_CONTROLLERS = [
@@ -50,7 +49,7 @@ module ConnectMarket
       return false unless buyer_oauth_token && buyer_token_refused_here?
 
       render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],
-                   message: REFUSAL_MESSAGE, status: :forbidden)
+                   message: I18n.t('connect_market.errors.store_buyer_tokens.refused'), status: :forbidden)
       true
     end
 

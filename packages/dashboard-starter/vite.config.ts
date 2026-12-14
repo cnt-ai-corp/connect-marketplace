@@ -21,7 +21,9 @@ export default defineConfig(({ mode }) => {
     // src/main.tsx imports to activate them, and composes the shell's and
     // every plugin's file routes into src/routeTree.gen.ts on each dev
     // start/build — commit that file; its diff shows what an upgrade added.
-    plugins: [connectMarketBrand(), spreeDashboardPlugin(), react()],
+    // Connect Market ships no dashboard plugins: `plugins: []` keeps the example plugin in the
+    // dev dependencies out of the build.
+    plugins: [connectMarketBrand(), spreeDashboardPlugin({ plugins: [] }), react()],
     // Proxy /api to the Rails server so the SPA is same-origin with the API
     // in dev — keeps the refresh-token cookie working under SameSite=Lax
     // without HTTPS. /rails covers Active Storage's presigned URLs. Proxy

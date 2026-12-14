@@ -60,7 +60,7 @@ module ConnectMarket
       return unless buyer_oauth_token
 
       render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],
-                   message: ConnectMarket::StoreBuyerTokenAuthentication::REFUSAL_MESSAGE,
+                   message: I18n.t('connect_market.errors.store_buyer_tokens.refused'),
                    status: :forbidden)
     end
 
@@ -71,7 +71,7 @@ module ConnectMarket
 
       render_error(
         code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:authentication_required],
-        message: 'Sign in to see your connected apps.',
+        message: I18n.t('connect_market.errors.buyer_agent_apps.sign_in_required'),
         status: :unauthorized
       )
     end
@@ -79,7 +79,7 @@ module ConnectMarket
     def render_not_found
       render_error(
         code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:record_not_found],
-        message: 'Connected app not found.',
+        message: I18n.t('connect_market.errors.buyer_agent_apps.not_found'),
         status: :not_found
       )
     end

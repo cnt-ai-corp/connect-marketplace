@@ -43,6 +43,7 @@ import cmEs from '../../../deploy/connect-market/dashboard-brand/locales/es.json
 import cmFr from '../../../deploy/connect-market/dashboard-brand/locales/fr.json'
 import cmJa from '../../../deploy/connect-market/dashboard-brand/locales/ja.json'
 import cmPl from '../../../deploy/connect-market/dashboard-brand/locales/pl.json'
+import cmRu from '../../../deploy/connect-market/dashboard-brand/locales/ru.json'
 import cmVi from '../../../deploy/connect-market/dashboard-brand/locales/vi.json'
 import cmZhCN from '../../../deploy/connect-market/dashboard-brand/locales/zh-CN.json'
 
@@ -55,6 +56,7 @@ const connectMarketLocales = {
   fr: cmFr,
   ja: cmJa,
   pl: cmPl,
+  ru: cmRu,
   vi: cmVi,
   'zh-CN': cmZhCN,
 }

@@ -9,3 +9,81 @@ en:
         uploaded_not_refundable: An uploaded label was not bought through Connect Market and cannot be refunded — delete it instead
     tax_providers:
       internal: Connect Market tax rates
+  activerecord:
+    attributes:
+      spree/admin_user:
+        email: Email
+      spree/company_invitation:
+        email: Email
+      spree/customer:
+        email: Email
+      spree/invitation:
+        email: Email
+        invitee: Invitee
+  connect_market:
+    buyer_oauth:
+      default_application_name: An application
+    not_found:
+      cart: Cart
+      unknown_record: record not found
+    # Messages Spree writes as fixed English strings, copied exactly. The
+    # Russian text is used in their place (connect_market_russian_errors.rb).
+    api_messages:
+      email_required: Email is required
+      password_required: Password is required
+      invalid_credentials: Invalid email or password
+      account_locked: Account temporarily locked. Try again later.
+      authentication_failed: Authentication failed
+      unsupported_provider: 'Unsupported authentication provider: %{detail}'
+      authentication_required: Authentication required
+      refresh_cookie_missing: Refresh token cookie missing
+      refresh_token_invalid: Invalid or expired refresh token
+      too_many_requests: Too many requests. Please retry later.
+      store_access_denied: You do not have access to this store.
+      staff_only: This endpoint is for staff signed in to the dashboard, not for connected apps.
+      agent_profile: A connected agent cannot change the profile of the person who connected it.
+      agent_connect_denied: You do not have permission to connect an agent to this store.
+      admin_authorizes_only: Only a signed-in admin user can authorize an application.
+      unknown_application: Unknown application.
+      select_permission: Select at least one permission to grant.
+      invitation_unavailable: Invitation not found, expired, or already accepted
+      invalid_password: Invalid password
+      account_password_required: Password is required to create your account
+      setup_unavailable: Setup is not available
+      export_not_ready: Export is not ready yet
+      report_export_unverifiable: This report export can no longer be checked against your permissions
+      csv_unparsable: 'Could not parse CSV: %{detail}'
+      import_not_mapping: Import is not in the mapping state
+      import_fields_unmapped: 'Required fields are not mapped: %{detail}'
+      import_no_failed_rows: Import has no failed rows to retry
+      import_no_file: Import has no attached file
+      import_unknown_type: Unknown import type
+      import_no_example: No example CSV for this import type
+      store_credit_amount_locked: Cannot change amount on a store credit that has already been used
+      store_credit_delete_locked: Cannot delete a store credit that has already been used
+      price_row_incomplete: Each row must include variant_id and currency.
+      price_row_foreign: Each row must reference a variant and price list in the current store.
+      price_break_not_whole: Each quantity break must start at a whole number of units.
+      stock_row_incomplete: Each row must name a variant and stock location in this store, and either a count_on_hand or an adjustment.
+      submission_no_file: Submission has no attached file
+      certificate_no_document: Certificate has no attached document
+      missing_permission: 'Missing permission: %{detail}'
+      scopes_beyond_own: 'Cannot grant scopes beyond your own: %{detail}'
+    errors:
+      buyer_oauth:
+        sign_in_required: Sign in to approve this request.
+        unknown_application: Unknown application.
+      buyer_agent_apps:
+        sign_in_required: Sign in to see your connected apps.
+        not_found: Connected app not found.
+      seller_api_keys:
+        cannot_manage_keys: API keys cannot manage API keys.
+        cannot_be_used_here: API keys cannot be used here.
+      store_buyer_tokens:
+        refused: This action is not available to connected apps.
+      seller_api_key:
+        scopes_not_list: must be a non-empty list of permissions
+        unknown_scopes: 'contains unknown scopes: %{scopes}'
+        scopes_immutable: cannot be changed after creation
+        not_seller_member: is not a member of this seller
+        expires_in_past: must be in the future

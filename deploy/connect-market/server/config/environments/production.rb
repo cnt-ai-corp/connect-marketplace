@@ -106,9 +106,12 @@ Rails.application.configure do
   config.action_mailer.default_url_options = { host: public_host || "example.com" }
   config.action_mailer.default_options = { from: ENV["SMTP_FROM_ADDRESS"] } if ENV["SMTP_FROM_ADDRESS"].present?
 
-  # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
-  # the I18n.default_locale when a translation cannot be found).
-  config.i18n.fallbacks = true
+  # Server-made text is Russian; development and test keep English.
+  config.i18n.default_locale = :ru
+
+  # A text missing in any language falls back to English, the only complete
+  # upstream language. `true` would fall back to the default locale, Russian.
+  config.i18n.fallbacks = [:en]
 
   # Do not dump schema after migrations.
   config.active_record.dump_schema_after_migration = false

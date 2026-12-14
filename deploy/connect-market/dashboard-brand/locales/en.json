@@ -60,7 +60,14 @@
       }
     }
   },
+  "login": {
+    "sso_button": "Continue with {{provider}}",
+    "sso_failed": "Sign-in did not complete. Try again."
+  },
   "admin": {
+    "actions": {
+      "restore": "Restore"
+    },
     "app_name": "Connect Market",
     "company_memberships": {
       "roles_enterprise_help": "Members you add here can buy for this company and manage its directory. Roles, approval workflows and spending limits are available in Connect Market."
@@ -86,6 +93,11 @@
       },
       "messages": {
         "reverted": "Reverted to the Connect Market default"
+      },
+      "names": {
+        "gift_card_mailer_issued_email": "Gift card issued",
+        "invoice_mailer_commission_invoice_email": "Commission invoice",
+        "invoice_mailer_invoice_email": "Invoice"
       }
     },
     "enterprise": {
@@ -151,6 +163,32 @@
           "help": "Stable identifier used by API clients via the X-Spree-Channel header and for order attribution. Leave blank to auto-derive from the name. Lowercase letters, numbers, hyphens, underscores."
         }
       },
+      "company": {
+        "help": "Taken from the company this address belongs to."
+      },
+      "option_type": {
+        "label": {
+          "label": "Label",
+          "placeholder": "e.g. Shirt size"
+        },
+        "name": {
+          "label": "Internal name",
+          "placeholder": "e.g. shirt-size"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Label",
+          "placeholder": "e.g. Small"
+        },
+        "name": {
+          "label": "Internal name",
+          "placeholder": "e.g. small"
+        }
+      },
+      "tax_category_id": {
+        "label": "Tax category"
+      },
       "custom_field_definition": {
         "searchable": {
           "help": "Include values in storefront product text search. After enabling with Meilisearch, run rake spree:search:reindex so existing products are updated."
@@ -200,6 +238,11 @@
       "view_on_github": "View release notes"
     },
     "pages": {
+      "orders": {
+        "new": {
+          "submit": "Create order"
+        }
+      },
       "getting_started": {
         "storefront_sheet": {
           "deploy_copy": "Deploying clones the storefront to your Git account and builds it on Vercel with your credentials prefilled. Once it finishes, copy its URL into the field below.",

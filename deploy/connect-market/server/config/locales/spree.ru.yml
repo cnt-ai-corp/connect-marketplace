@@ -1,0 +1,1773 @@
+# Written by deploy/connect-market/i18n/ru.rb. Do not edit by hand.
+ru:
+  activemodel:
+    errors:
+      models:
+        spree/fulfillment_changer:
+          attributes:
+            current_shipment:
+              can_not_have_backordered_inventory_units: содержит единицы товара по предзаказу
+              has_already_been_shipped: уже отправлено
+            desired_shipment:
+              can_not_transfer_within_same_shipment: не может совпадать с текущим отправлением
+              has_not_enough_stock_at_desired_location: 'не может быть собрано: на выбранном складе недостаточно товара'
+  activerecord:
+    attributes:
+      spree/address:
+        first_name: Имя
+        last_name: Фамилия
+        postal_code: Почтовый индекс
+      spree/calculator/tiered_flat_rate:
+        preferred_base_amount: Базовая сумма
+        preferred_currency: Валюта
+        preferred_tiers: Ступени
+      spree/calculator/tiered_percent:
+        preferred_base_percent: Базовый процент
+        preferred_tiers: Ступени
+      spree/catalog_order_minimum:
+        amount: Сумма
+        currency: Валюта
+      spree/catalog_quantity_rule:
+        minimum_order_quantity: Минимальное количество в заказе
+        order_multiple: Кратность заказа
+        variant: Вариант
+      spree/credit_card:
+        name: Имя
+      spree/custom_field_definition:
+        namespace: Пространство имён
+        searchable: Участвует в поиске
+        sortable: Доступно для сортировки
+      spree/option_type:
+        label: Отображаемое название
+      spree/option_value:
+        label: Отображаемое название
+      spree/order/bill_address:
+        first_name: Имя в платёжном адресе
+        last_name: Фамилия в платёжном адресе
+        postal_code: Индекс платёжного адреса
+      spree/order/ship_address:
+        first_name: Имя в адресе доставки
+        last_name: Фамилия в адресе доставки
+        postal_code: Индекс адреса доставки
+      spree/product:
+        market_ids: Рынки
+      spree/product_type:
+        name: Название
+      spree/store:
+        seo_robots: Мета-тег robots (SEO)
+      spree/tax_identifier:
+        kind: Вид регистрации
+        value: Номер
+      spree/user:
+        email: Электронная почта
+      spree/variant:
+        minimum_order_quantity: Минимальное количество в заказе
+        order_multiple: Кратность заказа
+        purchase_unit: Единица закупки
+        units_per_carton: Единиц в коробке
+    errors:
+      messages:
+        already_linked: уже привязано к этому товару
+        business_entity_default_required: У магазина всегда есть юридическое лицо по умолчанию. Сначала назначьте по умолчанию другое.
+        invoice_cannot_be_deleted: Удалить счёт можно, только если он загружен файлом и ещё не отправлен
+        invoice_immutable: нельзя изменить после создания счёта
+        invoice_issuer_mismatch: должен быть продавцом этого заказа или юридическим лицом магазина, если счёт за продажу выставляет магазин
+        invoice_parent_required: Счёт относится либо к заказу, либо к выплате продавцу
+        invoice_request_already_open: По этому заказу уже есть открытый запрос счёта
+        must_apply_to_products: должно быть дополнительным полем для товаров или полем позиции, которое заполняет покупатель
+        must_belong_to_same_store: должно относиться к тому же магазину
+        not_registered: не является зарегистрированным провайдером
+        order_document_limit_reached: Покупатель может добавить к заказу не более %{count} документов
+        spree_content_type_not_allowed: имеет неподдерживаемый тип файла
+        too_many_decimals: содержит больше знаков после запятой, чем допустимо (максимум %{count})
+      models:
+        spree/calculator/tiered_flat_rate:
+          attributes:
+            preferred_tiers:
+              should_be_list: должны быть списком, где у каждой ступени есть порог и значение
+              thresholds_should_be_positive_number: должны все иметь порог больше 0
+              thresholds_should_be_unique: не должны повторять один и тот же порог
+              values_should_be_number: должны все иметь значение не меньше 0
+        spree/calculator/tiered_percent:
+          attributes:
+            preferred_tiers:
+              should_be_list: должны быть списком, где у каждой ступени есть порог и значение
+              thresholds_should_be_positive_number: должны все иметь порог больше 0
+              thresholds_should_be_unique: не должны повторять один и тот же порог
+              values_should_be_percent: должны все иметь значение от 0% до 100%
+        spree/catalog:
+          attributes:
+            base:
+              no_audience: Каталог никому не назначен, поэтому после активации его не увидит ни один покупатель. Сначала назначьте компанию или группу покупателей.
+            price_list:
+              owned_by_another_catalog: уже используется в другом каталоге. Сначала открепите его там.
+        spree/catalog_quantity_rule:
+          attributes:
+            base:
+              quantity_rule_states_nothing: Укажите минимальное количество в заказе, кратность заказа или и то и другое
+        spree/category:
+          attributes:
+            parent:
+              must_belong_to_same_store: должна относиться к тому же магазину
+        spree/category_publication:
+          attributes:
+            unpublished_at:
+              must_be_after_published_at: должна быть позже даты публикации
+        spree/classification:
+          attributes:
+            taxon_id:
+              already_linked: уже привязана к этому товару
+        spree/collection_exclusion:
+          attributes:
+            product:
+              hand_picked: добавлен в эту подборку вручную. Вместо этого уберите его из подборки.
+        spree/collection_publication:
+          attributes:
+            unpublished_at:
+              must_be_after_published_at: должна быть позже даты публикации
+        spree/company:
+          attributes:
+            base:
+              cannot_destroy_with_orders: Нельзя удалить компанию, если она или её подразделения оформляли заказы.
+            kind:
+              anchors_descendant_divisions: нельзя сменить на подразделение, пока нижестоящие подразделения используют налоговые данные этой компании
+              holds_tax_registrations: нельзя сменить на подразделение, пока есть налоговые регистрации или сертификаты освобождения от налога
+              root_must_be_legal_entity: для компании верхнего уровня должен быть «компания»
+            parent:
+              cycle: не может быть одним из собственных подразделений этой компании
+              too_deep: приведёт к превышению максимальной глубины структуры
+        spree/credit_card:
+          attributes:
+            base:
+              expiry_invalid: Неверный срок действия карты
+        spree/customer:
+          attributes:
+            bill_address_id:
+              belongs_to_other_user: принадлежит другому пользователю
+              deprecated_in_completed_order: устарел в завершённом заказе
+            ship_address_id:
+              belongs_to_other_user: принадлежит другому пользователю
+              deprecated_in_completed_order: устарел в завершённом заказе
+        spree/exchange_line_item:
+          attributes:
+            new_variant:
+              must_differ_from_original: должен отличаться от возвращаемого товара
+        spree/export:
+          attributes:
+            type:
+              seller_scope_unavailable: нельзя ограничить одним продавцом
+        spree/exports/price_list_prices:
+          attributes:
+            base:
+              price_list_required: Выберите прайс-лист для экспорта.
+        spree/gift_card:
+          attributes:
+            amount:
+              cannot_change_once_used: нельзя изменить после использования подарочной карты
+            currency:
+              cannot_change_once_used: нельзя изменить после использования подарочной карты
+        spree/gift_card_recipient:
+          attributes:
+            line_item:
+              not_a_gift_card: не является подарочной картой
+            send_at:
+              too_far_ahead: может быть не позднее чем через 90 дней
+        spree/line_item:
+          attributes:
+            currency:
+              must_match_order_currency: должна совпадать с валютой заказа
+            quantity:
+              below_issued_gift_cards: не может быть меньше числа подарочных карт, уже выпущенных по этой позиции (%{count})
+        spree/media:
+          attributes:
+            attachment:
+              attachment_must_be_present: обязательно нужно добавить
+              not_allowed_content_type: имеет недопустимый тип содержимого
+            external_video_url:
+              unsupported_video_provider: должна вести на YouTube или Vimeo
+        spree/package_type:
+          attributes:
+            default:
+              cannot_be_given_up: нельзя отключить у единственной упаковки по умолчанию — сначала назначьте по умолчанию другую
+            kind:
+              cannot_stop_being_a_carton: нельзя изменить, пока в эту коробку упакованы товары — сначала переупакуйте их
+        spree/price:
+          attributes:
+            amount:
+              leaves_a_rising_ladder: даст цену %{amount} от %{quantity} шт., а это выше %{floor}, которые покупатель платит при меньшем количестве
+            min_quantity:
+              requires_price_list: задаёт ценовой порог по количеству, а такие пороги возможны только в прайс-листе
+              too_many_breaks: 'превышает лимит: у варианта может быть не более %{count} ценовых порогов по количеству в одном прайс-листе'
+        spree/price_adjustment_tier:
+          attributes:
+            base:
+              too_many_tiers: В прайс-листе может быть не более %{count} ступеней по количеству
+        spree/price_list:
+          attributes:
+            base:
+              duplicate_quantity: У каждого ценового порога должно быть своё количество
+              invalid_quantity: Каждый ценовой порог должен начинаться с целого числа единиц
+              malformed_price: Цена должна быть числом, например 16.50
+              negative_price: Цена не может быть меньше нуля
+              nothing_to_apply_to: В прайс-листе нет ни правил, ни каталога, ни товаров, поэтому он ни к чему не применится. Добавьте что-нибудь перед активацией.
+              price_rises_with_quantity: Цена на пороге не может быть выше той, что покупатель платит при меньшем количестве
+              quantity_on_base_price: Цена магазина действует при любом количестве, поэтому не может начинаться с определённого. Уберите количество или выберите прайс-лист для этого порога.
+            price_adjustment_percentage:
+              requires_catalog: можно задать только в прайс-листе, принадлежащем каталогу
+            price_adjustment_tiers:
+              requires_catalog: можно задать только в прайс-листе, принадлежащем каталогу
+        spree/product:
+          attributes:
+            base:
+              cannot_propose: Отправить на проверку можно только черновик или товар, требующий изменений.
+              not_awaiting_review: Этот товар не ожидает проверки.
+              status_decided_by_review: Статус товара на проверке меняется, когда его одобряют или возвращают на доработку, а не при редактировании.
+            gift_card:
+              already_sold: нельзя изменить после того, как товар заказали. Вместо этого создайте новый товар.
+              seller_not_allowed: можно указать только для собственных товаров магазина, но не для товаров продавца
+            market_ids:
+              market_required: должны включать хотя бы один рынок, если товар продаётся не на всех рынках
+        spree/refund:
+          attributes:
+            amount:
+              greater_than_allowed: превышает допустимую.
+        spree/tax_exemption_certificate:
+          attributes:
+            company:
+              must_be_legal_entity: должна быть юридическим лицом, а не подразделением
+            tax_exemption_reason:
+              not_offered: не входит в список причин освобождения от налога этого магазина
+        spree/tax_exemption_reason:
+          attributes:
+            base:
+              in_use: Эта причина указана в сертификатах освобождения от налога, поэтому её нельзя удалить
+        spree/tax_identifier:
+          attributes:
+            company:
+              must_be_legal_entity: должна быть юридическим лицом, а не подразделением
+            owner:
+              must_be_legal_entity: должен быть юридическим лицом, а не подразделением
+            value:
+              invalid: не похож на действительный регистрационный номер (%{kind})
+        spree/variant:
+          attributes:
+            carton_package_type:
+              must_be_a_carton: должна быть типом упаковки вида «коробка»
+            order_multiple:
+              incompatible_with_carton: должна быть делителем или кратным числа единиц в коробке (%{units_per_carton})
+            seller:
+              gift_card_not_allowed: 'нельзя указать у подарочной карты: их продаёт только магазин'
+            units_per_carton:
+              required_for_carton_purchase_unit: обязательно указать, когда единица закупки — коробки
+        spree/webhook_endpoint:
+          attributes:
+            subscriptions:
+              invalid_pattern: 'должны содержать названия событий или шаблоны вроде order.* или *.created (отклонены: %{entries})'
+              too_many: превышают лимит записей (максимум %{count})
+            url:
+              invalid_url: должен быть корректным URL с http или https
+        spree/wishlist_item:
+          attributes:
+            variant:
+              taken: Вы уже добавили этот товар в список желаний
+    models:
+      spree/address:
+        one: Адрес
+        few: Адреса
+        many: Адресов
+        other: Адреса
+      spree/classification:
+        one: Классификация
+        few: Классификации
+        many: Классификаций
+        other: Классификации
+      spree/country:
+        one: Страна
+        few: Страны
+        many: Стран
+        other: Страны
+      spree/credit_card:
+        one: Банковская карта
+        few: Банковские карты
+        many: Банковских карт
+        other: Банковской карты
+      spree/customer_group:
+        one: Группа покупателей
+        few: Группы покупателей
+        many: Групп покупателей
+        other: Группы покупателей
+      spree/customer_group_user:
+        one: Участник группы покупателей
+        few: Участника группы покупателей
+        many: Участников группы покупателей
+        other: Участника группы покупателей
+      spree/digital_asset:
+        one: Цифровой файл
+        few: Цифровых файла
+        many: Цифровых файлов
+        other: Цифрового файла
+      spree/export:
+        one: Экспорт
+        few: Экспорта
+        many: Экспортов
+        other: Экспорта
+      spree/integration:
+        one: Интеграция
+        few: Интеграции
+        many: Интеграций
+        other: Интеграции
+      spree/inventory_unit:
+        one: Единица товара
+        few: Единицы товара
+        many: Единиц товара
+        other: Единицы товара
+      spree/line_item:
+        one: Позиция
+        few: Позиции
+        many: Позиций
+        other: Позиции
+      spree/option_type:
+        one: Опция
+        few: Опции
+        many: Опций
+        other: Опции
+      spree/option_value:
+        one: Значение опции
+        few: Значения опции
+        many: Значений опции
+        other: Значения опции
+      spree/order:
+        one: Заказ
+        few: Заказа
+        many: Заказов
+        other: Заказа
+      spree/payment:
+        one: Платёж
+        few: Платежа
+        many: Платежей
+        other: Платежа
+      spree/payment_method:
+        one: Способ оплаты
+        few: Способа оплаты
+        many: Способов оплаты
+        other: Способа оплаты
+      spree/price:
+        one: Цена
+        few: Цены
+        many: Цен
+        other: Цены
+      spree/price_list:
+        one: Прайс-лист
+        few: Прайс-листа
+        many: Прайс-листов
+        other: Прайс-листа
+      spree/price_rule:
+        one: Ценовое правило
+        few: Ценовых правила
+        many: Ценовых правил
+        other: Ценового правила
+      spree/product:
+        one: Товар
+        few: Товара
+        many: Товаров
+        other: Товара
+      spree/product_type:
+        one: Тип товара
+        few: Типа товара
+        many: Типов товара
+        other: Типа товара
+      spree/promotion:
+        one: Акция
+        few: Акции
+        many: Акций
+        other: Акции
+      spree/promotion_category:
+        one: Категория акций
+        few: Категории акций
+        many: Категорий акций
+        other: Категории акций
+      spree/property:
+        one: Свойство
+        few: Свойства
+        many: Свойств
+        other: Свойства
+      spree/purchase_order:
+        one: Заказ поставщику
+        few: Заказа поставщику
+        many: Заказов поставщику
+        other: Заказа поставщику
+      spree/purchase_order_item:
+        one: Позиция заказа поставщику
+        few: Позиции заказа поставщику
+        many: Позиций заказа поставщику
+        other: Позиции заказа поставщику
+      spree/refund_reason:
+        one: Причина возврата денег
+        few: Причины возврата денег
+        many: Причин возврата денег
+        other: Причины возврата денег
+      spree/return:
+        one: Возврат товара
+        few: Возврата товара
+        many: Возвратов товара
+        other: Возврата товара
+      spree/return_reason:
+        one: Причина возврата товара
+        few: Причины возврата товара
+        many: Причин возврата товара
+        other: Причины возврата товара
+      spree/role:
+        one: Роль
+        few: Роли
+        many: Ролей
+        other: Роли
+      spree/shipment:
+        one: Отправление
+        few: Отправления
+        many: Отправлений
+        other: Отправления
+      spree/shipping_method:
+        one: Способ доставки
+        few: Способа доставки
+        many: Способов доставки
+        other: Способа доставки
+      spree/state:
+        one: Регион
+        few: Региона
+        many: Регионов
+        other: Региона
+      spree/stock_level:
+        one: Остаток на складе
+        few: Остатка на складе
+        many: Остатков на складе
+        other: Остатка на складе
+      spree/stock_location:
+        one: Склад
+        few: Склада
+        many: Складов
+        other: Склада
+      spree/stock_movement:
+        one: Движение остатков
+        few: Движения остатков
+        many: Движений остатков
+        other: Движения остатков
+      spree/stock_transfer:
+        one: Перемещение товара
+        few: Перемещения товара
+        many: Перемещений товара
+        other: Перемещения товара
+      spree/stock_transfer_item:
+        one: Позиция перемещения товара
+        few: Позиции перемещения товара
+        many: Позиций перемещения товара
+        other: Позиции перемещения товара
+      spree/store:
+        one: Магазин
+        few: Магазина
+        many: Магазинов
+        other: Магазина
+      spree/store_credit:
+        one: Баланс магазина
+        few: Баланса магазина
+        many: Балансов магазина
+        other: Баланса магазина
+      spree/supplier:
+        one: Поставщик
+        few: Поставщика
+        many: Поставщиков
+        other: Поставщика
+      spree/tax_category:
+        one: Налоговая категория
+        few: Налоговые категории
+        many: Налоговых категорий
+        other: Налоговой категории
+      spree/tax_rate:
+        one: Налоговая ставка
+        few: Налоговые ставки
+        many: Налоговых ставок
+        other: Налоговой ставки
+      spree/taxon:
+        one: Категория
+        few: Категории
+        many: Категорий
+        other: Категории
+      spree/user:
+        one: Пользователь
+        few: Пользователя
+        many: Пользователей
+        other: Пользователя
+      spree/variant:
+        one: Вариант
+        few: Варианта
+        many: Вариантов
+        other: Варианта
+      spree/zone:
+        one: Зона
+        few: Зоны
+        many: Зон
+        other: Зоны
+  errors:
+    messages:
+      forbidden_reporting_member: ссылается на данные, которые вам не разрешено читать
+      fragment_present: 'не может содержать фрагмент (часть после #)'
+      invalid_document_number_affix: 'может содержать только заглавные латинские буквы, цифры, дефисы и #'
+      invalid_system_key: может содержать только строчные латинские буквы, цифры и знаки подчёркивания
+      invalid_uri: должно быть корректным URL
+      locked_after_first_number: нельзя изменить после начала нумерации
+      not_a_number: не является числом
+      relative_uri: должно быть абсолютным URL
+      secured_uri: должно начинаться с https, потому что на этот адрес передаются коды авторизации
+      seeded_report_read_only: относится к встроенному отчёту, который нельзя изменить — сохраните копию
+      unspecified_scheme: должно содержать схему, например https
+      not_saved:
+        one: 'Не удалось сохранить объект «%{resource}»: %{count} ошибка'
+        few: 'Не удалось сохранить объект «%{resource}»: %{count} ошибки'
+        many: 'Не удалось сохранить объект «%{resource}»: %{count} ошибок'
+        other: 'Не удалось сохранить объект «%{resource}»: %{count} ошибки'
+  number:
+    currency:
+      format:
+        delimiter: " "
+        separator: ","
+  spree:
+    accept: Принять
+    accepted: Принято
+    adjustment_labels:
+      tax_rates:
+        excluding_tax: "%{name}%{amount}"
+    any: Любой
+    api_key_channel_immutable: нельзя изменить после создания ключа — создайте новый ключ, привязанный к нужному каналу продаж, а этот отзовите
+    api_key_channel_must_belong_to_store: должен относиться к тому же магазину, что и ключ
+    api_key_channel_publishable_only: можно указать только у публичных ключей
+    apply_gift_card_on_completed_order_error: Нельзя применить подарочную карту после оформления заказа
+    balance_buying_gift_card_error: Подарочную карту нельзя оплатить другой подарочной картой или балансом магазина.
+    capture_amount_not_positive: Сумма списания должна быть больше нуля.
+    capture_exceeds_amount_owed: 'Сумма списания не может превышать остаток к оплате по заказу: %{amount}.'
+    capture_exceeds_payment_amount: Сумма списания не может превышать сумму платежа.
+    cart_completion_in_progress: Заказ из этой корзины уже оформляется. Повторите попытку чуть позже.
+    cart_line_item:
+      currency_unavailable: Товар «%{li_name}» нельзя купить в валюте %{currency}
+      invalid_price: Цена должна быть неотрицательным числом
+      not_available_in_market: Товар «%{li_name}» недоступен на рынке %{market}. Чтобы продолжить, уберите эту позицию.
+      not_orderable: Товар «%{li_name}» сейчас нельзя заказать. Чтобы продолжить, уберите эту позицию.
+      price_override_not_allowed: В оформленном заказе нельзя менять цены — используйте сборы или скидки
+      pricing_unavailable: Не удалось подтвердить цены. Попробуйте ещё раз.
+      quantity_must_be_positive: Количество должно быть не меньше 1. Чтобы убрать позицию, используйте DELETE.
+      quantity_rule_violated: Товар «%{li_name}» нельзя заказать в таком количестве. Попробуйте %{quantities}.
+      recipient_not_allowed: Получателя можно указать только для подарочной карты.
+      tax_unavailable: Не удалось рассчитать налог. Попробуйте ещё раз.
+    catalogs:
+      no_price_list_to_import: У этого каталога нет прайс-листа, из которого можно импортировать товары.
+      product_not_in_store: Один из этих товаров принадлежит другому магазину.
+    checkout_requirements:
+      custom_field_required: Заполните поле «%{label}»
+      delivery_method_required: Выберите способ доставки для всех отправлений
+      gift_card_paid_with_balance: Подарочную карту нельзя оплатить другой подарочной картой или балансом магазина. Уберите подарочную карту или баланс магазина из корзины.
+      line_item_custom_field_required: Заполните поле «%{label}» для позиции «%{item}»
+      order_minimum_not_met: Сумма заказа должна быть не меньше %{minimum}. Чтобы оформить его, добавьте товаров ещё на %{shortfall}.
+      payment_method_unavailable: Способ оплаты «%{name}» больше недоступен для этого заказа. Выберите другой
+      po_number_required: Для этой учётной записи обязателен номер заказа на закупку
+      ship_address_outside_market: Этот заказ нельзя доставить в страну %{country}. Выберите другой адрес доставки.
+    collection_rule_types:
+      available_on:
+        description: Товары, опубликованные за последние N дней
+        name: Недавно опубликованные
+      category:
+        description: Товары из категории, при желании вместе с подкатегориями
+        name: Категория
+      custom_field:
+        description: Товары, у которых дополнительное поле совпадает с заданным значением
+        name: Дополнительное поле
+      in_stock:
+        description: Товары, у которых есть вариант, доступный для продажи прямо сейчас
+        name: В наличии
+      price:
+        description: Товары, у которых есть вариант с ценой выше или ниже заданной суммы
+        name: Цена
+      product_type:
+        description: Товары определённого типа
+        name: Тип товара
+      sale:
+        description: Товары, которые сейчас продаются дешевле цены до скидки
+        name: Со скидкой
+      seller:
+        description: Товары выбранного продавца маркетплейса
+        name: Продавец
+      tag:
+        description: Товары с подходящим тегом
+        name: Тег
+      title:
+        description: Товары, название которых совпадает с заданным текстом
+        name: Название
+    commission_rule_types:
+      category_rule:
+        description: Применяет эту ставку только к товарам из выбранных категорий и их подкатегорий
+        name: Категория
+      item_total_rule:
+        description: Применяет эту ставку только к продажам в заданном диапазоне сумм
+        name: Сумма продажи
+      product_rule:
+        description: Применяет эту ставку только к выбранным товарам
+        name: Товар
+      seller_rule:
+        description: Применяет эту ставку, только если продавец — один из выбранных
+        name: Продавец
+    company_invitations:
+      not_pending: Это приглашение уже не ожидает ответа, поэтому его нельзя отозвать.
+    coupon_code_unavailable: Промокод из вашей корзины больше не действует.
+    coupon_code_unknown_error: Сейчас не удалось применить этот промокод к корзине.
+    currency_does_not_match_market: должна быть %{currency} — это валюта выбранного рынка
+    custom_field_definitions: Определения дополнительных полей
+    custom_fields: Дополнительные поля
+    customer_errors:
+      anonymize_failed: Не удалось стереть данные, ничего не изменено
+    data_request_errors:
+      address_changed: После этого запроса адрес эл. почты учётной записи изменился
+      already_anonymized: Персональные данные этого покупателя уже стёрты
+      confirmation_invalid: Ссылка для подтверждения устарела или больше не действует
+      download_unavailable: Ссылка для скачивания устарела или больше не действует
+      not_pending: Этот запрос уже обработан
+    deliveries:
+      errors:
+        delivered: Эта доставка уже прибыла, а от даты прибытия отсчитывается срок возврата, поэтому удалить её нельзя
+        has_label: Эта доставка создана при покупке этикетки — не удаляйте доставку, а верните деньги за этикетку
+    delivery_method_rule_types:
+      channel_rule:
+        description: Предлагает способ доставки только в выбранных каналах продаж
+        name: Канал продаж
+      company_rule:
+        description: Предлагает способ доставки только для заказов компаний или только для остальных заказов
+        name: Компания
+      excluded_products_rule:
+        description: Запрещает этот способ доставки для упаковок с выбранными товарами
+        name: Исключённые товары
+      item_total_rule:
+        description: Ограничивает способ доставки корзинами, сумма товаров в которых попадает в заданный диапазон
+        name: Сумма товаров
+      volume_rule:
+        description: Ограничивает способ доставки отправлениями с объёмом в заданном диапазоне, в кубических метрах
+        name: Объём
+      weight_rule:
+        description: Ограничивает способ доставки упаковками с весом в заданном диапазоне
+        name: Вес
+    delivery_rates:
+      quoted_after_review: Рассчитаем после проверки
+    digital_assets_attachment_must_be_private: Перед прикреплением загрузите файл в закрытое хранилище
+    digital_assets_content_type_list_invalid: 'Это не тип содержимого: %{types}. Укажите в формате тип/подтип, например application/pdf'
+    digital_assets_content_type_not_accepted: Файлы типа %{content_type} на этом маркетплейсе не принимаются
+    digital_assets_provider_takes_no_file: Этот файл выдаёт собственная система маркетплейса, поэтому загрузить замену нельзя
+    digital_assets_sellers_disabled: На этом маркетплейсе продавцы не могут добавлять и изменять цифровые файлы
+    digital_assets_upload_not_found: Загруженный файл не найден. Загрузите его ещё раз
+    eligibility_errors:
+      messages:
+        missing_collection: Чтобы применить этот промокод, добавьте товар из каждой подходящей подборки.
+        no_matching_collections: Чтобы применить этот промокод, добавьте товар из подходящей подборки.
+        wrong_currency: Этот промокод не действует для заказов в этой валюте.
+    email_templates:
+      another_admin: другой администратор
+      no_sample_record: В этом магазине пока нет объекта «%{record}» для предварительного просмотра этого письма.
+      sample_needs_permission: Предпросмотр этого письма показывает записи вашего магазина, для этого нужно право %{permissions}.
+      stale_draft: 'Пока черновик был открыт у вас, его сохранил другой пользователь: %{name}. Обновите страницу, чтобы увидеть эти изменения, прежде чем сохранять свои.'
+      test_email_needs_admin: Тестовое письмо отправляется вошедшему администратору, поэтому нужен вход.
+      test_email_subject: "[Тест] %{subject}"
+    errors:
+      messages:
+        already_a_member: уже существует
+        cannot_delete_channel_with_active_api_keys: Нельзя удалить канал продаж, пока к нему привязаны активные API-ключи. Сначала отзовите их.
+        cannot_delete_default_package_type: Упаковку по умолчанию нельзя удалить. Сначала назначьте по умолчанию другую.
+        cart_currency_mismatch: нельзя объединить корзины в разных валютах
+        commission_rate_needs_an_amount: требует фиксированную сумму сбора хотя бы в одной валюте
+        coupon_code_frozen_after_completion: в завершённом заказе нельзя менять промокоды — добавьте ручную скидку
+        custom_field_after_max: должно быть не позже %{bound}
+        custom_field_before_min: должно быть не раньше %{bound}
+        custom_field_blank: не может быть пустым
+        custom_field_choice_not_offered: содержит «%{value}», а такого варианта у этого поля нет
+        custom_field_definition_mismatch: должно соответствовать определению дополнительного поля
+        custom_field_greater_than_max: должно быть не больше %{bound}
+        custom_field_invalid_date: должно быть датой в формате ГГГГ-ММ-ДД
+        custom_field_invalid_date_time: должно быть датой и временем в формате ISO 8601
+        custom_field_less_than_min: должно быть не меньше %{bound}
+        custom_field_named_twice: указано в этом запросе несколько раз
+        custom_field_not_storefront_writable: не является дополнительным полем, которое вы можете заполнить
+        custom_field_not_taken_by_product: не относится к полям, которые принимает «%{item}»
+        custom_field_not_translatable: "%{label}: перевести нельзя, переводятся только поля с коротким, длинным и форматированным текстом"
+        custom_field_regex_mismatch: не соответствует нужному формату
+        custom_field_resource_not_storefront_writable: доступно только для полей заказа, покупателя и позиции
+        custom_field_single_choice_only: позволяет выбрать только один вариант
+        custom_field_sortable_single_choice_only: не поддерживается для поля выбора с несколькими значениями
+        custom_field_too_long: 'превышает допустимую длину (максимум символов: %{bound})'
+        custom_field_too_short: 'меньше допустимой длины (минимум символов: %{bound})'
+        custom_field_type_cannot_change: нельзя изменить после создания определения дополнительного поля — создайте новое определение
+        custom_field_type_not_storefront_writable: недоступно для полей JSON и форматированного текста
+        custom_field_validation_choices_invalid: должны быть списком вариантов, у каждого из которых есть значение и название
+        custom_field_validation_choices_not_unique: не должны повторять значение варианта
+        custom_field_validation_choices_required: должны содержать хотя бы один вариант
+        custom_field_validation_invalid_bound: "%{rule} — недопустимая граница для поля этого типа"
+        custom_field_validation_invalid_regex: regex должно быть корректным выражением не длиннее 255 символов и без обратных ссылок
+        custom_field_validation_min_above_max: min не должно быть больше max
+        custom_field_validation_multiple_in_use: multiple нельзя отключить, пока в значениях выбрано несколько вариантов
+        custom_field_validation_not_a_boolean: "%{rule} должно быть true или false"
+        custom_field_validation_unknown_rule: "%{rules}: не применяется к полям этого типа"
+        custom_field_validations_not_an_object: должны быть объектом с правилами
+        custom_field_writable_requires_visible: требует, чтобы поле было видно на витрине
+        custom_field_wrong_shape: не является допустимым значением для этого поля
+        delivery_zone_not_in_origin_group: должна входить в группу отправки этого способа доставки
+        delivery_zone_not_in_profile: должна входить в профиль доставки этого способа доставки
+        delivery_zone_postal_definition_required: для элемента с почтовым индексом нужен префикс или диапазон «от — до»
+        delivery_zone_prefix_and_range_exclusive: нельзя сочетать с диапазоном «от — до»
+        delivery_zone_range_inverted: должно быть не меньше postal_code_from
+        delivery_zone_range_not_supported: диапазоны почтовых индексов для этой страны не поддерживаются — используйте префиксы
+        discount_has_no_effect: скидка никак не повлияет на этот заказ
+        discount_value_must_be_positive: размер скидки должен быть положительным числом
+        discount_value_type_invalid: value_type должно быть flat или percent
+        duplicate_variant: не может содержать один и тот же вариант дважды
+        exactly_one_adjustable: нужно привязать ровно к одному объекту корректировки
+        exactly_one_of_cart_or_order: 'нужно привязать ровно к одному из двух: корзине или заказу'
+        exactly_one_of_line_item_or_fulfillment: 'нужно начислять ровно на одно из двух: позицию или отправление'
+        flat_fee_cannot_charge_delivery: 'недоступно для фиксированного сбора: он уже взимается за продажу, к которой относится доставка. Чтобы брать комиссию с доставки, добавьте отдельную ставку'
+        gift_card_not_discountable: подарочная карта продаётся по номиналу, скидка на неё невозможна
+        integration_connection_failed: не удалось подключиться с сохранёнными учётными данными
+        integration_type_not_registered: не является зарегистрированной интеграцией
+        invalid_collection_rule: не является зарегистрированным правилом подборки
+        invalid_commission_rule: не относится к видам правил комиссии этого магазина
+        invalid_commission_rule_type: "%{type}: в этом магазине нет такого вида правила комиссии"
+        invalid_delivery_method_rule: не является зарегистрированным правилом способа доставки
+        invalid_json: 'должно быть корректным JSON: %{detail}'
+        invalid_payment_method_rule: не является зарегистрированным правилом способа оплаты
+        invalid_refund_method: 'должен быть одним из значений: original_payment, store_credit'
+        invalid_seller_requirement: не является зарегистрированным требованием к продавцу
+        invalid_status: Недопустимый статус
+        invalid_storefront_access: не является допустимым уровнем доступа к витрине
+        items_not_a_list: items должно быть списком объектов
+        min_total_above_max: Минимальная сумма заказа в %{currency} больше максимальной
+        missing_row_type: 'обязательно указать (ожидается одно из: %{types})'
+        money_preference_too_many_decimals: содержит слишком много знаков после запятой для %{currency} (максимум %{count})
+        must_be_greater_than_min_amount: должно быть не меньше минимума
+        negative_total: Сумма заказа в %{currency} не может быть отрицательной
+        no_pickup_point_provider: для этого способа доставки не настроен провайдер пунктов выдачи
+        not_cancellable: нельзя отменить после того, как товары отправлены
+        oidc_account_not_provisioned: Этой учётной записи не разрешён доступ к этому магазину. Попросите администратора прислать приглашение.
+        oidc_authentication_failed: Не удалось войти через этот сервис. Попробуйте ещё раз.
+        oidc_missing_code: Сервис входа не вернул код авторизации.
+        oidc_requires_redirect: Этот сервис требует входа на собственной странице.
+        payout_provider_unavailable: "%{provider} пока не может выплачивать деньги продавцам этого магазина. Проверьте его требования, например наличие ровно одного активного способа оплаты этого провайдера"
+        pickup_point_not_found: пункт выдачи не найден у этого провайдера
+        product_in_review: Товар, ожидающий проверки, можно только одобрить или отклонить, но не перевести в другой статус
+        product_not_in_store: должны все принадлежать этому магазину
+        product_type_custom_field_definition_not_applicable: "%{key} не является дополнительным полем товара или полем позиции, которое заполняет покупатель"
+        product_type_unknown_custom_field_definition: 'ссылается на неизвестное определение дополнительного поля: %{id}'
+        profile_does_not_accept_provider: доставки %{provider} нельзя добавить в профиль «%{profile}»
+        promotion_discount_not_editable: скидки по акциям управляются перерасчётом, изменить их вручную нельзя
+        rate_provider_requires_shipping: "%{provider} рассчитывает стоимость отправлений, поэтому этот способ должен доставлять по адресу"
+        rate_provider_unavailable: недоступен для этого магазина — сначала подключите интеграцию
+        received_during_fulfillment: изменилось, пока этот обмен отправлялся. Обновите страницу и повторите попытку.
+        refund_amount_requires_shared_payment: можно указать, только когда платёж общий для разделённого оформления заказа
+        same_as_inviter: не может совпадать с приглашающим
+        seller_delivery_method_not_shareable: с продавцами можно делиться только способами доставки самого маркетплейса
+        seller_delivery_method_provider: способ доставки продавца использует свои тарифы, а отправляет он вручную — учётные записи служб доставки принадлежат маркетплейсу
+        seller_requirement_store_mismatch: должно относиться к тому же магазину, что и продавец
+        stock_level_immutable: нельзя изменить после резервирования — снимите резерв и создайте его заново
+        unknown_calculator_type: "%{type}: такой калькулятор здесь недоступен"
+        unknown_custom_field_type: 'не является известным типом дополнительного поля (ожидается один из: %{types})'
+        unknown_option_type: содержит «%{name}», а такой опции на маркетплейсе нет
+        unknown_option_value: содержит «%{value}», а такого значения у опции «%{option_type}» нет
+        unknown_row_type: "%{type}: такой тип (%{family}) здесь недоступен (ожидается один из: %{types})"
+        unknown_scopes: 'содержит неизвестные права доступа: %{scopes}'
+        unregistered_actor: не является зарегистрированным типом участника
+        variant_product_mismatch: должен относиться к тому же товару, что и вариант
+    exchange_fee_label: Обмен %{number}
+    fulfillments:
+      errors:
+        backordered_units: В этом отправлении есть товары по предзаказу, поэтому передать его пока нельзя
+        cannot_cancel: В текущем статусе это отправление нельзя отменить
+        cannot_fulfill: В текущем статусе это отправление нельзя отправить
+        cannot_mark_delivered: Отметить доставленным можно только отправленный заказ
+        cannot_purchase_label: Этикетку можно купить только до отправки
+        insufficient_quantity: Запрошенное количество (%{requested}) позиции %{item} больше неотправленного (%{available})
+        insufficient_stock_on_hand: Для этой отгрузки нужно %{requested} шт. «%{item}», а на этом складе есть только %{on_hand}. Исправьте остаток или отгрузите принудительно
+        invalid_cost: стоимость должна быть неотрицательным числом
+        invalid_quantity: Количество позиции %{item} должно быть целым положительным числом
+        invalid_status: статус, если он указан, должен быть 'shipped'
+        label_purchase_failed: Не удалось купить этикетку — проверьте подключение к службе доставки и попробуйте ещё раз
+        no_items_to_fulfill: В заказе нет неотправленных позиций
+        not_in_fulfillment: Запрошенное количество (%{requested}) позиции %{item} больше, чем есть в этом отправлении (%{available})
+        order_canceled: В отменённом заказе нельзя создавать отправления
+        order_draft: Черновик заказа нельзя отправить — сначала оформите заказ
+        order_not_completed: Создавать отправления вручную можно только для завершённых заказов
+        order_not_paid: Этот заказ ещё не оплачен
+        unknown_tracking_status: 'Неизвестный статус отслеживания: %{status}'
+    gift_card_already_canceled: Подарочная карта уже отменена.
+    gift_card_canceled: Подарочная карта отменена.
+    gift_card_held_by_another_order: Подарочная карта используется в другом заказе, который ещё оформляется. Попробуйте через несколько минут.
+    gift_card_no_amount_remaining: На подарочной карте не осталось средств.
+    gift_card_not_applied: Не удалось применить подарочную карту.
+    gift_card_paid_by_previous_customer: С подарочной карты прежнего покупателя уже списаны деньги по этому заказу. Перед сменой покупателя верните деньги или отмените авторизацию этого платежа.
+    guest_checkout_not_allowed: Чтобы оформить заказ, нужно войти.
+    import_has_no_failed_rows: В этом импорте нет строк с ошибками для повтора.
+    import_invalid_number: В столбце %{column} должно быть число, например 16.50, а получено %{value}.
+    import_mailer:
+      greeting: Здравствуйте, %{user_name}!
+      import_done:
+        failed_message: 'Не удалось импортировать строк: %{failed_count}. Проверьте их в отчёте об импорте и повторите.'
+        message: 'Импорт завершён. Успешно импортировано строк: %{completed_count}.'
+        subject: Ваш импорт %{import_number} обработан
+        view_results: Посмотреть отчёт об импорте
+    import_mapping_not_completed: Сопоставление столбцов импорта ещё не завершено.
+    import_not_mapping: Для этого импорта сейчас не выполняется сопоставление столбцов.
+    import_not_processing: Этот импорт сейчас не обрабатывается.
+    insufficient_stock_for_reservation: "«%{item}»: доступно только %{available}"
+    invalid_password: Неверный пароль.
+    invitation_already_accepted: Это приглашение уже принято.
+    invitation_expired: Срок действия приглашения истёк. Пригласите человека ещё раз, чтобы отправить новое.
+    invitation_invitee_missing: В этом приглашении не указан приглашённый.
+    invitation_not_acceptable: Приглашение не найдено, его срок истёк или оно уже принято.
+    invitation_revoked: Это приглашение отозвано. Пригласите человека ещё раз, чтобы отправить новое.
+    invitation_role_resource_mismatch: должна относиться к тому же магазину или продавцу, что и приглашение
+    invitation_seller_rejected: Этот продавец отклонён, поэтому присоединиться к его команде нельзя.
+    invoice_requests:
+      errors:
+        already_invoiced: По этому заказу уже есть счёт.
+        not_placed: Запросить счёт можно только по оформленному заказу.
+        window_closed: Срок, в который можно запросить счёт по этому заказу, истёк.
+    invoices:
+      errors:
+        already_issued: У этого заказа уже есть такой документ. Чтобы исправить его, выпустите корректировочный счёт.
+        amount_invalid: Сумма должна быть больше нуля и не больше той, что ещё не возвращена корректировочными счетами заказа.
+        business_entity_incomplete: Чтобы выпустить этот документ, у юридического лица %{name} нужно указать %{details}. Добавьте это в разделе «Настройки → Юридические лица».
+        cannot_be_resent: У этого счёта нет получателя, или магазин отключил письма ему.
+        kind_invalid: Документ должен быть счётом, чеком или корректировочным счётом.
+        no_business_entity: Перед выпуском счетов добавьте данные своей компании в разделе «Настройки → Юридические лица».
+        no_consumer_document: Это юридическое лицо не выдаёт документы частным покупателям. Выберите документ, чтобы всё же выпустить его.
+        nothing_left_to_credit: Корректировочные счета этого заказа уже вернули всю его сумму.
+        nothing_to_correct: У этого заказа нет счёта или чека, который можно исправить корректировочным счётом.
+        order_not_placed: Счёт можно выставить только по оформленному заказу.
+        refund_already_credited: В документах заказа уже указано не больше, чем заплатил покупатель, поэтому для этого возврата денег корректировочный счёт не нужен.
+        seller_invoices_order: Счета по этому заказу выставляет продавец, поэтому он их и загружает.
+        store_invoices_order: Счета по этому заказу выставляет маркетплейс, поэтому он их и загружает.
+        unsupported_characters: 'Шрифт счёта не может напечатать эти символы: %{characters}. Настройте в генераторе счетов шрифт, который их поддерживает, или загрузите счёт файлом.'
+      missing_details:
+        address: адрес
+        tax_identifier: налоговый номер
+      pdf:
+        buyer: Покупатель
+        correction_of: Исправление к %{number}
+        corrects: Исправляет
+        delivery: Доставка
+        description: Описание
+        issued_on: Дата выпуска
+        kinds:
+          credit_note: Корректировочный счёт
+          invoice: Счёт
+          receipt: Чек
+        net: Без налога
+        order: Заказ
+        other_adjustments: Прочие корректировки
+        quantity: Кол-во
+        reasons:
+          customer_exempt: Покупатель освобождён от налога.
+          export: Экспорт товаров, освобождён от НДС.
+          gift_card: Подарочные карты не облагаются налогом при продаже. Налог взимается с того, на что они потрачены.
+          intra_community_supply: Поставка товаров внутри ЕС, освобождена от НДС.
+          not_subject_to_tax: Не облагается налогом.
+          product_exempt: Освобождено от налога.
+          reverse_charge: 'Обратное начисление: НДС исчисляет покупатель.'
+        reasons_eu:
+          customer_exempt: Покупатель освобождён от уплаты НДС.
+          export: Экспорт товаров за пределы ЕС освобождён от НДС (статья 146 Директивы 2006/112/EC).
+          gift_card: 'Многоцелевой ваучер: при продаже не облагается НДС (статья 30b Директивы 2006/112/EC). НДС начисляется на то, на что он будет потрачен.'
+          intra_community_supply: Поставка товаров внутри Сообщества освобождена от НДС (статья 138 Директивы 2006/112/EC).
+          not_subject_to_tax: Не облагается НДС.
+          product_exempt: Освобождено от НДС.
+          reverse_charge: 'Обратное начисление: НДС исчисляет покупатель (статья 196 Директивы 2006/112/EC).'
+        registration_number: Регистрационный номер
+        seller: Продавец
+        supplied_on: Дата поставки
+        tax: Налог
+        tax_id: Налоговый номер
+        tax_id_kinds:
+          au_abn: ABN
+          ch_vat: Номер плательщика НДС
+          eu_vat: Идентификационный номер плательщика НДС
+          gb_vat: Регистрационный номер плательщика НДС
+          us_ein: EIN
+        tax_rate: Налоговая ставка
+        total: Итого
+        unit_price: Цена за единицу
+    locale_not_supported_by_market: не поддерживается выбранным рынком
+    maintenance_tasks_turned_off: Служебные задачи в этой установке отключены. Выполняйте шаги обновления из командной строки на сервере.
+    no_maximum: Без максимума
+    no_refundable_payments: В этом заказе не осталось платежей для возврата денег.
+    not_received: Деньги по этому возврату нельзя вернуть, пока товары не отмечены как полученные.
+    nothing_to_refund: По этому возврату больше нечего возвращать.
+    order_cannot_be_deleted: Завершённые заказы и заказы с проведёнными платежами нельзя удалить
+    order_change_actions_malformed: Каждое действие должно быть объектом с полем kind.
+    order_change_empty: Добавьте хотя бы одно изменение перед отправкой.
+    order_change_in_progress: В этом заказе уже вносится другое изменение. Сначала подтвердите или отмените его.
+    order_change_line_item_gone: Позиции, которую меняет это изменение, в заказе больше нет. Отмените изменение и создайте его заново.
+    order_change_not_open: Это изменение уже подтверждено или отменено.
+    order_change_not_pending: Это изменение уже отправлено, редактировать его больше нельзя.
+    order_change_not_requested: Подтвердить можно только отправленное изменение.
+    order_change_order_canceled: Отменённый заказ нельзя изменить.
+    order_change_order_not_placed: Так можно изменить только оформленный заказ. Черновик заказа редактируйте напрямую.
+    order_change_requires_post_sale_record: 'выполняется через возврат товара, обмен или претензию: там сначала проверяют, что вернулось и сколько нужно выплатить'
+    order_change_update_discount_empty: Укажите для скидки новое название или сумму.
+    order_payment_already_covered: Другие платежи уже покрывают сумму к оплате по заказу, поэтому этот платёж не списан.
+    order_routing_rule_types:
+      default_location:
+        description: Выбирать склад, отмеченный как склад по умолчанию
+        name: Склад по умолчанию
+      minimize_splits:
+        description: Выбирать склад, который может отправить больше всего позиций сам, чтобы не делить отправления
+        name: Меньше разделений
+      preferred_location:
+        description: Отправлять со склада, закреплённого за заказом, если он указан
+        name: Предпочтительный склад
+    package_types:
+      default_name: Коробка для отправки
+    password_required_to_create_account: Чтобы создать учётную запись, нужен пароль.
+    payment_method_rule_types:
+      channel_rule:
+        description: Предлагает способ оплаты только в выбранных каналах продаж
+        name: Канал продаж
+      company_rule:
+        description: Предлагает способ оплаты только для заказов от компании или от выбранных компаний и их подразделений
+        name: Компания
+      customer_group_rule:
+        description: Предлагает способ оплаты только покупателям из выбранных групп
+        name: Группа покупателей
+      market_rule:
+        description: Предлагает способ оплаты только на выбранных рынках
+        name: Рынок
+      order_total_rule:
+        description: Ограничивает способ оплаты заказами в заданном диапазоне суммы, отдельно для каждой валюты
+        name: Сумма заказа
+    payment_requested_awaiting_provider: Платёжный провайдер ещё не ответил. Повторите попытку, когда он ответит.
+    permissions_catalog:
+      groups:
+        access: Доступ
+        analytics: Аналитика
+        catalog: Каталог
+        customers: Покупатели
+        loyalty: Лояльность
+        marketing: Маркетинг
+        orders: Заказы
+        seller: Продавец
+        sellers: Продавцы
+        settings: Настройки
+      kinds:
+        read: Просмотр
+        write: Управление
+      resources:
+        api_keys:
+          description: Создание и отзыв ключей доступа к API
+          label: API-ключи
+        categories:
+          description: Дерево категорий и классификаторы
+          label: Категории
+        collections:
+          description: Подборки товаров, ручные и по правилам
+          label: Подборки
+        customers:
+          description: Учётные записи покупателей, адреса, карты и группы
+          label: Покупатели
+        dashboard:
+          description: Аналитика продаж и результатов
+          label: Панель аналитики
+        email_templates:
+          description: Шаблоны писем покупателям и макет писем
+          label: Шаблоны писем
+        fulfillments:
+          description: Упаковка, отправка и отслеживание заказов
+          label: Отправления
+        gift_cards:
+          description: Подарочные карты и партии подарочных карт
+          label: Подарочные карты
+        orders:
+          description: Заказы, позиции, возвраты товара, обмены и претензии
+          label: Заказы
+        payments:
+          description: Платежи по заказам и списание денег
+          label: Платежи
+        products:
+          description: Товары, варианты, опции, цены и медиафайлы
+          label: Товары
+        promotions:
+          description: Акции, правила и промокоды
+          label: Акции
+        purchasing:
+          description: Поставщики и заказы поставщикам
+          label: Закупки
+        refunds:
+          description: Оформление и просмотр возвратов денег
+          label: Возвраты денег
+        settings:
+          description: Настройки магазина, оплаты, доставки, налогов и каналов продаж
+          label: Настройки магазина
+        staff:
+          description: Участники команды, приглашения, роли и их права
+          label: Сотрудники и роли
+        stock:
+          description: Уровни остатков, склады, движения и перемещения
+          label: Остатки
+        store_credits:
+          description: Баланс магазина у покупателей
+          label: Баланс магазина
+        webhooks:
+          description: Адреса вебхуков и их доставки
+          label: Вебхуки
+    pickup:
+      store_pickup: Самовывоз из магазина
+    po_document_invalid: Документ заказа на закупку должен быть файлом PDF, изображением, документом Word, таблицей или CSV-файлом размером не более %{size}.
+    po_document_missing: К этому заказу не приложен документ заказа на закупку.
+    po_document_too_large: больше %{size}.
+    po_document_upload_incomplete: Документ заказа на закупку загрузился не полностью. Приложите его ещё раз.
+    price_list_import_ambiguous_sku: Артикул (SKU) %{sku} есть у нескольких товаров этого магазина. Прежде чем импортировать для них цены, задайте каждому свой артикул.
+    price_list_import_failed: Не удалось записать цену.
+    price_list_import_invalid_amount: "%{column}: нужно число вида 16.50, а получено %{value}."
+    price_list_import_invalid_quantity: 'min_quantity: нужно целое количество единиц, а получено %{value}.'
+    price_list_import_no_price_list: Этот импорт не привязан к прайс-листу.
+    price_list_import_price_rises_with_quantity: Цена при заказе от %{quantity} шт. не должна превышать %{floor} — это цена для покупателя при меньшем количестве. Файл применяется построчно, поэтому, снижая всю шкалу цен, сначала указывайте большие количества.
+    price_list_import_sku_required: Укажите артикул (SKU).
+    price_list_import_too_many_breaks: У варианта в одном прайс-листе может быть не более %{count} ценовых ступеней по количеству.
+    price_list_import_unknown_sku: В этом магазине нет товара с артикулом (SKU) %{sku}.
+    price_list_import_unsupported_currency: Этот магазин не продаёт в валюте %{currency}.
+    price_sack: Тариф по сумме заказа
+    private_document_too_large: больше %{size}.
+    private_document_upload_incomplete: не удалось загрузить полностью. Загрузите файл ещё раз.
+    product_import_unknown_option_type: На маркетплейсе нет опции с названием %{name}.
+    product_import_unknown_option_value: У опции %{option_type} нет значения %{value}.
+    product_import_unknown_stock_location: У вас нет склада с названием %{name}.
+    promotion_label: Акция (%{name})
+    promotion_rule_types:
+      collection:
+        description: В заказе есть товары из указанных подборок
+        name: Подборки
+    purchase_order:
+      errors:
+        already_closed: Этот заказ поставщику уже получен или отменён
+        already_receiving: По этому заказу поставщику уже принята поставка, поэтому вернуть его в черновик нельзя
+        destination_location_deleted: Склад назначения удалён — вместо этого отмените заказ поставщику
+        invalid_receipt_quantity: Количество для %{variant} не может быть отрицательным
+        item_not_on_document: Одна из позиций не относится к этому заказу поставщику
+        must_have_variant: Добавьте хотя бы один вариант
+        no_items_received: Не получено ни одной единицы
+        not_draft: Отметить как заказанный можно только черновик заказа поставщику
+        not_editable: Редактировать можно только черновик заказа поставщику
+        not_ordered: Принять можно только оформленный заказ поставщику
+        not_ordered_for_draft: Вернуть в черновик можно только оформленный заказ поставщику
+        not_partially_received: Закрыть с недопоставкой можно только частично полученный заказ поставщику
+        only_draft_can_be_deleted: Удалить можно только черновик заказа поставщику — вместо этого отмените его
+        repeated_item: "%{variant}: указано несколько раз. Передайте по одной записи на позицию с тем, что пришло в этой поставке"
+    purchase_order_import_ambiguous_sku: Артикул (SKU) %{sku} есть у нескольких товаров этого магазина. Прежде чем импортировать заказ на них, задайте каждому свой артикул.
+    purchase_order_import_destination_required: Укажите склад назначения.
+    purchase_order_import_failed: Не удалось записать заказ поставщику.
+    purchase_order_import_invalid_cost: 'unit_cost: нужно число вида 16.50, а получено %{value}.'
+    purchase_order_import_invalid_date: "%{column}: нужна полная дата вида 2026-03-31, а получено %{value}."
+    purchase_order_import_invalid_quantity: 'quantity: нужно целое число больше нуля, а получено %{value}.'
+    purchase_order_import_reference_required: 'Укажите номер (reference): по нему строки файла объединяются в заказы.'
+    purchase_order_import_sku_required: Укажите артикул (SKU).
+    purchase_order_import_supplier_required: Укажите поставщика.
+    purchase_order_import_unknown_destination: В этом магазине нет склада с названием %{name}.
+    purchase_order_import_unknown_sku: В этом магазине нет товара с артикулом (SKU) %{sku}.
+    purchase_order_import_unknown_supplier: В этом магазине нет поставщика с названием %{name}. Сначала добавьте его.
+    purchase_order_import_unsupported_currency: Этот магазин не закупает в валюте %{currency}.
+    refund_amount_negative: Сумма возврата не может быть отрицательной.
+    refund_amount_required: 'Введите сумму больше нуля: по этому возврату покупателю ещё должны деньги.'
+    refund_exceeds_balance: Это больше суммы, которую ещё можно вернуть.
+    refunds: Возвраты денег
+    rejected: Отклонено
+    reporting:
+      dimensions:
+        cart_channel:
+          description: Канал продаж, в котором создана корзина.
+          label: Канал продаж
+        cart_status:
+          description: Превратилась ли корзина в заказ, брошена или ещё активна.
+          label: Статус корзины
+        category:
+          description: Категория проданного товара.
+          label: Категория
+        channel:
+          description: Канал, через который пришёл заказ.
+          label: Канал продаж
+        company:
+          description: Организация, для которой сделана покупка.
+          label: Компания
+        completed_at:
+          description: Когда оформлен заказ, с группировкой по дням, неделям или месяцам в часовом поясе магазина.
+          label: Дата
+        country:
+          description: Страна адреса доставки (код ISO).
+          label: Страна доставки
+        coupon_code:
+          description: Применённый промокод, как он записан в заказе.
+          label: Промокод
+        customer:
+          description: Покупатель, оформивший заказ, по эл. почте.
+          label: Покупатель
+        customer_type:
+          description: Был ли у покупателя более ранний заказ на момент этого.
+          label: Тип покупателя
+        fulfillment_status:
+          description: Состояние отправки заказа.
+          label: Статус отправки
+        market:
+          description: Рынок, на котором оформлен заказ.
+          label: Рынок
+        moved_at:
+          description: Когда изменились остатки, с группировкой по дням, неделям или месяцам в часовом поясе магазина.
+          label: Дата движения
+        moved_variant:
+          description: Вариант, остатки которого изменились.
+          label: Перемещаемый вариант
+        movement_kind:
+          description: Что произошло с остатками.
+          label: Тип движения
+        paid_at:
+          description: Когда принят платёж, с группировкой по дням, неделям или месяцам в часовом поясе магазина.
+          label: Дата платежа
+        payment_method:
+          description: Средство, которым принят платёж.
+          label: Способ оплаты
+        payment_result:
+          description: Прошло ли конкретное списание.
+          label: Результат платежа
+        payment_status:
+          description: Состояние оплаты заказа.
+          label: Статус оплаты
+        product:
+          description: Проданный товар.
+          label: Товар
+        promotion:
+          description: Акция, по которой получена скидка.
+          label: Акция
+        seller:
+          description: Продавец, продавший товар.
+          label: Продавец
+        started_at:
+          description: Когда создана корзина, с группировкой по часам, дням, неделям или месяцам в часовом поясе магазина.
+          label: Корзина создана
+        stock_location:
+          description: Склад, на котором увеличились или уменьшились остатки.
+          label: Склад
+        variant:
+          description: Проданный вариант товара (SKU).
+          label: Вариант
+      export:
+        total: Итого
+      families:
+        carts:
+          description: Созданные, оформленные в заказ и брошенные корзины.
+          label: Корзины
+        inventory:
+          label: Остатки
+        payments:
+          label: Платежи
+        sales:
+          label: Продажи
+      metrics:
+        abandoned_value:
+          description: Стоимость брошенных корзин. Корзины удаляются по истечении срока хранения, поэтому за период длиннее этого срока значение будет заниженным.
+          label: Сумма брошенных корзин
+        average_order_value:
+          description: Общие продажи, делённые на количество заказов.
+          label: Средний чек
+        cart_conversion_rate:
+          description: Доля созданных за период корзин, ставших заказами. Считаются корзины, а не посещения — это не конверсия витрины.
+          label: Конверсия корзин
+        carts_abandoned:
+          description: Корзины, не ставшие заказами и не менявшиеся дольше срока, после которого магазин считает корзину брошенной.
+          label: Брошенные корзины
+        carts_converted:
+          description: Корзины, ставшие заказом. Корзина, разделённая между продавцами, считается один раз.
+          label: Корзины, ставшие заказами
+        carts_started:
+          description: Корзины, созданные за период.
+          label: Созданные корзины
+        commission:
+          description: Доход маркетплейса с этих продаж вместе с налогом на комиссию.
+          label: Комиссия
+        cost_of_goods:
+          description: Во сколько вам обошлись проданные товары. Варианты без себестоимости считаются нулевыми.
+          label: Себестоимость проданных товаров
+        customer_lifetime_value:
+          description: 'Всё, что покупатель потратил за всё время, за вычетом возвратов денег. Период отчёта не учитывается: он определяет, какие покупатели попадут в отчёт, а не какие их заказы считать.'
+          label: Ценность покупателя за всё время
+        customers:
+          description: Уникальные адреса эл. почты покупателей, оформивших заказы.
+          label: Покупатели
+        discounts:
+          description: Скидки, применённые к проданным товарам.
+          label: Скидки
+        duties:
+          description: Таможенные пошлины, начисленные по заказу.
+          label: Пошлины
+        fees:
+          description: Видимые покупателю сборы, кроме пошлин.
+          label: Сборы
+        gross_margin:
+          description: Валовая прибыль как доля от чистых продаж.
+          label: Валовая маржа
+        gross_profit:
+          description: Чистые продажи за вычетом себестоимости проданных товаров.
+          label: Валовая прибыль
+        gross_sales:
+          description: Цены товаров, умноженные на количество, до скидок, возвратов и налогов.
+          label: Валовые продажи
+        net_payments:
+          description: Полученные деньги за вычетом возвращённых, по средству оплаты, через которое они прошли.
+          label: Чистые платежи
+        net_sales:
+          description: Валовые продажи за вычетом скидок и возвратов. То, что вы действительно продали.
+          label: Чистые продажи
+        orders:
+          description: Количество оформленных заказов.
+          label: Заказы
+        orders_lifetime:
+          description: Сколько заказов покупатель оформил за всё время. Период отчёта не учитывается, как и для ценности покупателя за всё время.
+          label: Заказы за всё время
+        payments_count:
+          description: Количество успешных списаний.
+          label: Платежи
+        payments_failed:
+          description: Количество неудачных списаний.
+          label: Неудачные платежи
+        payments_received:
+          description: Успешно полученные деньги, учитываются на дату платежа.
+          label: Полученные платежи
+        payments_refunded:
+          description: Деньги, возвращённые по этим платежам.
+          label: Возвращено по платежам
+        promotion_discounts:
+          description: Сумма скидок по акциям, показана положительным числом.
+          label: Скидки по акциям
+        promotion_redemptions:
+          description: В скольких оформлениях заказа применена акция. Корзина, разделённая между продавцами, считается один раз.
+          label: Применения акций
+        returns:
+          description: Возвращённые деньги, учитываются в периоде, когда оформлен возврат денег.
+          label: Возвраты
+        sell_through:
+          description: Доля отправленных единиц от полученных.
+          label: Доля реализации
+        seller_payout:
+          description: Сколько причитается продавцам с этих продаж после вычета комиссии.
+          label: Выплата продавцам
+        shipping:
+          description: Стоимость доставки, начисленная покупателю.
+          label: Доставка
+        taxes:
+          description: Сумма дополнительных налогов и налогов, включённых в цену.
+          label: Налоги
+        total_sales:
+          description: Чистые продажи плюс доставка, пошлины, сборы и налоги. Все полученные деньги.
+          label: Общие продажи
+        units_adjusted:
+          description: Единицы, добавленные или списанные при корректировке остатков.
+          label: Скорректировано единиц
+        units_received:
+          description: Единицы, принятые на склад.
+          label: Получено единиц
+        units_shipped:
+          description: Единицы, отправленные со склада.
+          label: Отправлено единиц
+        units_sold:
+          description: Сумма количеств по всем позициям.
+          label: Продано единиц
+      presets:
+        last_12_months:
+          label: Последние 12 месяцев
+        last_30_days:
+          label: Последние 30 дней
+        last_4_weeks:
+          label: Последние 4 недели
+        last_7_days:
+          label: Последние 7 дней
+        last_90_days:
+          label: Последние 90 дней
+        last_month:
+          label: Прошлый месяц
+        last_quarter:
+          label: Прошлый квартал
+        last_week:
+          label: Прошлая неделя
+        month_to_date:
+          label: С начала месяца
+        quarter_to_date:
+          label: С начала квартала
+        today:
+          label: Сегодня
+        week_to_date:
+          label: С начала недели
+        year_to_date:
+          label: С начала года
+        yesterday:
+          label: Вчера
+      seeds:
+        failed_payments:
+          description: Неудачные списания за последние четыре недели по способам оплаты.
+          name: Неудачные платежи
+        first_time_vs_returning:
+          description: Продажи новым и постоянным покупателям за последние четыре недели.
+          name: Новые и постоянные покупатели
+        net_sales_over_time:
+          description: Валовые продажи, скидки, возвраты и чистые продажи по неделям за последние двенадцать месяцев.
+          name: Динамика чистых продаж
+        orders_by_fulfillment_status:
+          description: Количество заказов и продажи по статусам отправки за последние четыре недели.
+          name: Заказы по статусу отправки
+        orders_by_payment_status:
+          description: Количество заказов и продажи по статусам оплаты за последние четыре недели.
+          name: Заказы по статусу оплаты
+        payments_by_method:
+          description: Сколько принято каждым способом оплаты за последние четыре недели за вычетом возвратов денег.
+          name: Платежи по способам оплаты
+        payments_over_time:
+          description: Принятые и возвращённые платежи по дням за последние четыре недели в сравнении с предыдущим периодом.
+          name: Динамика платежей
+        product_margin:
+          description: Товары по убыванию валовой прибыли за последние четыре недели, с себестоимостью и маржой.
+          name: Маржа по товарам
+        returns_over_time:
+          description: Возвраты денег по месяцам за последние двенадцать месяцев в сравнении с предыдущим периодом.
+          name: Динамика возвратов
+        sales_by_channel:
+          description: Продажи и заказы по каналам продаж за последние четыре недели.
+          name: Продажи по каналам
+        sales_by_country:
+          description: Продажи и заказы по странам доставки за последние четыре недели.
+          name: Продажи по странам
+        sales_by_market:
+          description: Продажи и заказы по рынкам за последние четыре недели.
+          name: Продажи по рынкам
+        sales_over_time:
+          description: Продажи, заказы и средний чек по дням за последние четыре недели в сравнении с предыдущим периодом.
+          name: Динамика продаж
+        sell_through_by_variant:
+          description: Отправленные и полученные единицы по вариантам за последние четыре недели.
+          name: Доля реализации по вариантам
+        seller_payouts:
+          description: Сколько заработал каждый продавец за прошлый месяц после комиссии маркетплейса.
+          name: Выплаты продавцам
+        stock_movement_over_time:
+          description: Полученные и отправленные единицы по неделям за последние двенадцать месяцев.
+          name: Динамика движения остатков
+        top_categories:
+          description: Самые продаваемые категории по чистым продажам за последние четыре недели.
+          name: Лучшие категории
+        top_companies:
+          description: Организации по убыванию суммы покупок за последние четыре недели.
+          name: Лучшие компании
+        top_customers:
+          description: Покупатели по убыванию суммы покупок за последние четыре недели.
+          name: Лучшие покупатели
+        top_products:
+          description: Самые продаваемые товары по чистым продажам за последние четыре недели.
+          name: Лучшие товары
+      unassigned: Не назначено
+      values:
+        fulfillment_status:
+          backorder: Предзаказ
+          canceled: Отменён
+          delivered: Доставлен
+          fulfilled: Отправлен
+          partial: Отправлен частично
+          unfulfilled: Не отправлен
+        payment_status:
+          authorized: Авторизован
+          none: Не оплачен
+          overcharged: Переплата
+          paid: Оплачен
+          partially_paid: Оплачен частично
+          partially_refunded: Деньги возвращены частично
+          refunded: Деньги возвращены
+          voided: Авторизация отменена
+    return_errors:
+      outside_window: Срок возврата по этому заказу (%{days} дн.) истёк
+    role_cannot_be_deleted: 'Эту роль нельзя удалить: она защищена, назначена сотрудникам или указана в ожидающих приглашениях'
+    role_immutable: нельзя изменить у защищённой роли
+    role_permissions_not_grantable_for_audience: 'нельзя выдать роли типа «%{audience}»: %{keys}'
+    role_permissions_unknown: 'содержит неизвестные права: %{keys}'
+    role_resource_immutable: нельзя изменить после создания роли
+    seed:
+      commission_rates:
+        marketplace_default: Ставка маркетплейса по умолчанию
+      delivery_profiles:
+        digital: Цифровые товары
+      product_types:
+        default: По умолчанию
+        digital: Цифровой товар
+    seller: Продавец
+    seller_access_denied: У вас нет доступа к этому продавцу.
+    seller_membership_required: Эта учётная запись не относится ни к одному продавцу.
+    seller_payout_nothing_to_settle: Сейчас рассчитываться с этим продавцом не за что.
+    seller_requirement_types:
+      accept_terms:
+        description: Прочитайте и примите условия маркетплейса
+        name: Принятие условий
+      attestation:
+        description: Подтвердите это сами, чтобы получить одобрение
+        name: Подтверждение продавца
+      billing_address:
+        description: Адрес, который указывается в счетах по вашим выплатам
+        name: Платёжный адрес
+      complete_profile:
+        description: Заполните публичный профиль, который видят покупатели
+        fields:
+          about: описание
+          contact_email: эл. почту для связи
+          cover_photo: обложку
+          logo: логотип
+          name: название
+        missing: 'Осталось добавить: %{fields}.'
+        name: Заполненный профиль
+      delivery_method:
+        description: Предложите хотя бы один способ доставки ваших заказов
+        name: Способ доставки
+      document:
+        description: Загрузите этот документ на проверку маркетплейсу
+        name: Документ
+      minimum_products:
+        description: Разместите не меньше этого количества товаров
+        name: Минимум товаров
+      operator_review:
+        description: Перед одобрением маркетплейс проверит это вручную
+        name: Ручная проверка
+      package_type:
+        description: Укажите размеры и вес коробки, в которой вы отправляете заказы
+        name: Коробка для отправки
+      policy:
+        description: Опубликуйте правила с этим названием
+        name: Правила продавца
+      required_custom_fields:
+        description: Заполните сведения, которые запрашивает маркетплейс
+        name: Обязательные дополнительные поля
+      returns_address:
+        description: Адрес, на который покупатели отправляют возвраты
+        name: Адрес для возвратов
+    seller_requirements:
+      custom_field_not_for_sellers: нужно выбрать из дополнительных полей для продавцов
+      file_required: Для этого требования нужен файл
+      incomplete: Требование «%{name}» не выполнено
+      invalid_terms_effective_from: Дата начала действия условий указана неверно
+    seller_submission_no_file: К этой заявке не приложен файл.
+    seller_team_last_member: У продавца должен быть хотя бы один участник команды. Пригласите кого-нибудь, прежде чем удалять этого.
+    seller_user_mailer:
+      password_reset_email:
+        action: Сбросить пароль
+        expiry_notice: Ссылка для сброса пароля скоро перестанет действовать. Если вы не запрашивали сброс, делать ничего не нужно.
+        greeting: Здравствуйте, %{name}!
+        ignore_notice: Если вы не запрашивали сброс пароля, просто не обращайте внимания на это письмо. Ваш пароль не изменится.
+        instructions: Мы получили запрос на сброс пароля от вашей учётной записи продавца на маркетплейсе %{store_name}. Нажмите кнопку ниже, чтобы задать новый пароль.
+        subject: Инструкция по сбросу пароля
+    shipping_labels:
+      errors:
+        already_purchased: У этой посылки уже есть действующая этикетка
+        file_fetch_failed: Не удалось получить файл этикетки от службы доставки (HTTP %{status})
+        file_renamed: Передайте signed id загруженной этикетки в параметре file_signed_id
+        file_required: Для загружаемой этикетки нужен файл
+        no_file_url: Служба доставки не передала файл для этой этикетки
+        not_refund_requested: Подтвердить возврат денег можно только для этикетки, по которой ожидается решение службы доставки
+        not_refundable: Вернуть деньги можно только за купленную этикетку, по которой ещё не было возврата
+        provider_has_no_labels: Провайдер этого способа доставки не создаёт этикетки
+        purchased_not_deletable: Купленную этикетку нельзя удалить — за неё можно только вернуть деньги
+        refund_failed: Служба доставки отказала в возврате денег за эту этикетку
+        return_closed: Этикетку для возврата можно купить, только пока возврат товара открыт
+        tracking_number_required: Для загружаемой этикетки нужен трек-номер
+    sort_a_to_z: А–Я
+    sort_high_to_low: по убыванию
+    sort_low_to_high: по возрастанию
+    sort_newest_first: сначала новые
+    sort_oldest_first: сначала старые
+    sort_z_to_a: Я–А
+    stock_level:
+      errors:
+        adjustment_exclusive_with_count_on_hand: Передайте либо количество на складе, либо корректировку, но не оба значения
+        adjustment_not_an_integer: Корректировка должна быть целым числом
+        count_on_hand_not_an_integer: Количество на складе должно быть целым числом
+    stock_levels: Уровни остатков
+    stock_movement:
+      reasons:
+        correction: Исправление
+        count: Инвентаризация
+        damaged: Повреждение
+        inventory_feed: Фид остатков
+        manual_adjustment: Ручная корректировка
+        promotion_or_donation: Акция или пожертвование
+        received: Поступление
+        return_restock: Возврат на склад
+        theft_or_loss: Кража или потеря
+    stock_receipt:
+      errors:
+        nothing_counted: В строке поставки должна быть хотя бы одна единица — принятая или отклонённая
+    stock_transfer:
+      errors:
+        already_closed: Это перемещение уже завершено или отменено
+        destination_location_deleted: Склад назначения удалён — вместо этого отмените перемещение
+        in_transit_resolution_required: Выберите, вернутся ли единицы на склад отправления или будут списаны
+        invalid_receipt_quantity: Количество для %{variant} не может быть отрицательным
+        item_not_on_document: Одна из позиций не относится к этому перемещению
+        locations_in_different_stores: нужно выбрать из того же магазина, что и склад отправления
+        no_items_received: Не получено ни одной единицы
+        not_draft: Отметить как готовое к отправке можно только черновик перемещения
+        not_editable: Редактировать можно только черновик перемещения
+        not_in_transit: Принять можно только перемещение, находящееся в пути
+        not_partially_received: Закрыть с недопоставкой можно только частично полученное перемещение
+        not_ready_to_ship: Вернуть в черновик можно только перемещение, готовое к отправке
+        not_shippable: Отметить «в пути» можно только черновик или готовое к отправке перемещение
+        only_draft_can_be_deleted: Удалить можно только черновик перемещения — вместо этого отмените его
+        repeated_item: "%{variant}: указано несколько раз. Передайте по одной записи на позицию с тем, что пришло в этой поставке"
+        source_location_deleted: Склад отправления удалён — вместо этого спишите единицы
+        source_location_deleted_before_shipping: Склад отправления удалён — вместо этого отмените перемещение
+    store_credit_not_applied: Не удалось применить баланс магазина к этому заказу.
+    store_credit_paid_by_previous_customer: По этому заказу уже списан баланс магазина предыдущего покупателя. Прежде чем сменить покупателя, верните деньги по этому платежу или отмените его авторизацию.
+    store_credit_using_gift_card_error: Баланс магазина нельзя применить после подарочной карты.
+    tax_capabilities:
+      oss_thresholds:
+        description: Превышение общеевропейского порога трансграничных продаж не переключает расчёт на ставки страны назначения автоматически, потому что порог зависит от годового оборота по всем странам назначения, а не от отдельного заказа.
+        label: Пороги дистанционных продаж
+      proportional_delivery_tax:
+        description: Доставка облагается по одной ставке, указанной в способе доставки, и не распределяется по ставкам доставляемых товаров. Если в корзине есть товары с разными ставками, налог на доставку будет рассчитан неверно.
+        label: Пропорциональный налог на доставку
+      reverse_charge:
+        description: С покупателя-компании, зарегистрированной как плательщик НДС, взимается налог, а счёт с нулевой ставкой не выставляется. Регистрационный номер сохраняется, но на налог не влияет.
+        label: Обратное начисление НДС в ЕС
+      us_local_tax:
+        description: Ставки округов, городов и районов не применяются — только ставки, настроенные для стран или штатов. При продажах в штаты США с местными налогами налог будет взиматься не полностью.
+        label: Местные налоги США
+    tax_identifier_kinds:
+      au_abn: Австралийский номер предприятия (ABN)
+      ch_vat: Номер плательщика НДС (Швейцария)
+      eu_vat: Номер плательщика НДС (ЕС)
+      gb_vat: Номер плательщика НДС (Великобритания)
+      us_ein: EIN (США)
+    tax_provider_unavailable: Налоговый сервис не смог рассчитать налог к возврату. Повторите попытку через несколько минут.
+    tiered_flat_rate: Ступенчатый фиксированный тариф
+    tiered_percent: Ступенчатый процент
+    upload_reference_invalid: Подписанная ссылка в этом запросе недействительна или устарела. Если это файл, загрузите его ещё раз.
+    upload_wrong_visibility: нужно загрузить с уровнем доступа %{visibility}
+    api:
+      account_deactivated: Эта учётная запись отключена. Чтобы восстановить доступ, обратитесь к администратору.
+      cannot_modify_seller_import: Этот импорт принадлежит продавцу. Здесь его можно посмотреть, но повторить или удалить может только продавец.
+      errors:
+        channel_inactive: Канал продаж, к которому привязан этот API-ключ, не активен.
+        channel_mismatch: Запрошенный канал продаж не совпадает с каналом, к которому привязан этот API-ключ.
+        guest_checkout_not_allowed: Чтобы оформить заказ, нужно войти.
+        invalid_position: new_position должен быть целым числом
+        media_in_use: Этот файл ещё используется (%{places}). Передайте detach=true, чтобы убрать его отовсюду и удалить, или сначала очистите эти места.
+        media_not_deleted: Не удалось удалить файл. Ничего не изменено.
+        media_url_import_requires_product: Чтобы импортировать медиафайл по URL, нужен товар. Загрузите файл или отправьте его в медиафайлы товара.
+        order_sales_context_exclusive: Заказ уже определяет условия продажи, поэтому order_id нельзя передавать вместе с %{params}.
+        publishable_key_not_accepted: Это публичный API-ключ (pk_). Admin API принимает секретный API-ключ (sk_) в заголовке X-Spree-Api-Key или JWT администратора в заголовке Authorization.
+        publishable_key_sent_as_bearer: Передавайте публичный API-ключ в заголовке X-Spree-Api-Key. В заголовке Authorization передаётся JWT покупателя.
+        request_failed: Не удалось выполнить запрос.
+        secret_key_not_accepted: Это секретный API-ключ (sk_). Store API принимает публичный API-ключ (pk_) в заголовке X-Spree-Api-Key. Секретные ключи предназначены для Admin API и не должны покидать ваш сервер.
+        secret_key_sent_as_bearer: Передавайте секретный API-ключ в заголовке X-Spree-Api-Key. В заголовке Authorization передаётся JWT администратора.
+        store_mismatch: Запрошенный магазин не совпадает с магазином, которому принадлежит этот API-ключ.
+        storefront_login_required: Чтобы открыть этот магазин, нужно войти.
+        unsupported_export_type: 'Этот тип экспорта не поддерживается. Поддерживаемые типы: %{types}'
+      newsletter_unsubscribe_token_invalid: Ссылка для отписки от рассылки недействительна или устарела.
+      record_not_found_raw_id: "%{model}: запись не найдена. Идентификаторы — это строки с префиксом, например prod_86Rf07xd4z, а не номера из базы данных."
+    company_mailer:
+      invitation_email:
+        action: Принять приглашение
+        expiry_notice: Ссылка из приглашения действует 30 дней.
+        greeting: Здравствуйте!
+        ignore_notice: Если вы не ждали этого приглашения, просто не обращайте внимания на это письмо.
+        instructions: Вас приглашают присоединиться к компании %{company} в магазине %{store}. Примите приглашение, чтобы делать покупки от имени компании.
+        subject: приглашение в компанию %{company}
+        title: Присоединяйтесь к компании %{company}
+    customer_mailer:
+      data_export_email:
+        action: Скачать ваши данные
+        expiry_notice: Ссылка для скачивания действует до %{date}.
+        greeting: Здравствуйте!
+        ignore_notice: Если вы не запрашивали копию своих данных, пожалуйста, свяжитесь с нами.
+        instructions: Копия ваших персональных данных, которые мы храним, готова. Нажмите кнопку ниже, чтобы скачать её.
+        subject: Ваши данные готовы к скачиванию
+      data_request_confirmation_email:
+        access:
+          instructions: Мы получили запрос на копию ваших персональных данных, которые мы храним. После того как вы его подтвердите, мы отправим вам письмо со ссылкой для скачивания файла.
+          subject: Подтвердите запрос ваших данных
+        action: Проверить и подтвердить
+        erasure:
+          instructions: Мы получили запрос на безвозвратное удаление ваших персональных данных, которые мы храним, включая имена и адреса в прошлых заказах. Это действие нельзя отменить.
+          subject: Подтвердите запрос на удаление данных
+        expiry_notice: Ссылка действует до %{date}.
+        greeting: Здравствуйте!
+        ignore_notice: Если вы не отправляли этот запрос, просто не обращайте внимания на это письмо — ничего не произойдёт.
+    digital_asset_mailer:
+      files_ready_email:
+        available_until: Доступно до %{date}
+        dear_customer: Здравствуйте, %{name}!
+        instructions: Файлы из вашего заказа %{number} готовы к скачиванию.
+        subject: Ваши файлы готовы
+    gift_card_mailer:
+      issued_email:
+        action: Перейти к покупкам
+        code_label: 'Код вашей подарочной карты:'
+        expires_on: Действует до %{date}
+        greeting: Здравствуйте, %{name}!
+        heading: Вы получили подарочную карту на %{amount}
+        how_to_redeem: 'Введите код при оформлении заказа, чтобы оплатить покупку подарочной картой. Никому не сообщайте код: любой, кто его знает, может потратить деньги с карты.'
+        instructions: "%{sender} дарит вам подарочную карту магазина %{store}."
+        subject: Вы получили подарочную карту от магазина %{store}
+    invoice_mailer:
+      commission_invoice_email:
+        heading: Ваш счёт на комиссию
+        message: Во вложении — счёт %{number} от маркетплейса %{store_name} на комиссию по вашей последней выплате.
+        subject: Счёт на комиссию %{number}
+      invoice_email:
+        dear_customer: Здравствуйте, %{name}!
+        heading: Ваш документ во вложении
+        instructions: Во вложении документ %{number} по вашему заказу %{order}.
+        issued_by: 'Выдан: %{issuer}'
+        kinds:
+          credit_note: Корректировочный счёт
+          invoice: Счёт
+          receipt: Чек
+        total: 'Итого: %{total}'
+    order_group_mailer:
+      confirm_email:
+        dear_customer: Здравствуйте, %{name}!
+        instructions: Пожалуйста, проверьте и сохраните эти сведения о заказе %{number}.
+        subject: Подтверждение заказа
+        arriving_separately:
+          one: 'Ваш заказ придёт отдельными отправлениями: %{count}.'
+          few: 'Ваш заказ придёт отдельными отправлениями: %{count}.'
+          many: 'Ваш заказ придёт отдельными отправлениями: %{count}.'
+          other: 'Ваш заказ придёт отдельными отправлениями: %{count}.'
+      delivery: Доставка
+      delivery_numbered: Доставка %{position} из %{count}
+      nothing_to_ship: Отправлять нечего
+      sold_by: 'Продавец: %{sellers}'
+      store_owner_notification_email:
+        heading: Получен новый заказ
+        purchase_summary: Сведения о заказе %{number}
+        subject: "%{store_name}: получен новый заказ"
+        instructions:
+          one: Вы получили новый заказ.
+          few: Вы получили новый заказ, разделённый на %{count} заказа продавцов.
+          many: Вы получили новый заказ, разделённый на %{count} заказов продавцов.
+          other: Вы получили новый заказ, разделённый на %{count} заказа продавцов.
+    order_mailer:
+      cancel_email:
+        dear_customer: Здравствуйте, %{name}!
+        order_summary_canceled: Сведения о заказе %{number} [ОТМЕНЁН]
+      confirm_email:
+        dear_customer: Здравствуйте, %{name}!
+        order_summary: Сведения о заказе %{number}
+      gift_card_recipient: 'Получатель: %{email}'
+      gift_card_recipient_named: 'Получатель: %{name} (%{email})'
+      gift_card_send_on: 'Дата отправки письма: %{date}'
+      pickup_location: Пункт самовывоза
+      po_number: 'Номер заказа на закупку: %{number}'
+    return_mailer:
+      refunded_email:
+        dear_customer: Здравствуйте, %{name}!
+        instructions: Мы вернули вам деньги за возврат по заказу %{number}.
+        refund_summary: Сведения о возврате денег
+        returned_items: Возвращённые товары
+        subject: Деньги за возврат отправлены
+        total_refunded: 'Всего возвращено: %{total}'
+    seller_mailer:
+      approved_email:
+        action: Перейти в кабинет продавца
+        heading: Ваша заявка одобрена
+        message: Ваша заявка на продажу на маркетплейсе %{store_name} одобрена. Теперь вы можете размещать товары и принимать заказы.
+        subject: Теперь вы можете продавать на маркетплейсе %{store_name}
+      get_in_touch: Если вы считаете, что произошла ошибка, ответьте на это письмо или напишите нам по адресу %{store_email}.
+      greeting: Здравствуйте, %{seller_name}!
+      rejected_email:
+        heading: О вашей заявке
+        message: К сожалению, ваша заявка на продажу на маркетплейсе %{store_name} не принята.
+        subject: Ваша заявка на продажу на маркетплейсе %{store_name}
+      suspended_email:
+        heading: Ваша учётная запись приостановлена
+        message: Продажи от вашей учётной записи на маркетплейсе %{store_name} приостановлены. Ваши товары и история заказов сохранены.
+        subject: Ваша учётная запись на маркетплейсе %{store_name} приостановлена
+    adyen:
+      errors:
+        invalid_api_key: Adyen отклонил этот API-ключ. Проверьте его в Customer Area в разделе Developers → API credentials.
+        merchant_account_unreachable: У этого API-ключа нет доступа к торговому счёту %{merchant_account}. Проверьте название счёта или используйте учётные данные с доступом к нему.
+        no_answer: 'Adyen не ответил: %{message}'
+        not_authorised: Adyen не авторизовал этот платёж, поэтому списать его нельзя.
+        payment_not_found: Платёж Adyen для этой сессии не найден.
+        psp_reference_missing: Нельзя запросить у Adyen списание, отмену или возврат этого платежа без PSP reference, а Connect Market его не сохранил. Выполните операцию в Customer Area на стороне Adyen.
+        refused: 'Adyen отклонил запрос: %{message}'
+        role_missing: У этого API-ключа нет роли, нужной интеграции. Дайте ему в Customer Area права на чтение и запись для API credentials и Webhooks.
+        session_required: Платежи Adyen принимаются через платёжную сессию.
+      payment_session_errors:
+        already_paid: Эта корзина уже оплачена через Adyen.
+        amount_locked: В этой сессии Adyen сумму больше нельзя изменить. Создайте новую платёжную сессию.
+        amount_mismatch: Adyen сообщает о платеже на %{paid} по сессии на %{expected}, поэтому он не записан.
+        amount_stale: Сумма к оплате изменилась после создания этой сессии Adyen. Обновите сумму сессии или создайте новую платёжную сессию.
+        not_open: Эту платёжную сессию Adyen больше нельзя оплатить.
+        payments_count: Adyen сообщает о нескольких платежах по этой сессии (%{count}), поэтому ни один не записан. Проверьте сессию в Customer Area на стороне Adyen.
+        reference_mismatch: Этот платёж Adyen относится к другой сессии.
+        refused: 'Adyen не принял платёж: %{reason}'
+        result_missing: Чтобы завершить сессию, нужен результат сессии или результат перенаправления от Adyen.
+        return_url_not_allowed: URL возврата должен быть на одном из разрешённых адресов магазина.
+        token_missing: Adyen не передал сохранённую карту для этой сессии, поэтому карта не сохранена.
+        zero_amount: Сумма платёжной сессии должна быть больше нуля
+    integrations:
+      avalara:
+        description: Рассчитывайте налог с продаж, НДС и GST при оформлении заказа через вашу учётную запись Avalara AvaTax и подавайте отчётность по каждому заказу по той же операции.
+        errors:
+          address_unresolved: Avalara не смогла проверить этот адрес
+          company_not_found: Код компании %{company_code} не найден в этой учётной записи Avalara
+          connection_failed: Не удалось подключиться к AvaTax
+          invalid_credentials: Неверные учётные данные
+        setup_issues:
+          origin_address_incomplete:
+            description: Укажите улицу, город, почтовый индекс, страну и штат или регион в разделе «Настройки → Склады». Пока это не сделано, заказы, отправляемые со склада без полного адреса, нельзя оформить.
+            label:
+              one: Неполный адрес у склада %{locations}, поэтому Avalara не может рассчитать налог для заказов, отправляемых оттуда
+              few: Неполный адрес у складов %{locations}, поэтому Avalara не может рассчитать налог для заказов, отправляемых оттуда
+              many: Неполный адрес у складов %{locations}, поэтому Avalara не может рассчитать налог для заказов, отправляемых оттуда
+              other: Неполный адрес у складов %{locations}, поэтому Avalara не может рассчитать налог для заказов, отправляемых оттуда
+          origin_missing:
+            description: Добавьте склад с улицей, городом, почтовым индексом, страной и штатом или регионом в разделе «Настройки → Склады». Пока это не сделано, заказы, для которых ещё не выбрана доставка, оформить нельзя.
+            label: У магазина нет собственного склада, поэтому Avalara не знает, откуда считать налог по заказам
+      easy_post:
+        description: Актуальные тарифы доставки от нескольких служб при оформлении заказа через вашу учётную запись EasyPost, включая ваши договорные тарифы.
+    easypost:
+      errors:
+        no_destination: У этой посылки нет адреса доставки, поэтому ни одна служба доставки не может рассчитать стоимость.
+        origin_address_refused: "%{location}: этот адрес нельзя использовать как пункт отправления — %{reason}"
+        rate_not_quoted: Этот тариф доставки не был рассчитан в EasyPost. Прежде чем покупать этикетку, заново рассчитайте тарифы для отправления и выберите услугу службы доставки.
+        service_unavailable: Услуга %{service} для этой посылки больше не предлагается. Заново рассчитайте тарифы для отправления и выберите другую услугу.
+    paypal_checkout:
+      errors:
+        authorization_not_open: 'PayPal больше не может списать этот платёж: статус авторизации — %{status}.'
+        capture_not_completed: PayPal не завершил списание (статус %{status}).
+        capture_pending: 'PayPal удерживает это списание: %{reason}. Оно завершится, когда PayPal его отпустит.'
+        captured_other_amount: PayPal уже списал по этому заказу %{captured}, а не запрошенные %{requested}.
+        credentials_rejected: PayPal (%{environment}) отклонил этот Client ID и секрет — проверьте, что тестовый режим соответствует учётным данным.
+        no_answer: 'PayPal не ответил: %{message}'
+        nothing_to_capture: В этом заказе PayPal нет авторизации для списания (статус заказа %{status}).
+        nothing_to_refund: В этом заказе PayPal нет списания, по которому можно вернуть деньги.
+        outcome_unknown: 'PayPal не смог сообщить, принят ли платёж: %{message}'
+        paypal_unavailable: Не удалось связаться с PayPal, чтобы проверить Client ID и секрет. Повторите попытку позже.
+        refund_not_completed: PayPal не завершил возврат денег (статус %{status}).
+        void_captured: PayPal уже списал этот платёж — вместо отмены верните деньги.
+        void_pending_capture: PayPal всё ещё удерживает списание по этому платежу — верните деньги после его завершения.
+      payment_session_errors:
+        declined: PayPal отклонил платёж (статус %{status}).
+        not_open: Эту платёжную сессию PayPal больше нельзя завершить.
+        payment_captured: PayPal уже принял деньги по этой сессии.
+        payment_in_progress: Платёж PayPal по этому оформлению заказа уже выполняется.
+        zero_amount: Сумма платёжной сессии должна быть больше нуля
+    bank_transfer: Банковский перевод
+    stripe:
+      errors:
+        publishable_key_provided: Вы указали публичный ключ вместо секретного
+        secret_key_invalid: Секретный ключ недействителен
+        single_account_while_paying_sellers: Пока продавцы получают выплаты через Stripe Connect, активным может быть только один способ оплаты Stripe. Сначала отключите %{name}
+        stripe_unavailable: Что-то пошло не так на стороне Stripe. Повторите попытку позже.
+      payment_errors:
+        saved_payment_method_required: Stripe может списать деньги только с карты, сохранённой в учётной записи покупателя из заказа.
+      payment_session_errors:
+        payment_in_progress: Платёж по этому оформлению заказа уже выполняется.
+        payment_method_rejected: Этот способ оплаты нельзя использовать для этого заказа. Выберите другой.
+        zero_amount: Сумма платёжной сессии должна быть больше нуля

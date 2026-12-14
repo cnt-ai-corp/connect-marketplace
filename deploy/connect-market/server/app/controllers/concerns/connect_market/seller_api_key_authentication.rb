@@ -29,7 +29,8 @@ module ConnectMarket
     def require_authentication!
       if seller_api_key_request? && key_refused_here?
         render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],
-                     message: 'API keys cannot be used here.', status: :forbidden)
+                     message: I18n.t('connect_market.errors.seller_api_keys.cannot_be_used_here'),
+                     status: :forbidden)
         return false
       end
 

@@ -25,8 +25,6 @@ import { Route as GettingStartedRouteImport } from './../../dashboard/src/routes
 import { Route as InvoicesRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/invoices'
 import { Route as ReturnsRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/returns'
 import { Route as SettingsRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings'
-import { Route as BrandsDotindexRouteImport } from './../../dashboard-plugin-example/src/routes/brands.index'
-import { Route as BrandsDotbrandIdRouteImport } from './../../dashboard-plugin-example/src/routes/brands.$brandId'
 import { Route as CompaniesIndexRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/companies/index'
 import { Route as CompaniesCompanyIdRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/companies/$companyId'
 import { Route as CustomersIndexRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/customers/index'
@@ -203,16 +201,6 @@ const ReturnsRoute = ReturnsRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => authenticatedStoreIdRoute,
-} as any)
-const BrandsDotindexRoute = BrandsDotindexRouteImport.update({
-  id: '/brands/',
-  path: '/brands/',
-  getParentRoute: () => authenticatedStoreIdRoute,
-} as any)
-const BrandsDotbrandIdRoute = BrandsDotbrandIdRouteImport.update({
-  id: '/brands/$brandId',
-  path: '/brands/$brandId',
   getParentRoute: () => authenticatedStoreIdRoute,
 } as any)
 const CompaniesIndexRoute = CompaniesIndexRouteImport.update({
@@ -739,7 +727,6 @@ export interface FileRoutesByFullPath {
   '/$storeId/returns': typeof ReturnsRoute
   '/$storeId/settings': typeof SettingsRouteWithChildren
   '/$storeId/': typeof IndexRoute
-  '/$storeId/brands/$brandId': typeof BrandsDotbrandIdRoute
   '/$storeId/companies/$companyId': typeof CompaniesCompanyIdRoute
   '/$storeId/customers/$customerId': typeof CustomersCustomerIdRoute
   '/$storeId/loyalty/gift-cards': typeof LoyaltyGiftCardsRoute
@@ -788,7 +775,6 @@ export interface FileRoutesByFullPath {
   '/$storeId/settings/taxes': typeof SettingsTaxesRouteWithChildren
   '/$storeId/suppliers/$supplierId': typeof SuppliersSupplierIdRoute
   '/$storeId/transfers/new': typeof TransfersNewRoute
-  '/$storeId/brands/': typeof BrandsDotindexRoute
   '/$storeId/companies/': typeof CompaniesIndexRoute
   '/$storeId/customers/': typeof CustomersIndexRoute
   '/$storeId/inventory/': typeof InventoryIndexRoute
@@ -853,7 +839,6 @@ export interface FileRoutesByTo {
   '/$storeId/invoices': typeof InvoicesRoute
   '/$storeId/returns': typeof ReturnsRoute
   '/$storeId': typeof IndexRoute
-  '/$storeId/brands/$brandId': typeof BrandsDotbrandIdRoute
   '/$storeId/companies/$companyId': typeof CompaniesCompanyIdRoute
   '/$storeId/customers/$customerId': typeof CustomersCustomerIdRoute
   '/$storeId/loyalty/gift-cards': typeof LoyaltyGiftCardsRoute
@@ -901,7 +886,6 @@ export interface FileRoutesByTo {
   '/$storeId/settings/system-info': typeof SettingsSystemInfoRoute
   '/$storeId/suppliers/$supplierId': typeof SuppliersSupplierIdRoute
   '/$storeId/transfers/new': typeof TransfersNewRoute
-  '/$storeId/brands': typeof BrandsDotindexRoute
   '/$storeId/companies': typeof CompaniesIndexRoute
   '/$storeId/customers': typeof CustomersIndexRoute
   '/$storeId/inventory': typeof InventoryIndexRoute
@@ -970,7 +954,6 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/returns': typeof ReturnsRoute
   '/_authenticated/$storeId/settings': typeof SettingsRouteWithChildren
   '/_authenticated/$storeId/': typeof IndexRoute
-  '/_authenticated/$storeId/brands/$brandId': typeof BrandsDotbrandIdRoute
   '/_authenticated/$storeId/companies/$companyId': typeof CompaniesCompanyIdRoute
   '/_authenticated/$storeId/customers/$customerId': typeof CustomersCustomerIdRoute
   '/_authenticated/$storeId/loyalty/gift-cards': typeof LoyaltyGiftCardsRoute
@@ -1019,7 +1002,6 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/settings/taxes': typeof SettingsTaxesRouteWithChildren
   '/_authenticated/$storeId/suppliers/$supplierId': typeof SuppliersSupplierIdRoute
   '/_authenticated/$storeId/transfers/new': typeof TransfersNewRoute
-  '/_authenticated/$storeId/brands/': typeof BrandsDotindexRoute
   '/_authenticated/$storeId/companies/': typeof CompaniesIndexRoute
   '/_authenticated/$storeId/customers/': typeof CustomersIndexRoute
   '/_authenticated/$storeId/inventory/': typeof InventoryIndexRoute
@@ -1088,7 +1070,6 @@ export interface FileRouteTypes {
     | '/$storeId/returns'
     | '/$storeId/settings'
     | '/$storeId/'
-    | '/$storeId/brands/$brandId'
     | '/$storeId/companies/$companyId'
     | '/$storeId/customers/$customerId'
     | '/$storeId/loyalty/gift-cards'
@@ -1137,7 +1118,6 @@ export interface FileRouteTypes {
     | '/$storeId/settings/taxes'
     | '/$storeId/suppliers/$supplierId'
     | '/$storeId/transfers/new'
-    | '/$storeId/brands/'
     | '/$storeId/companies/'
     | '/$storeId/customers/'
     | '/$storeId/inventory/'
@@ -1202,7 +1182,6 @@ export interface FileRouteTypes {
     | '/$storeId/invoices'
     | '/$storeId/returns'
     | '/$storeId'
-    | '/$storeId/brands/$brandId'
     | '/$storeId/companies/$companyId'
     | '/$storeId/customers/$customerId'
     | '/$storeId/loyalty/gift-cards'
@@ -1250,7 +1229,6 @@ export interface FileRouteTypes {
     | '/$storeId/settings/system-info'
     | '/$storeId/suppliers/$supplierId'
     | '/$storeId/transfers/new'
-    | '/$storeId/brands'
     | '/$storeId/companies'
     | '/$storeId/customers'
     | '/$storeId/inventory'
@@ -1318,7 +1296,6 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/returns'
     | '/_authenticated/$storeId/settings'
     | '/_authenticated/$storeId/'
-    | '/_authenticated/$storeId/brands/$brandId'
     | '/_authenticated/$storeId/companies/$companyId'
     | '/_authenticated/$storeId/customers/$customerId'
     | '/_authenticated/$storeId/loyalty/gift-cards'
@@ -1367,7 +1344,6 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/settings/taxes'
     | '/_authenticated/$storeId/suppliers/$supplierId'
     | '/_authenticated/$storeId/transfers/new'
-    | '/_authenticated/$storeId/brands/'
     | '/_authenticated/$storeId/companies/'
     | '/_authenticated/$storeId/customers/'
     | '/_authenticated/$storeId/inventory/'
@@ -1540,20 +1516,6 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/$storeId/settings'
       preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof authenticatedStoreIdRoute
-    }
-    '/_authenticated/$storeId/brands/': {
-      id: '/_authenticated/$storeId/brands/'
-      path: '/brands'
-      fullPath: '/$storeId/brands/'
-      preLoaderRoute: typeof BrandsDotindexRouteImport
-      parentRoute: typeof authenticatedStoreIdRoute
-    }
-    '/_authenticated/$storeId/brands/$brandId': {
-      id: '/_authenticated/$storeId/brands/$brandId'
-      path: '/brands/$brandId'
-      fullPath: '/$storeId/brands/$brandId'
-      preLoaderRoute: typeof BrandsDotbrandIdRouteImport
       parentRoute: typeof authenticatedStoreIdRoute
     }
     '/_authenticated/$storeId/companies/': {
@@ -2357,7 +2319,6 @@ interface authenticatedStoreIdRouteChildren {
   ReturnsRoute: typeof ReturnsRoute
   SettingsRoute: typeof SettingsRouteWithChildren
   IndexRoute: typeof IndexRoute
-  BrandsDotbrandIdRoute: typeof BrandsDotbrandIdRoute
   CompaniesCompanyIdRoute: typeof CompaniesCompanyIdRoute
   CustomersCustomerIdRoute: typeof CustomersCustomerIdRoute
   LoyaltyGiftCardsRoute: typeof LoyaltyGiftCardsRoute
@@ -2381,7 +2342,6 @@ interface authenticatedStoreIdRouteChildren {
   SellersTransfersRoute: typeof SellersTransfersRoute
   SuppliersSupplierIdRoute: typeof SuppliersSupplierIdRoute
   TransfersNewRoute: typeof TransfersNewRoute
-  BrandsDotindexRoute: typeof BrandsDotindexRoute
   CompaniesIndexRoute: typeof CompaniesIndexRoute
   CustomersIndexRoute: typeof CustomersIndexRoute
   InventoryIndexRoute: typeof InventoryIndexRoute
@@ -2425,7 +2385,6 @@ const authenticatedStoreIdRouteChildren: authenticatedStoreIdRouteChildren = {
   ReturnsRoute: ReturnsRoute,
   SettingsRoute: SettingsRouteWithChildren,
   IndexRoute: IndexRoute,
-  BrandsDotbrandIdRoute: BrandsDotbrandIdRoute,
   CompaniesCompanyIdRoute: CompaniesCompanyIdRoute,
   CustomersCustomerIdRoute: CustomersCustomerIdRoute,
   LoyaltyGiftCardsRoute: LoyaltyGiftCardsRoute,
@@ -2449,7 +2408,6 @@ const authenticatedStoreIdRouteChildren: authenticatedStoreIdRouteChildren = {
   SellersTransfersRoute: SellersTransfersRoute,
   SuppliersSupplierIdRoute: SuppliersSupplierIdRoute,
   TransfersNewRoute: TransfersNewRoute,
-  BrandsDotindexRoute: BrandsDotindexRoute,
   CompaniesIndexRoute: CompaniesIndexRoute,
   CustomersIndexRoute: CustomersIndexRoute,
   InventoryIndexRoute: InventoryIndexRoute,

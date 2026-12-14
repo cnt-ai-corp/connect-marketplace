@@ -43,7 +43,7 @@ module ConnectMarket
 
       render_error(
         code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:authentication_required],
-        message: 'Sign in to approve this request.',
+        message: I18n.t('connect_market.errors.buyer_oauth.sign_in_required'),
         status: :unauthorized
       )
     end
@@ -56,7 +56,7 @@ module ConnectMarket
 
       render_error(
         code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:record_not_found],
-        message: 'Unknown application.',
+        message: I18n.t('connect_market.errors.buyer_oauth.unknown_application'),
         status: :not_found
       )
     end
@@ -102,7 +102,7 @@ module ConnectMarket
     end
 
     def client_name
-      @pre_auth.client&.application&.name.presence || 'An application'
+      @pre_auth.client&.application&.name.presence || I18n.t('connect_market.buyer_oauth.default_application_name')
     end
 
     def redirect_host

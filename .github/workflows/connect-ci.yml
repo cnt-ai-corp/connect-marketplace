@@ -6,11 +6,17 @@ on:
     paths:
       - 'deploy/connect-market/server/**'
       - 'spree/**'
+      - 'packages/*/src/locales/**'
+      - 'deploy/connect-market/dashboard-brand/**'
+      - 'deploy/connect-market/i18n/**'
       - '.github/workflows/connect-ci.yml'
   pull_request:
     paths:
       - 'deploy/connect-market/server/**'
       - 'spree/**'
+      - 'packages/*/src/locales/**'
+      - 'deploy/connect-market/dashboard-brand/**'
+      - 'deploy/connect-market/i18n/**'
       - '.github/workflows/connect-ci.yml'
   workflow_dispatch:
 
@@ -52,3 +58,12 @@ jobs:
         run: bin/rails db:create db:migrate
       - name: Run specs
         run: bundle exec rspec
+
+  i18n:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the Russian tool
+        run: ruby deploy/connect-market/i18n/test_ru.rb
+      - name: Check Russian texts
+        run: ruby deploy/connect-market/i18n/ru.rb check

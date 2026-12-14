@@ -1,6 +1,8 @@
 ru:
   spree:
     api:
+      # "%{model} не найден" is ungrammatical for feminine and neuter names.
+      record_not_found: "%{model}: запись не найдена"
       errors:
         api_version_removed: 'API %{version} удалён. Используйте API v3: Store API (/api/v3/store) для витрин и приложений или Admin API (/api/v3/admin) для панели управления.'
     locales_not_listed: 'включает языки, которые Connect Market не поддерживает: %{codes}'
@@ -9,3 +11,194 @@ ru:
         uploaded_not_refundable: Загруженная этикетка куплена не через Connect Market, поэтому её нельзя вернуть. Удалите её.
     tax_providers:
       internal: Налоговые ставки Connect Market
+  activerecord:
+    attributes:
+      connect_market/seller_api_key:
+        scopes: Права
+        user: Пользователь
+        expires_at: Срок действия
+      spree/admin_user:
+        email: Электронная почта
+      spree/company_invitation:
+        email: Электронная почта
+      spree/customer:
+        email: Электронная почта
+      spree/invitation:
+        email: Электронная почта
+        invitee: Приглашаемый
+    # Names of the records the API looks up, for its "not found" messages.
+    models:
+      spree/admin_user: Сотрудник
+      spree/allowed_origin: Разрешённый источник
+      spree/api_key: Ключ API
+      spree/business_entity: Юридическое лицо
+      spree/cart: Корзина
+      spree/catalog: Каталог
+      spree/catalog_assignment: Назначение каталога
+      spree/catalog_order_minimum: Минимальная сумма заказа
+      spree/catalog_product: Товар каталога
+      spree/catalog_quantity_rule: Правило количества
+      spree/category: Категория
+      spree/category_publication: Публикация категории
+      spree/channel: Канал продаж
+      spree/claim: Претензия
+      spree/claim_line_item: Позиция претензии
+      spree/claim_reason: Причина претензии
+      spree/collection: Подборка
+      spree/collection_exclusion: Исключение из подборки
+      spree/collection_publication: Публикация подборки
+      spree/collection_rule: Правило подборки
+      spree/commission_line: Строка комиссии
+      spree/commission_rate: Ставка комиссии
+      spree/commission_rule: Правило комиссии
+      spree/company: Компания
+      spree/company_invitation: Приглашение в компанию
+      spree/company_membership: Участие в компании
+      spree/consent_record: Запись о согласии
+      spree/coupon_code: Промокод
+      spree/custom_field: Дополнительное поле
+      spree/custom_field_definition: Определение дополнительного поля
+      spree/customer: Покупатель
+      spree/data_request: Запрос персональных данных
+      spree/delivery: Доставка
+      spree/delivery_method: Способ доставки
+      spree/delivery_method_rule: Правило способа доставки
+      spree/delivery_method_rules/channel_rule: Правило канала продаж
+      spree/delivery_method_rules/excluded_products_rule: Правило исключённых товаров
+      spree/delivery_origin_group: Группа пунктов отправки
+      spree/delivery_profile: Профиль доставки
+      spree/delivery_profiles/shipping: Профиль доставки
+      spree/delivery_zone: Зона доставки
+      spree/digital_link: Ссылка на скачивание
+      spree/discount: Скидка
+      spree/email_template: Шаблон письма
+      spree/email_template_revision: Версия шаблона письма
+      spree/exchange: Обмен
+      spree/exchange_line_item: Позиция обмена
+      spree/exports/customers: Выгрузка покупателей
+      spree/external_reference: Внешний идентификатор
+      spree/fee: Сбор
+      spree/fulfillment: Отправление
+      spree/fulfillment_item: Позиция отправления
+      spree/gift_card: Подарочная карта
+      spree/gift_card_batch: Партия подарочных карт
+      spree/import: Импорт
+      spree/import_row: Строка импорта
+      spree/imports/customers: Импорт покупателей
+      spree/imports/products: Импорт товаров
+      spree/integration_log: Запись журнала интеграции
+      spree/invitation: Приглашение
+      spree/invoice: Счёт
+      spree/invoice_request: Запрос счёта
+      spree/maintenance_task: Служебная задача
+      spree/maintenance_task_run: Запуск служебной задачи
+      spree/market: Рынок
+      spree/media: Медиафайл
+      spree/newsletter_subscriber: Подписчик рассылки
+      spree/oauth_access_token: Токен доступа
+      spree/oauth_application: Приложение
+      spree/order_cancellation_reason: Причина отмены заказа
+      spree/order_change: Изменение заказа
+      spree/order_document: Документ заказа
+      spree/order_group: Группа заказов
+      spree/order_routing_rule: Правило распределения заказов
+      spree/package_type: Тип упаковки
+      spree/payment_method_rule: Правило способа оплаты
+      spree/payment_session: Платёжная сессия
+      spree/payment_setup_session: Сессия сохранения способа оплаты
+      spree/payment_source: Источник оплаты
+      spree/policy: Условия
+      spree/product_category: Категория товара
+      spree/product_collection: Подборка товара
+      spree/product_publication: Публикация товара
+      spree/promotion_action: Действие акции
+      spree/promotion_rule: Правило акции
+      spree/refresh_token: Токен обновления
+      spree/refund: Возврат денег
+      spree/return_line_item: Позиция возврата
+      spree/role_user: Участник команды
+      spree/saved_report: Сохранённый отчёт
+      spree/seller: Продавец
+      spree/seller_payout: Выплата продавцу
+      spree/seller_requirement: Требование к продавцу
+      spree/seller_requirement_custom_field: Поле требования к продавцу
+      spree/seller_requirement_submission: Ответ на требование
+      spree/seller_transfer: Перевод продавцу
+      spree/shipping_label: Транспортная этикетка
+      spree/stock_receipt: Приёмка товара
+      spree/stock_reservation: Резерв товара
+      spree/store_credit_event: Операция по балансу покупателя
+      spree/storefront/access_policy: Правило доступа к витрине
+      spree/tax_exemption_certificate: Сертификат освобождения от налога
+      spree/tax_exemption_reason: Причина освобождения от налога
+      spree/tax_identifier: Налоговый номер
+      spree/tax_line: Строка налога
+      spree/webhook_delivery: Отправка вебхука
+      spree/webhook_endpoint: Адрес вебхука
+      spree/wishlist: Список желаний
+      spree/wishlist_item: Позиция списка желаний
+  connect_market:
+    buyer_oauth:
+      default_application_name: Приложение
+    not_found:
+      cart: Корзина
+      unknown_record: Запись не найдена
+    api_messages:
+      email_required: Укажите электронную почту
+      password_required: Укажите пароль
+      invalid_credentials: Неверная почта или пароль
+      account_locked: Учётная запись временно заблокирована. Повторите попытку позже.
+      authentication_failed: Не удалось войти
+      unsupported_provider: 'Этот способ входа не поддерживается: %{detail}'
+      authentication_required: Требуется вход
+      refresh_cookie_missing: Сеанс не найден. Войдите заново.
+      refresh_token_invalid: Сеанс недействителен или истёк. Войдите заново.
+      too_many_requests: Слишком много запросов. Повторите попытку позже.
+      store_access_denied: У вас нет доступа к этому магазину.
+      staff_only: Это действие доступно только сотрудникам, вошедшим в панель управления, но не подключённым приложениям.
+      agent_profile: Подключённый агент не может менять профиль человека, который его подключил.
+      agent_connect_denied: У вас нет права подключать агента к этому магазину.
+      admin_authorizes_only: Подтвердить приложение может только вошедший администратор.
+      unknown_application: Приложение не найдено.
+      select_permission: Выберите хотя бы одно право.
+      invitation_unavailable: Приглашение не найдено, истекло или уже принято
+      invalid_password: Неверный пароль
+      account_password_required: Чтобы создать учётную запись, укажите пароль
+      setup_unavailable: Первоначальная настройка недоступна
+      export_not_ready: Выгрузка ещё не готова
+      report_export_unverifiable: Права на эту выгрузку отчёта больше нельзя проверить
+      csv_unparsable: 'Не удалось прочитать CSV: %{detail}'
+      import_not_mapping: Импорт не находится на этапе сопоставления столбцов
+      import_fields_unmapped: 'Не сопоставлены обязательные поля: %{detail}'
+      import_no_failed_rows: В импорте нет строк с ошибками для повтора
+      import_no_file: У импорта нет файла
+      import_unknown_type: Неизвестный тип импорта
+      import_no_example: Для этого типа импорта нет примера CSV
+      store_credit_amount_locked: Нельзя изменить сумму на балансе покупателя, которым уже пользовались
+      store_credit_delete_locked: Нельзя удалить баланс покупателя, которым уже пользовались
+      price_row_incomplete: В каждой строке должны быть variant_id и currency.
+      price_row_foreign: Каждая строка должна ссылаться на вариант и прайс-лист текущего магазина.
+      price_break_not_whole: Каждый порог количества должен начинаться с целого числа единиц.
+      stock_row_incomplete: В каждой строке укажите вариант и склад этого магазина, а также count_on_hand или adjustment.
+      submission_no_file: У ответа на требование нет файла
+      certificate_no_document: У сертификата нет документа
+      missing_permission: 'Не хватает права: %{detail}'
+      scopes_beyond_own: 'Нельзя выдать права сверх ваших собственных: %{detail}'
+    errors:
+      buyer_oauth:
+        sign_in_required: Войдите, чтобы подтвердить этот запрос.
+        unknown_application: Приложение не найдено.
+      buyer_agent_apps:
+        sign_in_required: Войдите, чтобы увидеть подключённые приложения.
+        not_found: Подключённое приложение не найдено.
+      seller_api_keys:
+        cannot_manage_keys: Ключи API не могут управлять ключами API.
+        cannot_be_used_here: Ключ API нельзя использовать здесь.
+      store_buyer_tokens:
+        refused: Это действие недоступно подключённым приложениям.
+      seller_api_key:
+        scopes_not_list: должны быть непустым списком прав
+        unknown_scopes: содержат неизвестные значения — %{scopes}
+        scopes_immutable: нельзя изменить после создания
+        not_seller_member: не является участником этого продавца
+        expires_in_past: должен быть в будущем
