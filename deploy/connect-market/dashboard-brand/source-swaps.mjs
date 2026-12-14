@@ -49,6 +49,16 @@ export const SOURCE_SWAPS = [
     ],
     append: ZOD_LOCALE,
   },
+  // Same start language here, or an account that saved English would stay in Russian on a new device.
+  {
+    suffix: '/dashboard-core/src/providers/auth-provider.tsx',
+    pieces: [
+      [
+        "(localStorage.getItem(ADMIN_LOCALE_STORAGE_KEY) ?? 'en')\n        : 'en'",
+        "(localStorage.getItem(ADMIN_LOCALE_STORAGE_KEY) ?? 'ru')\n        : 'ru'",
+      ],
+    ],
+  },
   {
     suffix: '/seller-dashboard/src/components/account-dialog.tsx',
     pieces: [["? active : 'en'", "? active : 'ru'"]],

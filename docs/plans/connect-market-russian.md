@@ -26,6 +26,7 @@ Every person sees Russian first: buyers, sellers and staff, on every screen, in 
 7. **Translations are written by Sonnet, not Haiku.** People read this text, and the CI check cannot judge quality.
 8. **English stays the last fallback** for both the panels and Rails.
 9. Units (pounds, inches) and the time zone (UTC) of the store are settings, not language. They are not changed here.
+10. **The storefront does not follow the browser's language.** The first release still sent English browsers to the English store. New visitors now get Russian, and a language counts as chosen only with the `cm_locale_choice` cookie.
 
 ## Constraints on current work
 
