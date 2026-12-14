@@ -15,44 +15,48 @@ Connect Market is our fork of Spree. It runs at **https://market.cnt.me**:
 ## Layout
 
 - `Dockerfile` — one image built from the repository root. It holds the Rails app (`server/`, which runs the Spree gems of this monorepo) and the dashboard and seller panel, built from `packages/`.
-- `compose.yml` — PostgreSQL, Rails (Solid Queue runs inside Puma), the storefront and Caddy, which handles TLS. Only Caddy publishes ports.
-- `Caddyfile` — sends the API, dashboards, uploads and Rails tooling to Rails, and every other path to the storefront.
-- `deploy.sh` — runs on the server: switches to a Rails image and a storefront image and waits until both are healthy.
-- `env.example` — the server's `.env`. The real file lives only on the server.
+- `cloud/release.py` — makes the Connect Cloud API calls of a release.
+- `compose.yml`, `Caddyfile`, `deploy.sh`, `env.example` — the old server. See "Old server" below.
 
-## Server
+## Where it runs
 
-- RepoCloud VPS `connect-marketplace` (instance 55060), 2 vCPU / 4 GB, Ubuntu 24.04.
-- The app lives in `/opt/marketplace`, owned by the `deploy` user, which CI uses.
+Connect Market runs on Connect Cloud (`https://my.launch.cnt.me`), since 14 December 2026:
+
+| What | Where |
+| --- | --- |
+| Rails, with background jobs inside Puma | container `market-web`, port 3000 |
+| Storefront | container `market-storefront`, port 3001 |
+| Database | Connect Postgres 17 `market`, locale `en-US` |
+| Uploaded files | Connect Object Storage bucket `connect-market`, CDN `cdn.market.cnt.me` |
+
+- `market.cnt.me` sends `/api/v3`, `/dashboard`, `/sellers`, `/rails`, `/oauth`, `/.well-known`, `/jobs`, `/assets` and `/up` to Rails, and every other path to the storefront. These are plain prefixes: `/uploads` also goes to Rails. Do not give a storefront page a name that starts with one of them.
 - DNS: bunny.net zone `cnt.me`, A record `market`.
+- Health checks are set on the containers, not in this repository. Rails: path `/up`, start period 45 s. Storefront: command `wget -qO /dev/null http://127.0.0.1:3001/favicon.ico`, because `localhost` means IPv6 in that image and the storefront listens on IPv4.
+- The platform copies the database every night and keeps each copy for 14 days. `databases.backup_now` makes one at once.
 
 ## Releasing
 
-Publish a GitHub Release whose tag starts with `market-v`:
+Run the workflow from `main`:
 
 ```bash
-gh release create market-v2026.12.06 --target main --generate-notes
+gh workflow run connect-cloud-deploy.yml -R cnt-ai-corp/connect-marketplace --ref main
 ```
 
-`.github/workflows/connect-deploy.yml` builds `ghcr.io/cnt-ai-corp/connect-marketplace:<tag>` and the storefront image `ghcr.io/cnt-ai-corp/connect-marketplace-storefront:<tag>-sf-<sha>` (from the storefront fork at the `STOREFRONT_REF` variable, default `main`; its pages are prerendered against the live API), copies `compose.yml`, `Caddyfile` and `deploy.sh` to the server, and runs the deploy. Migrations run when the container starts. To redeploy any ref, run the workflow by hand.
-
-The workflow needs these settings:
-- secret `MARKETPLACE_SSH_KEY` — the `deploy` user's private key;
-- secret `MARKETPLACE_KNOWN_HOSTS` — the server's host key;
-- variable `MARKETPLACE_HOST` — the server address;
-- secret `SPREE_PUBLISHABLE_KEY` — the store's publishable API key named "Connect Market storefront".
-
-## Connect Cloud
-
-`.github/workflows/connect-cloud-deploy.yml` builds both images, tags them with the commit (no `latest`), releases the Rails container and waits for `/up`, then releases the storefront and checks `/`, `/up` and `/api/v3/store`. Run it by hand from the Actions tab, or with `gh workflow run connect-cloud-deploy.yml`. `deploy/connect-market/cloud/release.py` makes the platform API calls.
+`.github/workflows/connect-cloud-deploy.yml` builds both images, tags them with the commit (no `latest`), releases the Rails container and waits for `/up`, then releases the storefront and checks `/`, `/up` and `/api/v3/store`. Migrations run when the Rails container starts. The old container keeps serving until the new one is healthy. Publishing a GitHub Release does not deploy.
 
 Settings:
-- secret `CONNECT_CLOUD_API_KEY` in the GitHub environment `connect-cloud`, which only `main` can use, so start the workflow from `main`. Create the key for our two containers only (`resources`), with the operations `containers.get`, `containers.set_env` and `containers.deploy`;
-- repository secrets `CLOUD_DATABASE_URL`, `CLOUD_S3_SECRET_ACCESS_KEY`, `SPREE_PUBLISHABLE_KEY`, plus the Rails keys of `connect-deploy.yml`;
+- secret `CONNECT_CLOUD_API_KEY` in the GitHub environment `connect-cloud`, which only `main` can use. Create the key for our two containers only (`resources`), with the operations `containers.get`, `containers.set_env` and `containers.deploy`. The current key ends on 14 December 2027;
+- repository secrets `CLOUD_DATABASE_URL`, `CLOUD_S3_SECRET_ACCESS_KEY`, `SPREE_PUBLISHABLE_KEY` (the store's publishable API key named "Connect Market storefront"), `SECRET_KEY_BASE`, `JWT_SECRET_KEY`, `ACTIVE_RECORD_ENCRYPTION_*`, `CONNECT_ID_CLIENT_SECRET`, `ADMIN_PASSWORD`;
 - variables `CLOUD_API_URL`, `CLOUD_SPREE_HOST`, `CLOUD_WEB_CONTAINER_ID`, `CLOUD_STOREFRONT_CONTAINER_ID`, `CLOUD_S3_*`, `CONNECT_ID_ISSUER`, `CONNECT_ID_CLIENT_ID`, `ADMIN_EMAIL`;
-- optional `CLOUD_CDN_HOST`, `CLOUD_STOREFRONT_API_URL`, `CONNECT_BUYER_OAUTH_CLIENT_IDS`.
+- `CLOUD_SOLID_QUEUE_IN_PUMA` is `true`: without it payouts, webhooks and other background jobs stop. Keep it `true` on one copy of the app only;
+- `CLOUD_STOREFRONT_API_URL` is the internal address of Rails, `http://market-web:3000`;
+- optional `CLOUD_CDN_HOST`, `CONNECT_BUYER_OAUTH_CLIENT_IDS`.
 
-Background jobs (Solid Queue) stay off: `CLOUD_SOLID_QUEUE_IN_PUMA` defaults to `false`. A second copy of the app must not run payouts and webhooks twice, so set it to `true` only on the one copy that runs them.
+A new database password (`databases.reset_password`, or `containers.link` with `url` or `password`) disconnects the app until `CLOUD_DATABASE_URL` is updated and released.
+
+## Old server
+
+RepoCloud VPS `connect-marketplace` (instance 55060) is kept as the way back until the owner decides to remove it. Its Rails and storefront containers are stopped, its PostgreSQL holds the data as of the move, and its Caddy passes every request to Connect Cloud. **Do not start the old app:** its background jobs would run on old data. The workflows `connect-deploy.yml` and `connect-backup.yml` belong to it and are disabled in GitHub.
 
 ## Upstream
 
@@ -72,7 +76,7 @@ Everyone signs in through Connect ID (Zitadel), client `cnt-market-web` in the `
 - With `CONNECT_ID_PASSWORD_LOGIN=false` (a repository variable), password sign-in, registration and password resets are closed everywhere.
 - Connect ID test accounts can sign in. Customers created from them carry `metadata.connect_id_test_account = true`.
 
-Break-glass if Connect ID is down: on the server, set a password with `docker compose exec web bin/rails runner`, set the variable `CONNECT_ID_PASSWORD_LOGIN=true`, and redeploy. Switch it back afterwards.
+Break-glass if Connect ID is down: set a password with `bin/rails runner` in the `market-web` container (Connect Cloud `commands.run`; never put the password into the command, its text is kept in a log), set the variable `CONNECT_ID_PASSWORD_LOGIN=true`, and redeploy. Switch it back afterwards.
 
 ## AI agents (MCP) for staff
 
@@ -86,10 +90,6 @@ Approving needs a staff role with the `write_oauth_applications` permission. Tok
 
 ## Backups
 
-- `.github/workflows/connect-backup.yml` runs every day at 01:17 UTC. It dumps the production database, encrypts the dump with age and uploads it to the backup bucket.
-- A second job downloads the stored copy and restores it into an empty PostgreSQL 18 container, then checks the tables, migrations and store rows.
-- The newest 7 copies are always kept. Older copies are deleted after 30 days.
-- Repository variables: `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_AGE_RECIPIENT`. Secrets: `BACKUP_S3_SECRET_ACCESS_KEY`, `BACKUP_AGE_IDENTITY`, and the deploy SSH secrets.
-- To run it by hand, open Actions, choose "Connect Market database backup" and press Run workflow.
-- Uploaded files (product images and other uploads) are not part of this backup.
-- The workflow is temporary. Remove it once the database runs on a platform with its own scheduled backups.
+- The database is copied by Connect Cloud, see "Where it runs". The way back was tested on 14 December 2026: a downloaded copy restored into PostgreSQL 18 matched the live database.
+- Uploaded files are not part of the database copies.
+- `connect-backup.yml` and `backup/` copied the old server's database and are disabled. Copies made before the move stay in the bunny.net zone `connect-market-backups`.
