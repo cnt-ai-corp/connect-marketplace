@@ -76,7 +76,7 @@ Everyone signs in through Connect ID (Zitadel), client `cnt-market-web` in the `
 - With `CONNECT_ID_PASSWORD_LOGIN=false` (a repository variable), password sign-in, registration and password resets are closed everywhere.
 - Connect ID test accounts can sign in. Customers created from them carry `metadata.connect_id_test_account = true`.
 
-Break-glass if Connect ID is down: set a password with `bin/rails runner` in the `market-web` container (Connect Cloud `commands.run`; never put the password into the command, its text is kept in a log), set the variable `CONNECT_ID_PASSWORD_LOGIN=true`, and redeploy. Switch it back afterwards.
+Break-glass if Connect ID is down: put a new password into a variable of the `market-web` container (Connect Cloud page or `containers.set_env`), restart it, and set the password with `bin/rails runner` through `commands.run`, reading it from `ENV`: the text of a command is kept in a log. Remove the variable afterwards. Then set the variable `CONNECT_ID_PASSWORD_LOGIN=true`, and redeploy. Switch it back afterwards.
 
 ## AI agents (MCP) for staff
 
