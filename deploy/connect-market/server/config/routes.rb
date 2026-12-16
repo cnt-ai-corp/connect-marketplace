@@ -28,6 +28,17 @@ Rails.application.routes.draw do
 
   post '/api/v3/seller/mcp', to: 'connect_market/seller_mcp#create'
   post '/api/v3/store/mcp', to: 'connect_market/buyer_mcp#create'
+  get '/api/v3/store/mcp', to: 'connect_market/buyer_mcp#show'
+
+  # Apps that connect by address register themselves (RFC 7591), and find the
+  # buyer MCP's sign-in details (RFC 9728) at the well-known paths for it.
+  post '/oauth/register', to: 'connect_market/oauth_registrations#create'
+  %w[/.well-known/oauth-protected-resource
+     /.well-known/oauth-protected-resource/mcp
+     /.well-known/oauth-protected-resource/api/v3/store/mcp].each do |path|
+    get path, to: 'spree/api/v3/oauth/metadata#show', defaults: { resource_key: 'store_mcp', format: 'json' }
+  end
+  get '/api/v3/brand/connect-market-mark.svg', to: 'connect_market/brand#mark'
 
   # Buyer OAuth consent, called by the storefront with the shopper's session.
   scope '/api/v3/store/connect/oauth', module: 'connect_market', defaults: { format: :json } do

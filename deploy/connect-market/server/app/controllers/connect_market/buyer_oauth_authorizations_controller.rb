@@ -52,7 +52,7 @@ module ConnectMarket
     # store from approving another store's client. Unknown and unlisted
     # clients get the same 404.
     def require_buyer_client!
-      return if buyer_client_ids.include?(params[:client_id].to_s) && application
+      return if application && (buyer_client_ids.include?(params[:client_id].to_s) || registered_by_app?)
 
       render_error(
         code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:record_not_found],
@@ -63,6 +63,12 @@ module ConnectMarket
 
     def application
       @application ||= current_store.oauth_applications.find_by(uid: params[:client_id].to_s)
+    end
+
+    # A client that registered itself (RFC 7591) holds the `shop` scope and
+    # nothing else, which also keeps it away from the staff consent screen.
+    def registered_by_app?
+      application.scopes.to_a == [BuyerOauth::SCOPE]
     end
 
     def buyer_client_ids
@@ -96,9 +102,13 @@ module ConnectMarket
 
     # The storefront calls this controller over an internal address, but the
     # AI app uses the grant on the public host, so the public origin wins.
+    # The audience is the one the app asked for when it is a buyer audience,
+    # else the buyer MCP URL.
     def buyer_resource
       origin = ENV['SPREE_HOST'].presence ? "https://#{ENV['SPREE_HOST']}" : request.base_url
-      "#{origin}#{Spree::Api::Oauth.resources[:store]}"
+      requested = params[:resource].to_s
+      path = BuyerOauth.buyer_resource?(requested) ? URI.parse(requested).path : Spree::Api::Oauth.resources[:store_mcp]
+      "#{origin}#{path}"
     end
 
     def client_name

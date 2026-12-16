@@ -50,7 +50,9 @@ RSpec.describe 'Buyer MCP endpoint', type: :request do
 
   def expect_refused
     expect(response).to have_http_status(:unauthorized)
-    expect(response.headers['WWW-Authenticate']).to include('resource_metadata=', '/protected-resource/store')
+    expect(response.headers['WWW-Authenticate']).to include(
+      'resource_metadata="http://www.example.com/.well-known/oauth-protected-resource/api/v3/store/mcp"', 'scope="shop"'
+    )
     expect(JSON.parse(response.body).dig('error', 'code')).to eq(-32_001)
   end
 
@@ -59,6 +61,25 @@ RSpec.describe 'Buyer MCP endpoint', type: :request do
       send_rpc({}, 'initialize')
 
       expect_refused
+    end
+
+    it 'accepts a token issued for the MCP address and one issued for the older store path' do
+      mcp_token = buyer_token(resource: 'http://www.example.com/api/v3/store/mcp')
+
+      send_rpc(bearer(mcp_token), 'tools/list')
+      expect(response).to have_http_status(:ok)
+
+      send_rpc(bearer(buyer_token), 'tools/list')
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'shows a guide to a person who opens the address in a browser, and 405 to a stream client' do
+      get '/api/v3/store/mcp', headers: { 'Accept' => 'text/html' }
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('http://www.example.com/api/v3/store/mcp')
+
+      get '/api/v3/store/mcp', headers: { 'Accept' => 'text/event-stream' }
+      expect(response).to have_http_status(:method_not_allowed)
     end
 
     it 'refuses a staff OAuth token for the admin resource' do

@@ -80,12 +80,7 @@ module ConnectMarket
     end
 
     def store_resource?(token)
-      expected = Spree::Api::Oauth.resources[:store]
-      token.resource.to_s.split.any? do |indicator|
-        URI.parse(indicator).path == expected
-      rescue URI::InvalidURIError
-        false
-      end
+      token.resource.to_s.split.any? { |indicator| ConnectMarket::BuyerOauth.buyer_resource?(indicator) }
     end
 
     # An erased customer stops answering to old tokens, as it does to old JWTs.

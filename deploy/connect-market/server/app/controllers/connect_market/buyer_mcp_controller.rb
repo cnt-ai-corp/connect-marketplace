@@ -31,6 +31,14 @@ module ConnectMarket
       render json: body, content_type: 'application/json'
     end
 
+    # A person who opens the address in a browser reads how to connect; an MCP
+    # client that asks for a stream gets the answer the transport defines.
+    def show
+      return head :method_not_allowed, allow: 'POST' unless request.format.html? || request.headers['Accept'].to_s.include?('text/html')
+
+      render html: BuyerMcpPage.render(request.base_url).html_safe, layout: false
+    end
+
     private
 
     # Mirrors ConnectMarket::StoreBuyerTokenAuthentication: an opaque token,
@@ -53,12 +61,7 @@ module ConnectMarket
     end
 
     def store_resource?(token)
-      expected = Spree::Api::Oauth.resources[:store]
-      token.resource.to_s.split.any? do |indicator|
-        URI.parse(indicator).path == expected
-      rescue URI::InvalidURIError
-        false
-      end
+      token.resource.to_s.split.any? { |indicator| ConnectMarket::BuyerOauth.buyer_resource?(indicator) }
     end
 
     def bearer_value
@@ -85,9 +88,10 @@ module ConnectMarket
 
     def oauth_challenge
       format(
-        'Bearer realm="%<realm>s", resource_metadata="%<metadata>s"',
-        realm: Spree::Api::Oauth.resource_identifier(:store, request.base_url),
-        metadata: "#{request.base_url}/api/v3/oauth/protected-resource/store"
+        'Bearer realm="%<realm>s", resource_metadata="%<metadata>s", scope="%<scope>s"',
+        realm: Spree::Api::Oauth.resource_identifier(:store_mcp, request.base_url),
+        metadata: "#{request.base_url}/.well-known/oauth-protected-resource#{Spree::Api::Oauth.resources[:store_mcp]}",
+        scope: ConnectMarket::StoreBuyerTokenAuthentication::SCOPE
       )
     end
   end

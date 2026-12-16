@@ -13,5 +13,9 @@
 # native client listens on a port it picks at run time, so this stays.
 Rails.application.config.to_prepare do
   Spree::Api::Oauth.register_resource(:store, '/api/v3/store')
+  # The buyer MCP URL as an audience of its own: an app that follows RFC 9728
+  # asks for a token for exactly the URL it connects to. Both stay valid, so
+  # tokens issued for the older store path keep working.
+  Spree::Api::Oauth.register_resource(:store_mcp, '/api/v3/store/mcp')
   ConnectMarket::BuyerOauth.install!
 end
