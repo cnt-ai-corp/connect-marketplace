@@ -1,5 +1,5 @@
 PATH
-  remote: /Users/zurabmagomadov/projects/connect-marketplace/spree
+  remote: /src/spree
   glob: {,*,*/*,*/*/*}.gemspec
   specs:
     spree (6.1.0.dev)
