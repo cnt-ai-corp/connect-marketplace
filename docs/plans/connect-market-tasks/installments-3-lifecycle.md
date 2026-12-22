@@ -1,5 +1,5 @@
 # ТЗ installments-3: резерв, сверка, отправка, отмена
-Статус: в работе
+Статус: принято, проверка полного пути в `installments-3b-end-to-end.md`
 Исполнитель: haiku
 Сначала прочитать `installments-0-contract.md`.
 

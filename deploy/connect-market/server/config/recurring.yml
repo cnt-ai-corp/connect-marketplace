@@ -12,6 +12,11 @@ production:
     class: Spree::StockReservations::ExpireJob
     schedule: every minute
 
+  # Carries installment contracts that are still in progress to their end.
+  reconcile_installments:
+    class: ConnectMarket::Installments::ReconcileJob
+    schedule: every minute
+
   # Completion recovery: retries finalizing draft orders whose payment
   # succeeded but whose completion never committed (e.g. a crash after
   # capture). Only picks up drafts older than 10 minutes; never refunds.
