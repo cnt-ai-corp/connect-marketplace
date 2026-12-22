@@ -1,5 +1,5 @@
 # ТЗ installments-3b: полный путь покупки и резерв
-Статус: в работе
+Статус: принято
 Исполнитель: haiku
 Сначала прочитать `installments-0-contract.md` и `installments-3-lifecycle.md`.
 

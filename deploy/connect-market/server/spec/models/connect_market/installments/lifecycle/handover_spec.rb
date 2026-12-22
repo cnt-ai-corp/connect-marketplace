@@ -28,6 +28,15 @@ RSpec.describe ConnectMarket::Installments::Handover do
     expect(payment.reload).not_to be_completed
   end
 
+  it 'marks the handover refused and takes no payment when the gateway raises a refusal' do
+    allow(client).to receive(:fulfill).and_raise(ConnectMarket::Installments::Client::Refused, 'no')
+
+    expect(described_class.call(order)).to eq(:refused)
+
+    expect(operation.reload.attention).to eq('handover_refused')
+    expect(payment.reload).not_to be_completed
+  end
+
   it 'does not repeat the notice when the gateway cannot answer and the next run sends it' do
     client.unavailable!
     expect(described_class.call(order)).to eq(:pending)

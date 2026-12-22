@@ -15,14 +15,23 @@ module ConnectMarket
           return false unless Spree::StockReservations::Reserve.call(cart: owner).success?
 
           holds = Spree::StockReservation.for_order(owner)
-          # Reserve succeeds without holding anything when no shelf can cover the lines.
-          return false if holds.empty? && owner.line_items.any? && Spree::StorePreferences.read(owner.store, :stock_reservations_enabled)
+          # Reserve holds nothing for untracked, backorderable or pre-order lines, and may hold
+          # the others. Any line the shelves cannot supply makes the contract unsafe, held or not.
+          return false unless stock_supplied?(owner)
         end
 
         floor = [Time.current, session.expires_at].compact.max + GRACE
         holds.each { |hold| hold.update!(expires_at: [hold.expires_at, floor].max) }
         true
       end
+
+      # A variant may appear on several lines: its lines are counted together.
+      def self.stock_supplied?(owner)
+        owner.line_items.group_by(&:variant).all? do |variant, lines|
+          Spree::Stock::Quantifier.new(variant, excluded_order: owner).can_supply?(lines.sum(&:quantity))
+        end
+      end
+      private_class_method :stock_supplied?
     end
   end
 end
