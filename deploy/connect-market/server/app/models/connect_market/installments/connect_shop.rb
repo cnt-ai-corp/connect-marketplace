@@ -108,7 +108,7 @@ module ConnectMarket
       def self.return_urls(seller, storefront)
         urls = ["#{storefront.chomp('/')}/api/installments/return"]
         site = ConnectMarket::SellerSite.for_seller(seller)
-        urls << "#{site.url}/installment/result" if site
+        urls.concat(site.urls.map { |url| "#{url}/installment/result" }) if site
         urls
       end
 

@@ -353,7 +353,7 @@ module ConnectMarket
       # two fixed values, so a shared link cannot send the buyer elsewhere.
       def return_url_for(owner)
         site_request = owner.is_a?(Spree::Order) ? SiteRequest.find_by(order_id: owner.id) : nil
-        return "https://#{site_request.seller_site.domain}/installment/result" if site_request
+        return "#{site_request.seller_site.url}/installment/result" if site_request
 
         "#{ENV.fetch('CONNECT_STOREFRONT_URL')}/api/installments/return"
       end

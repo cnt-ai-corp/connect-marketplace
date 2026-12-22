@@ -88,6 +88,22 @@ RSpec.describe ConnectMarket::Installments::ConnectShop do
       }
     end
 
+    it 'adds the temporary and the main site result addresses to the return addresses' do
+      site = ConnectMarket::SellerSites::Provision.call(seller: seller, domain: 'movlaev.example.test', code: 'movlaev')
+      site.update!(temporary_domain: 'movlaev.tmp.example.test')
+      stub = stub_request(:post, requests_url).to_return(status: 200, body: {
+        requestId: 'rq_1', authorizeUrl: 'https://connect.example.test/authorize/rq_1', expiresAt: '2027-01-01T10:15:00Z'
+      }.to_json)
+
+      described_class.start(seller: seller, user: user, platform: platform)
+
+      expect(stub).to have_been_requested.with { |req|
+        JSON.parse(req.body)['returnUrls'] == ['https://store.example.test/api/installments/return',
+                                               'https://movlaev.tmp.example.test/installment/result',
+                                               'https://movlaev.example.test/installment/result']
+      }
+    end
+
     it 'is not configured without a platform, a gateway, an encryption key or the public address' do
       expect { described_class.start(seller: seller, user: user, platform: nil) }
         .to raise_error(described_class::NotConfigured)

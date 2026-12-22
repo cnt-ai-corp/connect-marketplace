@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -198,10 +198,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.jsonb "settings", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "temporary_domain"
     t.index ["channel_id"], name: "index_connect_seller_sites_on_channel_id", unique: true
     t.index ["domain"], name: "index_connect_seller_sites_on_domain", unique: true
     t.index ["root_category_id"], name: "index_connect_seller_sites_on_root_category_id", unique: true
     t.index ["seller_id"], name: "index_connect_seller_sites_on_seller_id", unique: true
+    t.index ["temporary_domain"], name: "index_connect_seller_sites_on_temporary_domain", unique: true
   end
 
   create_table "connect_site_orders", force: :cascade do |t|
