@@ -31,10 +31,14 @@ module ConnectMarket
 
       def live? = mode == 'live'
 
-      # A purchase still open at the gateway, or paid and not yet handed over.
+      # A purchase still open at the gateway, paid and not yet handed over, or
+      # a return whose outcome is not known yet.
       def unfinished_operations?
+        refund_requested = Spree::Refund.joins(:payment).where(status: 'requested').where.not(transaction_id: nil)
+                                        .select('spree_payments.response_code')
         operations.where.not(state: FINAL_STATES + %w[completed])
                   .or(operations.where(state: 'completed', handover_confirmed_at: nil))
+                  .or(operations.where(operation_id: refund_requested))
                   .exists?
       end
 

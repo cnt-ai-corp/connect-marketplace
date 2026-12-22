@@ -184,4 +184,74 @@ RSpec.describe 'Returning goods bought on an installment' do
       expect(refunds.count).to eq(1)
     end
   end
+
+  describe 'disconnecting the shop while a return is pending' do
+    let(:platform) { instance_double(ConnectMarket::Installments::HttpClient, revoke_connection: nil) }
+
+    # A live connection, used by the purchase and by the seller's account.
+    def connect_shop!
+      allow(ConnectMarket::Installments::Connection).to receive(:encryption_ready?).and_return(true)
+      connection = ConnectMarket::Installments::Connection.create!(
+        seller:, connection_id: 'cn_return', merchant_id: 'merchant-1', mode: 'live',
+        api_key: 'key_return', webhook_secret: 'whsec_return'
+      )
+      operation.update!(installment_connection: connection)
+      account.update!(current_connection: connection)
+      connection
+    end
+
+    def disconnect_shop = ConnectMarket::Installments::ConnectShop.disconnect(seller:, platform:)
+
+    it 'keeps the keys while the return is requested, and disconnects once it is returned' do
+      connection = connect_shop!
+      handed_over!
+      expect(return_refund).to be_success
+      expect(refunds.sole.status).to eq('requested')
+
+      expect(disconnect_shop).to eq(:unfinished)
+      expect(platform).not_to have_received(:revoke_connection)
+      expect(connection.reload.active?).to be(true)
+
+      client.set(operation_id, state: 'returned')
+      ConnectMarket::Installments::ReconcileJob.perform_now
+
+      expect(disconnect_shop).to eq(:disconnected)
+      expect(platform).to have_received(:revoke_connection).with(connection.connection_id).once
+    end
+
+    it 'keeps the keys when the return request got no answer from the gateway' do
+      connection = connect_shop!
+      handed_over!
+      allow(client).to receive(:return_goods).and_raise(ConnectMarket::Installments::Client::Unavailable, 'down')
+      expect(return_refund).to be_success
+      expect(refunds.sole.status).to eq('requested')
+
+      expect(disconnect_shop).to eq(:unfinished)
+      expect(platform).not_to have_received(:revoke_connection)
+      expect(connection.reload.active?).to be(true)
+    end
+
+    it 'voids an unpaid payment when the returned contract is read, and asks the gateway nothing else' do
+      handed_over!
+      payment.update_columns(status: 'pending')
+      client.set(operation_id, state: 'returned')
+
+      ConnectMarket::Installments::Sync.call(session.reload)
+
+      expect(payment.reload.status).to eq('void')
+      expect(refunds).to be_empty
+      expect(client.calls.map(&:first)).not_to include(:cancel, :return_goods)
+    end
+
+    it 'answers a void of a returned purchase with success, without asking the gateway to cancel' do
+      operation.update!(state: 'returned')
+      cancel_calls = -> { client.calls.count { |call| call.first == :cancel } }
+      before_cancels = cancel_calls.call
+
+      result = gateway.void(operation_id)
+
+      expect(result).to be_success
+      expect(cancel_calls.call).to eq(before_cancels)
+    end
+  end
 end

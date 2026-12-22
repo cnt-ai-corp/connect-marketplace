@@ -152,7 +152,7 @@ module ConnectMarket
 
       def void(response_code, options = {})
         operation = operation_for(response_code)
-        return success(response_code) if operation.nil? || operation.state == 'canceled'
+        return success(response_code) if operation.nil? || %w[canceled returned].include?(operation.state)
 
         key = "#{options[:idempotency_key].presence || operation.operation_id}-void"
         apply_cancel(operation, remote_cancel(operation, key), response_code)
