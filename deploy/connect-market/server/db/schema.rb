@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -122,6 +122,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "installment_connection_id"
+    t.string "program"
     t.index ["installment_connection_id"], name: "index_installment_operations_on_connection_id"
     t.index ["operation_id"], name: "index_connect_installment_operations_on_operation_id", unique: true
     t.index ["payment_session_id"], name: "index_connect_installment_operations_on_payment_session_id", unique: true

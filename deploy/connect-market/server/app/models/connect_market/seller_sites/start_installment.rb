@@ -33,16 +33,25 @@ module ConnectMarket
         end
       end
 
+      # The kinds offered for these lines on this site. Nothing is ordered here.
+      def self.programs(site:, items:, preview_code: nil)
+        return [] unless open_for_site?(site:, preview_code:)
+
+        lines = SellerSites::SiteLines.call(site: site, items: items)
+        Installments::Programs.for_site(account: Installments::Account.find_by(seller: site.seller), lines: lines)
+      end
+
       def self.call(**options)
         new(**options).call
       end
 
-      def initialize(site:, key:, items:, contact:, preview_code: nil)
+      def initialize(site:, key:, items:, contact:, preview_code: nil, program: nil)
         @site = site
         @key = key
         @items = items
         @contact = contact
         @preview_code = preview_code
+        @program = program
       end
 
       # @return [Outcome] state is :created, :existing (the key already has a
@@ -50,6 +59,7 @@ module ConnectMarket
       def call
         raise Error, message(:key_invalid) unless key.is_a?(String) && KEY_FORMAT.match?(key)
         raise Error, message(:unavailable) unless self.class.open_for_site?(site: site, preview_code: preview_code)
+        raise Error, message(:unavailable_for_order) unless program.nil? || program.is_a?(String)
 
         lines = SellerSites::SiteLines.call(site: site, items: items)
         details = contact_details
@@ -67,11 +77,13 @@ module ConnectMarket
 
       private
 
-      attr_reader :site, :key, :items, :contact, :preview_code
+      attr_reader :site, :key, :items, :contact, :preview_code, :program
 
       def same_contract(taken, lines)
         wanted = lines.map { |line| [line[:variant_id], line[:quantity]] }.sort
         raise Error, message(:key_reused) unless cart_of(taken.order) == wanted
+        # A retry may leave the kind out; a different kind is a new contract.
+        raise Error, message(:key_reused) if program.present? && taken.operation.program != program
 
         Outcome.new(state: :existing, request: taken)
       end
@@ -114,7 +126,7 @@ module ConnectMarket
       # Only the gateway's own answer is classified: a gateway that cannot be
       # reached is 503, every other failure of opening the contract is 422.
       def create_session(gateway, order)
-        gateway.create_payment_session(order: order)
+        gateway.create_payment_session(order: order, external_data: { program: program })
       rescue Spree::Core::GatewayError => error
         raise Unavailable, message(:unavailable) if error.cause.is_a?(Installments::Client::Error)
 

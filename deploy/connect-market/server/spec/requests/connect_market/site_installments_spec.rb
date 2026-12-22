@@ -244,7 +244,7 @@ RSpec.describe 'Installments from a seller site' do
 
       expect(response).to have_http_status(:ok)
       data = JSON.parse(response.body)['data']
-      expect(data.keys).to match_array(%w[status order_number total currency])
+      expect(data.keys).to match_array(%w[status order_number total currency program continue_url summary])
       expect(data['status']).to eq('waiting')
       expect(data['order_number']).to be_nil
       expect(response.body).not_to include('Анна', '79000000000', 'Ленина')
@@ -302,6 +302,104 @@ RSpec.describe 'Installments from a seller site' do
       expect(response).to have_http_status(:not_found)
       expect(foreign_body).to eq(response.body)
       expect(response.status).to eq(404)
+    end
+  end
+
+  describe 'POST /api/v3/store/connect/installments/programs' do
+    def programs(items: [{ variant_id: variant.prefixed_id, quantity: 1 }])
+      post '/api/v3/store/connect/installments/programs', params: { items: items }.to_json,
+                                                          headers: store_headers(key, { 'Content-Type' => 'application/json' })
+    end
+
+    it 'shows the kinds the gateway offers for these lines, and orders nothing' do
+      programs
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)['data'].map { |row| row['program'] }).to eq(%w[bnpl])
+      expect(client.program_calls.last).to include(shipping_minor: 0, discount_minor: 0, merchant_id: 'merchant-1')
+      expect_nothing_left
+    end
+
+    it 'answers an empty list when the gateway offers nothing' do
+      client.programs_result = []
+      programs
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)['data']).to eq([])
+    end
+
+    it 'answers an empty list when the gateway cannot be reached' do
+      client.unavailable!
+      programs
+
+      expect(JSON.parse(response.body)['data']).to eq([])
+    end
+
+    it 'refuses a product that is not sold on this site' do
+      other = create(:product, store: store, seller: create(:seller, :approved, store: store, name: 'Other'), price: 10)
+      programs(items: [{ variant_id: other.default_variant.prefixed_id, quantity: 1 }])
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
+  describe 'the contract on the site: kind, continue link and summary' do
+    def kind(name)
+      { program: name, title: name, subtitle: '', example: { plan_title: '3', down_payment: 0, markup: 0, total_amount: 1000, schedule: [] } }
+    end
+
+    before { client.programs_result = [kind('bnpl'), kind('murabaha')] }
+
+    it 'opens the kind the buyer chose and shows it with the continue link while the contract is open' do
+      start_installment(body(program: 'murabaha'))
+      get_status(token_from_response)
+      data = JSON.parse(response.body)['data']
+
+      expect(data['program']).to eq('murabaha')
+      expect(data['continue_url']).to start_with('https://gateway.test/')
+      expect(data['summary']).to be_nil
+    end
+
+    it 'shows the summary and no continue link once the contract is completed' do
+      start_installment(body(program: 'murabaha'))
+      token = token_from_response
+      operation_id = installment_for(token).operation.operation_id
+      client.set(operation_id, state: 'completed')
+      client.set_summary(operation_id, partner_title: 'Партнёр', program: 'murabaha', plan_title: '3', down_payment: 0,
+                                       markup: 0, regular_payment: 1000, last_due_date: '2027-03-22', total_amount: 1000,
+                                       schedule: [])
+      get_status(token)
+      data = JSON.parse(response.body)['data']
+
+      expect(data['continue_url']).to be_nil
+      expect(data['summary']).to include('partner_title' => 'Партнёр', 'total_amount' => 1000)
+    end
+
+    it 'shows no summary and no error when the summary cannot be read' do
+      start_installment(body(program: 'bnpl'))
+      token = token_from_response
+      installment_for(token).operation.update!(state: 'completed')
+      client.unavailable!
+      get_status(token)
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)['data']['summary']).to be_nil
+    end
+
+    it 'hides the continue link once the time of the contract has run out' do
+      start_installment(body(program: 'bnpl'))
+      token = token_from_response
+      installment_for(token).operation.payment_session.update!(expires_at: 1.minute.ago)
+      get_status(token)
+
+      expect(JSON.parse(response.body)['data']['continue_url']).to be_nil
+    end
+
+    it 'refuses a kind the gateway does not offer, and leaves nothing behind' do
+      start_installment(body(program: 'loan'))
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect_nothing_left
     end
   end
 

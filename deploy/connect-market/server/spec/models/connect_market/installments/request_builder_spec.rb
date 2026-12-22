@@ -22,6 +22,7 @@ RSpec.describe ConnectMarket::Installments::RequestBuilder do
     expect(request_for).to eq(
       merchant_id: 'merchant-1',
       order_reference: 'cart_abc',
+      program: nil,
       currency: 'RUB',
       items: [{ title: 'Phone', category: 'electronics', quantity: 2, amount_minor: 99_900 }],
       shipping_minor: 15_000,

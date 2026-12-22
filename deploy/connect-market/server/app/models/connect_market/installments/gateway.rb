@@ -50,11 +50,19 @@ module ConnectMarket
         raise Spree::Core::GatewayError, message('already_placed') if order.reload.completed?
 
         open_sessions = open_payment_sessions(order)
+        program = requested_program(external_data)
         reusable = open_sessions.find { |session| reusable?(session, fingerprint) }
-        open_sessions.each { |session| retire(session) unless session == reusable }
-        return reusable if reusable
+        if reusable && keeps_program?(reusable, program)
+          (open_sessions - [reusable]).each { |session| retire(session) }
+          return reusable
+        end
 
-        request = RequestBuilder.call(order, account: availability.account, return_url: return_url_for(order))
+        # The program is checked before anything is canceled, so a wrong choice
+        # never costs the buyer a contract that is already open.
+        program = offered_program(order, availability.account, program)
+        open_sessions.each { |session| retire(session) }
+
+        request = RequestBuilder.call(order, account: availability.account, return_url: return_url_for(order), program:)
         session = payment_session_class.create!(
           owner: order, payment_method: self, amount: order.total, currency: order.currency,
           status: 'pending', external_id: "new-#{SecureRandom.uuid}", customer: order.customer,
@@ -75,7 +83,7 @@ module ConnectMarket
 
         session.update!(external_id: remote.id, external_data: { 'redirect_url' => remote.url })
         Operation.create!(payment_session: session, seller: availability.seller, operation_id: remote.id,
-                          fingerprint: fingerprint, state: Sync.known_state(remote.state))
+                          fingerprint: fingerprint, state: Sync.known_state(remote.state), program: program)
         session
       end
 
@@ -84,7 +92,9 @@ module ConnectMarket
       def update_payment_session(payment_session:, amount: nil, external_data: {})
         amount_changed = amount.present? && BigDecimal(amount.to_s) != payment_session.amount
         operation = payment_session.installment_operation
-        return unless amount_changed || (operation && Fingerprint.for(payment_session.owner) != operation.fingerprint)
+        program = requested_program(external_data)
+        program_changed = operation && program.present? && program != operation.program
+        return unless amount_changed || program_changed || (operation && Fingerprint.for(payment_session.owner) != operation.fingerprint)
 
         raise Spree::Core::GatewayError, message('changed')
       end
@@ -202,6 +212,35 @@ module ConnectMarket
           operation = session.installment_operation
           operation.present? && operation.state.in?(%w[signed completed review]) && operation.fingerprint == fingerprint
         end
+      end
+
+      # The kind the buyer chose, as the storefront sent it. Anything but a
+      # short text is refused, the same way as an unknown kind.
+      def requested_program(external_data)
+        value = external_data.to_h.with_indifferent_access[:program]
+        return nil if value.blank?
+        return value if value.is_a?(String) && value.length <= 20
+
+        raise Spree::Core::GatewayError, message('unavailable')
+      end
+
+      # A signed or settled contract stays whatever program was asked, as
+      # before. An open one is kept only for the same program.
+      def keeps_program?(session, program)
+        operation = session.installment_operation
+        operation.state.in?(%w[signed completed review canceling]) || program.nil? || program == operation.program
+      end
+
+      # The kinds the gateway offers now. The buyer's choice must be one of
+      # them; without a choice the first one is used.
+      def offered_program(order, account, requested)
+        offered = Programs.list(order, account:).map { |row| row[:program] }
+        program = requested || offered.first
+        raise Spree::Core::GatewayError, message('unavailable') unless program && offered.include?(program)
+
+        program
+      rescue Client::Error
+        raise Spree::Core::GatewayError, message('unavailable')
       end
 
       def open_payment_sessions(owner)

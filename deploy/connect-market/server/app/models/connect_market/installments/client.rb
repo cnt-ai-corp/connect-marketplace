@@ -12,12 +12,24 @@ module ConnectMarket
       Operation = Data.define(:id, :state, :url, :expires_at, :amount_minor, :currency, :cancelable, :reason)
       Event = Data.define(:id, :operation_id, :occurred_at)
       STATES = %w[open signed completed canceling declined expired canceled review].freeze
+      # Kinds the gateway may name. Any other kind is dropped, never shown.
+      PROGRAMS = %w[bnpl murabaha].freeze
 
       class_attribute :adapter
 
       def self.current = adapter
 
       def create(request, idempotency_key:)
+        raise NotImplementedError
+      end
+
+      # => Array of { program:, title:, subtitle:, example: }, possibly empty
+      def programs(request)
+        raise NotImplementedError
+      end
+
+      # => Hash of the completed contract's summary, or nil
+      def summary(operation_id)
         raise NotImplementedError
       end
 

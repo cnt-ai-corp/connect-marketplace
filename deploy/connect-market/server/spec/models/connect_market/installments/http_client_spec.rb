@@ -31,7 +31,7 @@ RSpec.describe ConnectMarket::Installments::HttpClient do
       createdAt: '2027-01-01T10:00:00Z', expiresAt: '2027-01-01T10:30:00Z' }
   end
   let(:request_params) do
-    { merchant_id: 'mer_test', currency: 'RUB', amount_minor: 2400000, shipping_minor: 50_000, discount_minor: 0,
+    { merchant_id: 'mer_test', currency: 'RUB', program: 'bnpl', amount_minor: 2400000, shipping_minor: 50_000, discount_minor: 0,
       order_reference: 'A-10482', return_url: 'https://shop.example.test/installment/result',
       items: [{ title: 'Куртка', category: 'clothing', quantity: 1, amount_minor: 2350000 }] }
   end
@@ -364,6 +364,91 @@ RSpec.describe ConnectMarket::Installments::HttpClient do
   end
 
   # The published examples are fixtures copied unchanged: they must pass as written.
+  describe '#programs and #summary' do
+    let(:programs_url) { "#{base}/v1/merchant/programs" }
+    let(:order_url) { "#{base}/v1/merchant/orders/or_1" }
+    let(:programs_request) do
+      { merchant_id: 'mer_test', currency: 'RUB', shipping_minor: 50_000, discount_minor: 0,
+        items: [{ title: 'Куртка', category: 'clothing', quantity: 1, amount_minor: 2_350_000 }] }
+    end
+    let(:schedule_rows) { [{ n: 1, dueDate: '2027-01-22', amount: 800_000 }] }
+    let(:terms) { { planTitle: '3 месяца', downPayment: 0, markup: 0, totalAmount: 2_400_000, schedule: schedule_rows } }
+    let(:operation) do
+      ConnectMarket::Installments::Operation.create!(seller: seller, operation_id: 'or_1', fingerprint: 'fp', state: 'completed')
+    end
+
+    it 'keeps the kinds it knows, drops the others and every field it does not read' do
+      stub_request(:post, programs_url).to_return(status: 200, body: { programs: [
+        { program: 'bnpl', title: 'Без наценки', subtitle: 'x', example: terms, extra: 'y' },
+        { program: 'loan', title: 'Другое', subtitle: 'z', example: terms },
+        { program: 'murabaha', title: 'С наценкой', subtitle: 'w', example: terms.merge(markup: 1.5) }
+      ] }.to_json)
+
+      programs = client.programs(programs_request)
+
+      expect(programs).to eq([{ program: 'bnpl', title: 'Без наценки', subtitle: 'x',
+                                example: { plan_title: '3 месяца', down_payment: 0, markup: 0, total_amount: 2_400_000,
+                                           schedule: [{ n: 1, due_date: '2027-01-22', amount: 800_000 }] } }])
+    end
+
+    it 'sends only the four fields the gateway reads' do
+      stub = stub_request(:post, programs_url).with do |req|
+        JSON.parse(req.body).keys.sort == %w[currency discountAmount items shippingAmount]
+      end.to_return(status: 200, body: { programs: [] }.to_json)
+
+      expect(client.programs(programs_request)).to eq([])
+      expect(stub).to have_been_requested
+    end
+
+    it 'answers an empty list as an empty list' do
+      stub_request(:post, programs_url).to_return(status: 200, body: { programs: [] }.to_json)
+
+      expect(client.programs(programs_request)).to eq([])
+    end
+
+    it 'answers Unavailable when the gateway does not answer' do
+      stub_request(:post, programs_url).to_timeout
+
+      expect { client.programs(programs_request) }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
+    end
+
+    it 'answers Unavailable for a programs field that is not a list' do
+      stub_request(:post, programs_url).to_return(status: 200, body: { programs: 'x' }.to_json)
+
+      expect { client.programs(programs_request) }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
+    end
+
+    it 'reads the summary of a completed contract' do
+      operation
+      stub_request(:get, order_url).to_return(status: 200, body: { orderId: 'or_1', status: 'completed', summary: {
+        partnerTitle: 'Партнёр', program: 'murabaha', planTitle: '6 месяцев', downPayment: 0, markup: 288_000,
+        regularPayment: 848_000, lastDueDate: '2027-06-22', totalAmount: 5_088_000, schedule: schedule_rows
+      } }.to_json)
+
+      expect(client.summary('or_1')).to include(partner_title: 'Партнёр', program: 'murabaha', markup: 288_000,
+                                                total_amount: 5_088_000, last_due_date: '2027-06-22')
+    end
+
+    it 'answers nil when the gateway sends no summary' do
+      operation
+      stub_request(:get, order_url).to_return(status: 200, body: { orderId: 'or_1', status: 'completed' }.to_json)
+
+      expect(client.summary('or_1')).to be_nil
+    end
+
+    it 'refuses a fractional amount in the summary, without showing the partner' do
+      operation
+      stub_request(:get, order_url).to_return(status: 200, body: { orderId: 'or_1', status: 'completed', summary: {
+        partnerTitle: 'Партнёр', program: 'bnpl', planTitle: 'x', downPayment: 0, markup: 0.5, regularPayment: 1,
+        lastDueDate: '2027-03-22', totalAmount: 1, schedule: []
+      } }.to_json)
+
+      expect { client.summary('or_1') }.to(raise_error(ConnectMarket::Installments::Client::Unavailable) do |error|
+        expect(error.message).not_to include('Партнёр')
+      end)
+    end
+  end
+
   describe 'against the published examples' do
     include ActiveSupport::Testing::TimeHelpers
 

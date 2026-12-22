@@ -16,6 +16,10 @@ module ConnectMarket
                by: -> { current_api_key&.id || request.remote_ip }, store: Rails.cache,
                with: -> { render_rate_limited(limit: 60) }
 
+    rate_limit to: 120, within: 1.minute, name: 'connect_site_installment_programs', only: :programs,
+               by: -> { current_api_key&.id || request.remote_ip }, store: Rails.cache,
+               with: -> { render_rate_limited(limit: 120) }
+
     before_action { response.headers['Cache-Control'] = 'no-store' }
 
     def create
@@ -23,7 +27,8 @@ module ConnectMarket
       return render_not_found unless site
 
       outcome = ConnectMarket::SellerSites::StartInstallment.call(
-        site: site, key: params[:key], items: order_items, contact: contact_params, preview_code: preview_code
+        site: site, key: params[:key], items: order_items, contact: contact_params, preview_code: preview_code,
+        program: params[:program]
       )
       # An empty body: the storefront reads a missing data key as "try again".
       return render json: {}, status: :accepted if outcome.state == :pending
@@ -50,6 +55,17 @@ module ConnectMarket
       return render_not_found unless site
 
       render json: { data: { available: ConnectMarket::SellerSites::StartInstallment.open_for_site?(site: site, preview_code: preview_code) } }
+    end
+
+    # The kinds offered for the lines the buyer picked. An empty list is not an error.
+    def programs
+      site = current_site
+      return render_not_found unless site
+
+      render json: { data: ConnectMarket::SellerSites::StartInstallment.programs(site: site, items: order_items, preview_code: preview_code) }
+    rescue ConnectMarket::SellerSites::PlaceOrder::Error => e
+      render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:resource_invalid], message: e.message,
+                   status: :unprocessable_content)
     end
 
     private
@@ -106,9 +122,22 @@ module ConnectMarket
         status: status,
         order_number: status == 'completed' && order&.completed? ? order.number : nil,
         total: total,
-        currency: currency
+        currency: currency,
+        program: operation&.program,
+        continue_url: continue_url(operation),
+        summary: operation&.summary
       }
     end
+
+    # The buyer may go back to the contract only while it is open and in time.
+    def continue_url(operation)
+      session = operation&.payment_session
+      return nil unless session && operation.state == 'open' && !session.expired?
+
+      url = session.external_data&.[]('redirect_url')
+      url if url.is_a?(String) && url.start_with?('https://')
+    end
+
 
     # The order while it exists, then the payment session: a declined draft
     # is removed, and its contract still answers.

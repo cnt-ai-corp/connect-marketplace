@@ -4,15 +4,40 @@ class FakeInstallmentsClient < ConnectMarket::Installments::Client
   Operation = ConnectMarket::Installments::Client::Operation
   Event = ConnectMarket::Installments::Client::Event
 
-  attr_accessor :cancel_result, :fulfill_result
-  attr_reader :calls
+  DEFAULT_PROGRAMS = [
+    { program: 'bnpl', title: 'Рассрочка без наценки', subtitle: '3 платежа',
+      example: { plan_title: '3 месяца', down_payment: 0, markup: 0, total_amount: 4800000, schedule: [] } }
+  ].freeze
+
+  attr_accessor :cancel_result, :fulfill_result, :programs_result, :create_refusal
+  attr_reader :calls, :program_calls
 
   def initialize
     @operations = {}
     @calls = []
+    @program_calls = []
+    @summaries = {}
     @unavailable = false
     @cancel_result = :canceled
     @fulfill_result = :accepted
+    @programs_result = DEFAULT_PROGRAMS
+    @create_refusal = nil
+  end
+
+  # Sets what summary answers for an operation.
+  def set_summary(operation_id, summary)
+    @summaries[operation_id] = summary
+  end
+
+  def programs(request)
+    guard!
+    @program_calls << request
+    programs_result
+  end
+
+  def summary(operation_id)
+    guard!
+    @summaries[operation_id]
   end
 
   # Changes an operation that create has already made.
@@ -27,6 +52,8 @@ class FakeInstallmentsClient < ConnectMarket::Installments::Client
   def create(request, idempotency_key:)
     guard!
     @calls << [:create, request, idempotency_key]
+    raise create_refusal if create_refusal
+
     id = "fake-#{SecureRandom.hex(8)}"
     @operations[id] = Operation.new(
       id:, state: 'open', url: "https://gateway.test/#{id}", expires_at: request[:expires_in].seconds.from_now,

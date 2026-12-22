@@ -12,8 +12,20 @@ module ConnectMarket
       validates :operation_id, presence: true, uniqueness: true
       validates :fingerprint, presence: true
       validates :state, inclusion: { in: Client::STATES }
+      # Nil only for contracts opened before programs existed.
+      validates :program, inclusion: { in: Client::PROGRAMS }, allow_nil: true
 
       before_create :use_seller_connection
+
+      # Read live from the gateway for a completed contract and never stored
+      # here. Nil when the contract is not completed or the gateway cannot answer now.
+      def summary
+        return nil unless state == 'completed'
+
+        Client.current&.summary(operation_id)
+      rescue Client::Error
+        nil
+      end
 
       private
 

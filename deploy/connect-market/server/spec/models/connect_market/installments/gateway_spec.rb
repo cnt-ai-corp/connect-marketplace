@@ -283,6 +283,121 @@ RSpec.describe ConnectMarket::Installments::Gateway do
     end
   end
 
+  describe 'the kind of contract' do
+    let(:unavailable_text) { I18n.t('connect_market.installments.errors.unavailable') }
+    let(:bnpl) do
+      { program: 'bnpl', title: 'Без наценки', subtitle: '3 платежа',
+        example: { plan_title: '3 месяца', down_payment: 0, markup: 0, total_amount: 50_000, schedule: [] } }
+    end
+    let(:murabaha) do
+      { program: 'murabaha', title: 'С наценкой', subtitle: '6 платежей',
+        example: { plan_title: '6 месяцев', down_payment: 0, markup: 1000, total_amount: 51_000, schedule: [] } }
+    end
+    let(:creates) { client.calls.select { |call| call.first == :create } }
+
+    before { client.programs_result = [bnpl, murabaha] }
+
+    it 'opens the first offered kind when the buyer chose none' do
+      session = gateway.create_payment_session(order: order)
+
+      expect(session.installment_operation.program).to eq('bnpl')
+      expect(creates.last[1][:program]).to eq('bnpl')
+    end
+
+    it 'opens the kind the buyer chose' do
+      session = gateway.create_payment_session(order: order, external_data: { program: 'murabaha' })
+
+      expect(session.installment_operation.program).to eq('murabaha')
+    end
+
+    it 'refuses a kind the gateway does not offer, and keeps the open contract' do
+      open_session = gateway.create_payment_session(order: order)
+
+      expect { gateway.create_payment_session(order: order, external_data: { program: 'loan' }) }
+        .to raise_error(Spree::Core::GatewayError, unavailable_text)
+      expect(open_session.reload.installment_operation.state).to eq('open')
+      expect(creates.size).to eq(1)
+    end
+
+    it 'refuses when the gateway offers nothing' do
+      client.programs_result = []
+
+      expect { gateway.create_payment_session(order: order) }.to raise_error(Spree::Core::GatewayError, unavailable_text)
+      expect(creates).to be_empty
+    end
+
+    it 'cancels the open contract when the buyer changes the kind' do
+      first = gateway.create_payment_session(order: order)
+      second = gateway.create_payment_session(order: order, external_data: { program: 'murabaha' })
+
+      expect(first.reload.installment_operation.state).to eq('canceled')
+      expect(second.installment_operation.program).to eq('murabaha')
+    end
+
+    it 'keeps a signed contract whatever kind was asked' do
+      session = gateway.create_payment_session(order: order)
+      client.set(session.external_id, state: 'signed')
+
+      expect(gateway.create_payment_session(order: order, external_data: { program: 'murabaha' })).to eq(session)
+      expect(creates.size).to eq(1)
+    end
+
+    it 'keeps the usable contract and closes the other open one' do
+      usable = gateway.create_payment_session(order: order)
+      remote = client.create({ amount_minor: 50_000, currency: 'RUB', expires_in: 1800 }, idempotency_key: 'old')
+      stale = gateway.payment_session_class.create!(owner: order, payment_method: gateway, amount: order.total, currency: order.currency,
+                                            status: 'pending', external_id: remote.id, customer: order.customer,
+                                            expires_at: 30.minutes.from_now, external_data: {})
+      ConnectMarket::Installments::Operation.create!(payment_session: stale, seller: account.seller, operation_id: remote.id,
+                                                     fingerprint: 'old-fingerprint', state: 'open', program: 'bnpl')
+
+      expect(gateway.create_payment_session(order: order)).to eq(usable)
+      expect(client.calls.select { |call| call.first == :cancel }.map { |call| call[1] }).to eq([remote.id])
+      expect(stale.reload.installment_operation.state).to eq('canceled')
+      expect(usable.reload.installment_operation.state).to eq('open')
+    end
+
+    it 'refuses a change of kind on an open session' do
+      session = gateway.create_payment_session(order: order)
+
+      expect { gateway.update_payment_session(payment_session: session, external_data: { program: 'murabaha' }) }
+        .to raise_error(Spree::Core::GatewayError)
+    end
+
+    it 'leaves no contract when the gateway refuses the kind, and the next kind opens' do
+      client.create_refusal = ConnectMarket::Installments::Client::Refused.new('refused')
+
+      expect { gateway.create_payment_session(order: order, external_data: { program: 'murabaha' }) }
+        .to raise_error(Spree::Core::GatewayError, unavailable_text)
+      client.create_refusal = nil
+      session = gateway.create_payment_session(order: order, external_data: { program: 'bnpl' })
+
+      expect(session.installment_operation.program).to eq('bnpl')
+    end
+
+    it 'keeps the cause of an outage, so the storefront can answer 503' do
+      client.unavailable!
+
+      expect { gateway.create_payment_session(order: order) }
+        .to(raise_error(Spree::Core::GatewayError) { |error| expect(error.cause).to be_a(ConnectMarket::Installments::Client::Error) })
+    end
+
+    it 'places a murabaha contract at the order amount, with no amount mismatch from the markup' do
+      session = gateway.create_payment_session(order: order, external_data: { program: 'murabaha' })
+      client.set(session.external_id, state: 'completed')
+      client.set_summary(session.external_id, partner_title: 'Партнёр', program: 'murabaha', plan_title: '6 месяцев',
+                                              down_payment: 0, markup: 1000, regular_payment: 8500,
+                                              last_due_date: '2027-06-22', total_amount: 51_000, schedule: [])
+
+      ConnectMarket::Installments::Sync.call(session)
+
+      operation = session.installment_operation.reload
+      expect(creates.last[1][:amount_minor]).to eq((order.reload.total * 100).to_i)
+      expect(operation.state).to eq('completed')
+      expect(operation.attention).to be_nil
+    end
+  end
+
   describe 'payment settlement helpers' do
     it 'does not capture money on its own: capture only confirms the operation' do
       expect(gateway.capture(nil, 'fake-1').success?).to be(true)

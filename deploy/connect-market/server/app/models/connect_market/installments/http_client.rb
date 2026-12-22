@@ -13,7 +13,7 @@ module ConnectMarket
       READ_TIMEOUT = 10
       SIGNATURE_TOLERANCE = 300 # seconds
       TITLE_LIMIT = 200
-      DEFAULT_PROGRAM = 'bnpl'.freeze
+      QUICK_READ_TIMEOUT = 3 # seconds, for reads the storefront waits on
       STATE_MAP = {
         'open' => 'open', 'processing' => 'signed', 'completed' => 'completed',
         'canceling' => 'canceling', 'canceled' => 'canceled', 'expired' => 'expired'
@@ -50,7 +50,7 @@ module ConnectMarket
         raise Client::Refused, 'no active installment connection' unless connection&.active?
 
         data = gateway_call(:post, '/v1/merchant/orders', bearer(connection), idempotency_key:, body: {
-          program: request[:program] || DEFAULT_PROGRAM,
+          program: request.fetch(:program),
           currency: request.fetch(:currency),
           items: request.fetch(:items).map { |item| item_payload(item) },
           shippingAmount: request.fetch(:shipping_minor),
@@ -64,6 +64,25 @@ module ConnectMarket
       def fetch(operation_id)
         data = gateway_call(:get, order_path(operation_id), bearer(operation_connection(operation_id)))
         operation_from(data)
+      end
+
+      def programs(request)
+        connection = Account.find_by(merchant_id: request.fetch(:merchant_id))&.current_connection
+        raise Client::Refused, 'no active installment connection' unless connection&.active?
+
+        data = gateway_call(:post, '/v1/merchant/programs', bearer(connection), read_timeout: QUICK_READ_TIMEOUT, body: {
+          currency: request.fetch(:currency),
+          items: request.fetch(:items).map { |item| item_payload(item) },
+          shippingAmount: request.fetch(:shipping_minor),
+          discountAmount: request.fetch(:discount_minor)
+        })
+        programs_from(data)
+      end
+
+      def summary(operation_id)
+        data = gateway_call(:get, order_path(operation_id), bearer(operation_connection(operation_id)),
+                            read_timeout: QUICK_READ_TIMEOUT)
+        summary_from(data['summary'])
       end
 
       def cancel(operation_id, idempotency_key:)
@@ -158,8 +177,59 @@ module ConnectMarket
         raise Client::Unavailable, 'installments gateway sent an unreadable order', cause: nil
       end
 
-      def gateway_call(method, path, auth, body: nil, idempotency_key: nil)
-        status, data = exchange(method, path, auth, body:, idempotency_key:)
+      # Unknown kinds and unreadable entries are dropped one by one, so one
+      # bad entry does not hide the rest. Only a broken list is an error.
+      def programs_from(data)
+        rows = data.is_a?(Hash) ? data['programs'] : nil
+        raise Client::Unavailable, 'installments gateway sent unreadable programs', cause: nil unless rows.is_a?(Array)
+
+        rows.filter_map { |row| program_from(row) }
+      end
+
+      def program_from(row)
+        return nil unless row.is_a?(Hash) && Client::PROGRAMS.include?(row['program'])
+
+        example = row.fetch('example')
+        raise ArgumentError, 'example is not a hash' unless example.is_a?(Hash)
+
+        { program: row['program'], title: row.fetch('title').to_s, subtitle: row.fetch('subtitle').to_s,
+          example: { plan_title: example.fetch('planTitle').to_s, down_payment: whole(example.fetch('downPayment')),
+                     markup: whole(example.fetch('markup')), total_amount: whole(example.fetch('totalAmount')),
+                     schedule: schedule_from(example.fetch('schedule')) } }
+      rescue KeyError, ArgumentError, TypeError
+        nil
+      end
+
+      def summary_from(value)
+        return nil if value.nil?
+        raise ArgumentError, 'summary is not a hash' unless value.is_a?(Hash) && Client::PROGRAMS.include?(value['program'])
+
+        { partner_title: value.fetch('partnerTitle').to_s, program: value.fetch('program'),
+          plan_title: value.fetch('planTitle').to_s, down_payment: whole(value.fetch('downPayment')),
+          markup: whole(value.fetch('markup')), regular_payment: whole(value.fetch('regularPayment')),
+          last_due_date: Date.iso8601(value.fetch('lastDueDate')).iso8601, total_amount: whole(value.fetch('totalAmount')),
+          schedule: schedule_from(value.fetch('schedule')) }
+      rescue KeyError, ArgumentError, TypeError
+        raise Client::Unavailable, 'installments gateway sent an unreadable summary', cause: nil
+      end
+
+      def schedule_from(rows)
+        raise ArgumentError, 'schedule is not a list' unless rows.is_a?(Array)
+
+        rows.map do |row|
+          { n: whole(row.fetch('n')), due_date: Date.iso8601(row.fetch('dueDate')).iso8601, amount: whole(row.fetch('amount')) }
+        end
+      end
+
+      # Money is whole kopecks from the gateway. A float is refused, not rounded.
+      def whole(value)
+        raise ArgumentError, 'amount is not a whole number' unless value.is_a?(Integer) && value >= 0
+
+        value
+      end
+
+      def gateway_call(method, path, auth, body: nil, idempotency_key: nil, read_timeout: READ_TIMEOUT)
+        status, data = exchange(method, path, auth, body:, idempotency_key:, read_timeout:)
         return data if status.between?(200, 299) && data.is_a?(Hash)
         raise Client::Unavailable, 'installments gateway sent an unreadable answer', cause: nil if status.between?(200, 299)
 
@@ -176,7 +246,7 @@ module ConnectMarket
 
       # Returns the status and the parsed body. A body that is not JSON comes back as nil.
       # Redirects are never followed.
-      def exchange(method, path, auth, body: nil, idempotency_key: nil)
+      def exchange(method, path, auth, body: nil, idempotency_key: nil, read_timeout: READ_TIMEOUT)
         uri = URI("#{@api_uri.to_s.chomp('/')}#{path}")
         request = (method == :get ? Net::HTTP::Get : Net::HTTP::Post).new(uri)
         request['Accept'] = 'application/json'
@@ -188,7 +258,7 @@ module ConnectMarket
         http = Net::HTTP.new(uri.host, uri.port)
         http.use_ssl = true
         http.open_timeout = OPEN_TIMEOUT
-        http.read_timeout = READ_TIMEOUT
+        http.read_timeout = read_timeout
         http.max_retries = 0
         response = http.request(request)
         [response.code.to_i, parse_json(response.body)]

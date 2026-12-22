@@ -6,12 +6,13 @@ module ConnectMarket
     class RequestBuilder
       EXPIRES_IN = 30.minutes.to_i
 
-      def self.call(purchase, account:, return_url:) = new(purchase, account:, return_url:).call
+      def self.call(purchase, account:, return_url:, program: nil) = new(purchase, account:, return_url:, program:).call
 
-      def initialize(purchase, account:, return_url:)
+      def initialize(purchase, account:, return_url:, program: nil)
         @purchase = purchase
         @account = account
         @return_url = return_url
+        @program = program
       end
 
       def call
@@ -26,6 +27,7 @@ module ConnectMarket
 
         {
           merchant_id: @account.merchant_id,
+          program: @program,
           order_reference: @purchase.prefixed_id,
           currency: @purchase.currency,
           items:,
