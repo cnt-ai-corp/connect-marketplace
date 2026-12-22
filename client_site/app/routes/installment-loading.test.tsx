@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadPrograms, startUntilKnown } from '~/lib/installment-request'
 import type { ProgramView } from '~/lib/installment-view'
@@ -180,5 +181,29 @@ describe('installment page while it waits', () => {
     expect(container.querySelector(`a[href="${PAGE_URL}"]`)).toBeNull()
     const submitButton = container.querySelector('button[type="submit"]')
     expect(submitButton?.matches(':disabled')).toBe(false)
+  })
+
+  it('keeps one page heading while the list is loading and after it arrives', async () => {
+    let answer: (list: ProgramView[]) => void = () => {}
+    vi.mocked(loadPrograms).mockReturnValue(
+      new Promise<ProgramView[]>((resolve) => {
+        answer = resolve
+      }) as ReturnType<typeof loadPrograms>,
+    )
+    await render()
+    const headings = () =>
+      [...container.querySelectorAll('h1')].filter((h) => h.textContent === 'Оформление')
+    expect(headings()).toHaveLength(1)
+    await act(async () => {
+      answer(programs)
+    })
+    expect(text()).toContain('Три платежа')
+    expect(headings()).toHaveLength(1)
+  })
+
+  it('renders the same heading on the server, before the browser mounts', () => {
+    const html = renderToString(createElement(Installment))
+    expect(html.split('Оформление').length - 1).toBe(1)
+    expect(html).toContain('min-h-96')
   })
 })

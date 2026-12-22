@@ -167,8 +167,14 @@ export default function Installment() {
     }
   }, [])
 
+  // Same frame as the ready page, so the server render and the first browser render match.
   if (!mounted) {
-    return <div aria-hidden="true" className="h-96 rounded-3xl bg-card md:rounded-[32px]" />
+    return (
+      <section className="mx-auto max-w-[1280px] px-4 pt-6 pb-28 md:pt-12 lg:px-8">
+        <h1 className="font-display text-3xl font-semibold tracking-[-0.04em]">Оформление</h1>
+        <div aria-hidden="true" className="mt-6 min-h-96 rounded-3xl bg-card md:rounded-[32px]" />
+      </section>
+    )
   }
 
   if (lines.length === 0) {
