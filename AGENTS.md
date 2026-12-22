@@ -22,6 +22,8 @@ This repository is **Connect Market**, a closed product built on a fork of Spree
     - **Repeating is safe.** Every write carries an idempotency key. A timeout means the outcome is unknown. Show success only after the server confirms it.
     - **No secrets in a QR code.** It holds no personal data, PIN or ready-made sign-in, and scanning it confirms nothing. The person completes PIN entry, payment and consent on their own device.
 
+Загрузка и встраивание: `deploy/connect-market/docs/design/loading-and-embedding.ru.md`
+
 Area rules live next to the code and load when you work there: `spree/AGENTS.md` (Ruby gems, APIs, RSpec), `packages/AGENTS.md` (TypeScript packages, dashboards, Playwright) and `docs/AGENTS.md` (documentation site). Anything not covered follows standard Ruby on Rails 8.1 and React / TanStack / Vite practice — these files only record what this codebase does differently or what has bitten us before.
 
 ## Plans
