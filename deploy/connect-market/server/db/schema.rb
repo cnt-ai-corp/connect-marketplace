@@ -99,6 +99,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.string "token", null: false
     t.bigint "order_id"
     t.bigint "connect_installment_operation_id"
+    t.boolean "test_buyer", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["order_id"], name: "index_connect_installment_requests_on_order_id"

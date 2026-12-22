@@ -38,6 +38,7 @@ class CreateConnectInstallments < ActiveRecord::Migration[8.1]
       t.string :token, null: false
       t.references :order, index: true
       t.references :connect_installment_operation, index: { name: 'index_installment_requests_on_operation_id' }
+      t.boolean :test_buyer, null: false, default: false
       t.timestamps
     end
     add_index :connect_installment_requests, %i[seller_site_id key], unique: true

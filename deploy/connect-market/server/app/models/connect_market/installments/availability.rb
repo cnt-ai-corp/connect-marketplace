@@ -15,6 +15,7 @@ module ConnectMarket
 
       def call
         return result(:not_configured) if Client.current.nil?
+        return result(:closed) unless Audience.open_to?(@purchase)
 
         seller = SingleSeller.for(@purchase)
         return result(:several_sellers) if seller.nil?

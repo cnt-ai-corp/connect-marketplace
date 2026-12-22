@@ -12,13 +12,18 @@ RSpec.describe ConnectMarket::Installments::Availability do
   end
 
   before do
+    @previous_audience_mode = ConnectMarket::Installments::Audience.mode
+    ConnectMarket::Installments::Audience.mode = 'live'
     ConnectMarket::Installments::Client.adapter = FakeInstallmentsClient.new
     ConnectMarket::Installments::CategoryCode.create!(category:, code: 'electronics')
     stub_const('ConnectMarket::SingleSeller', double('SingleSeller', for: seller))
     account
   end
 
-  after { ConnectMarket::Installments::Client.adapter = nil }
+  after do
+    ConnectMarket::Installments::Client.adapter = nil
+    ConnectMarket::Installments::Audience.mode = @previous_audience_mode
+  end
 
   def check = described_class.call(purchase)
 
@@ -33,6 +38,11 @@ RSpec.describe ConnectMarket::Installments::Availability do
   it 'says not configured when there is no gateway' do
     ConnectMarket::Installments::Client.adapter = nil
     expect(check.reason).to eq(:not_configured)
+  end
+
+  it 'says closed when the audience is off, even if everything else holds' do
+    ConnectMarket::Installments::Audience.mode = 'off'
+    expect(check.reason).to eq(:closed)
   end
 
   it 'says several sellers when the purchase has no single seller' do

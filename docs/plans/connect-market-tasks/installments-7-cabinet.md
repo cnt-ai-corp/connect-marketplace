@@ -1,5 +1,5 @@
 # ТЗ installments-7: рассрочка в кабинете продавца
-Статус: ждёт installments-2b
+Статус: в работе
 Исполнитель: haiku
 Сначала прочитать `installments-0-contract.md`.
 
