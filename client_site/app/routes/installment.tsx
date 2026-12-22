@@ -1,7 +1,7 @@
+import { InstallmentOption } from '@cnt-ai/connect-installments'
 import { type FormEvent, useEffect, useState, useSyncExternalStore } from 'react'
 import type { MetaDescriptor } from 'react-router'
 import { Link } from 'react-router'
-import { InstallmentOption } from '~/components/installments/installment-option'
 import { useCart } from '~/lib/cart'
 import { formatPrice } from '~/lib/format'
 import { type ContactErrors, checkContact } from '~/lib/installment-form'
@@ -226,6 +226,7 @@ export default function Installment() {
                 onSelect={(value) => setProgram(value as Program)}
               />
             ))}
+            <p className="text-xs text-muted">Пример, срок вы выберете на следующем шаге</p>
           </fieldset>
 
           <div className="rounded-3xl bg-card p-6 md:rounded-[32px]">

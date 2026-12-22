@@ -15,6 +15,7 @@ import { getCatalog } from '~/lib/catalog.server'
 import { getSiteConfig } from '~/lib/config.server'
 import { getSite } from '~/lib/site.server'
 import type { Route } from './+types/root'
+import '@cnt-ai/connect-installments/styles.css'
 import './app.css'
 
 export const links: Route.LinksFunction = () => [

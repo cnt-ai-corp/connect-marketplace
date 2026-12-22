@@ -87,6 +87,39 @@ describe('POST /installment/start', () => {
     })
   })
 
+  it('does not forward any amount, price, markup or fee the browser sends', async () => {
+    const MONEY = {
+      amount: 1,
+      total: 1,
+      total_amount: 1,
+      price: 1,
+      sum: 1,
+      markup: 0,
+      commission: 0,
+      fee: 0,
+    }
+    const fetchMock = marketplace(created)
+    await action(
+      post({
+        ...BODY,
+        ...MONEY,
+        items: [{ variant_id: 'var_1', quantity: 2, ...MONEY }],
+        contact: { ...BODY.contact, ...MONEY },
+      }),
+    )
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toEqual({
+      key: KEY,
+      items: [{ variant_id: 'var_1', quantity: 2 }],
+      contact: {
+        name: 'Анна Петрова',
+        phone: '+79990000000',
+        address: 'Москва, Тверская 1',
+        comment: '',
+      },
+    })
+  })
+
   it('answers with the redirect only, and puts the token in an HttpOnly cookie', async () => {
     marketplace(created)
     const response = await action(post(BODY))

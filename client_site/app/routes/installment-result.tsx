@@ -1,9 +1,8 @@
+import { InstallmentDeclined, InstallmentResult } from '@cnt-ai/connect-installments'
 import { type ReactNode, useEffect, useState } from 'react'
 import type { MetaDescriptor } from 'react-router'
 import { useLoaderData, useRouteLoaderData } from 'react-router'
 import { ChatLinks } from '~/components/chat-links'
-import { InstallmentDeclined } from '~/components/installments/installment-declined'
-import { InstallmentResult } from '~/components/installments/installment-result'
 import { ResultCard } from '~/components/installments/result-card'
 import { useCart } from '~/lib/cart'
 import { installmentStatus, readInstallmentToken, readPreviewCode } from '~/lib/installment.server'
@@ -49,7 +48,7 @@ export function meta({ matches }: Route.MetaArgs): MetaDescriptor[] {
 }
 
 // Chooses the block for the state. Nothing here offers a payment button.
-function outcome(view: ResultView): ReactNode {
+function outcome(view: ResultView, siteUrl: string): ReactNode {
   if (view === null) return <ResultCard {...resultCopy(view)} />
   const copy = resultCopy(view)
 
@@ -57,7 +56,14 @@ function outcome(view: ResultView): ReactNode {
     const summary = toSummary(view.summary)
     if (summary && view.order_number) {
       return (
-        <InstallmentResult merchantReference={view.order_number} summary={summary} continueUrl="" />
+        <>
+          <h1 className="sr-only">Рассрочка</h1>
+          <InstallmentResult
+            merchantReference={view.order_number}
+            summary={summary}
+            continueUrl={`${siteUrl}/catalog`}
+          />
+        </>
       )
     }
     return <ResultCard {...copy} orderNumber={view.order_number} />
@@ -67,12 +73,10 @@ function outcome(view: ResultView): ReactNode {
     const continueUrl = httpsUrl(view.continue_url)
     if (continueUrl) {
       return (
-        <div className="rounded-3xl bg-card p-6 text-center md:rounded-[32px]">
-          <h1 className="font-display text-3xl font-semibold tracking-[-0.04em]">
-            Рассрочка не оформлена, заказ сохранён
-          </h1>
+        <>
+          <h1 className="sr-only">Рассрочка</h1>
           <InstallmentDeclined state="open" resumeUrl={continueUrl} />
-        </div>
+        </>
       )
     }
     return <ResultCard {...copy} />
@@ -80,12 +84,13 @@ function outcome(view: ResultView): ReactNode {
 
   if (view.status === 'declined') {
     return (
-      <div className="rounded-3xl bg-card p-6 text-center md:rounded-[32px]">
-        <h1 className="font-display text-3xl font-semibold tracking-[-0.04em]">
-          Рассрочка не оформлена
-        </h1>
+      <>
+        <h1 className="sr-only">Рассрочка</h1>
         <InstallmentDeclined state="closed" />
-      </div>
+        <a href="/cart" className="mt-6 inline-block rounded-full bg-ink px-6 py-3 text-white">
+          Вернуться в корзину
+        </a>
+      </>
     )
   }
 
@@ -144,7 +149,7 @@ export default function InstallmentResultPage() {
 
   return (
     <section className="mx-auto max-w-2xl px-4 pt-16 pb-24">
-      {outcome(view)}
+      {outcome(view, config.siteUrl)}
       <div className="mx-auto mt-10 max-w-sm">
         <ChatLinks config={config} message={CHAT_MESSAGE} />
       </div>

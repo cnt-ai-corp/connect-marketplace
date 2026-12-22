@@ -10,12 +10,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@react-router/node": "^8.5.5",
-    "@react-router/serve": "^8.5.5",
-    "@spree/sdk": "npm:@cnt-ai/market-sdk@6.0.700",
+    "@cnt-ai/connect-installments": "file:vendor/cnt-ai-connect-installments-0.1.0.tgz",
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/montserrat": "^5.3.1",
+    "@react-router/node": "^8.5.5",
+    "@react-router/serve": "^8.5.5",
+    "@spree/sdk": "npm:@cnt-ai/market-sdk@6.0.700",
     "isbot": "^5.1.36",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

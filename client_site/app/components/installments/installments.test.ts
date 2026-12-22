@@ -1,10 +1,11 @@
+import {
+  InstallmentDeclined,
+  InstallmentOption,
+  InstallmentResult,
+} from '@cnt-ai/connect-installments'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { InstallmentDeclined } from '~/components/installments/installment-declined'
-import { InstallmentOption } from '~/components/installments/installment-option'
-import { InstallmentResult } from '~/components/installments/installment-result'
-import { PriceRows } from '~/components/installments/price-rows'
 
 const SCHEDULE = [
   { n: 1, dueDate: '2026-01-05', amount: 600000 },
@@ -44,15 +45,12 @@ function html(element: Parameters<typeof renderToStaticMarkup>[0]) {
 }
 
 describe('InstallmentOption', () => {
-  it('is a real radio input, checked when chosen, with the schedule and the example note', () => {
+  it('is a radio input with the name and value, checked when chosen', () => {
     const markup = html(createElement(InstallmentOption, OPTION))
     expect(markup).toContain('type="radio"')
     expect(markup).toContain('name="program"')
     expect(markup).toContain('value="bnpl"')
     expect(markup).toMatch(/<input[^>]*checked=""/)
-    expect(markup).toContain('Пример, срок вы выберете на следующем шаге')
-    expect(markup).toContain('5 января')
-    expect(markup).toContain('19 января')
   })
 
   it('is unchecked and disabled when asked', () => {
@@ -62,88 +60,75 @@ describe('InstallmentOption', () => {
     expect(markup).not.toMatch(/<input[^>]*checked=""/)
     expect(markup).toMatch(/<input[^>]*disabled=""/)
   })
+
+  it('shows no markup line when the markup is zero', () => {
+    const markup = html(createElement(InstallmentOption, OPTION))
+    expect(markup).not.toContain('Наценка')
+  })
+
+  it('shows the markup together with the total when the markup is above zero', () => {
+    const markup = html(
+      createElement(InstallmentOption, {
+        ...OPTION,
+        example: { ...OPTION.example, markup: 288000, totalAmount: 5088000 },
+      }),
+    )
+    expect(markup).toContain('Наценка 2\u00a0880\u00a0₽, итого 50\u00a0880\u00a0₽')
+  })
 })
 
 describe('InstallmentResult', () => {
-  it('shows the order, the partner, the schedule and the total from the summary', () => {
+  it('shows the order number and the partner from the summary', () => {
     const markup = html(
       createElement(InstallmentResult, {
         merchantReference: 'R-1042',
         summary: SUMMARY,
-        continueUrl: '',
+        continueUrl: 'https://shop.test/catalog',
       }),
     )
     expect(markup).toContain('Заказ R-1042 оформлен в рассрочку')
-    expect(markup).toContain('Партнёр: Партнёр')
-    expect(markup).toContain('19 января')
-    expect(markup).not.toContain('Продолжить')
+    expect(markup).toContain('Партнёр')
   })
 
-  it('shows the continue link only when one is given', () => {
-    const markup = html(
+  it('shows the continue link only for an https address', () => {
+    const secure = html(
       createElement(InstallmentResult, {
         merchantReference: 'R-1',
         summary: SUMMARY,
-        continueUrl: 'https://pay.test/x',
+        continueUrl: 'https://shop.test/catalog',
       }),
     )
-    expect(markup).toContain('href="https://pay.test/x"')
-    expect(markup).toContain('Продолжить')
-  })
-})
+    expect(secure).toContain('href="https://shop.test/catalog"')
+    expect(secure).toContain('Продолжить покупки')
 
-describe('price rows', () => {
-  // Копейки: 5 088 000 итого, наценка 288 000 → цена 48 000, наценка 2 880, итого 50 880 ₽.
-  const TOTAL = 5088000
-  const MARKUP = 288000
-
-  it('shows the price before markup, the markup and the total in roubles', () => {
-    const markup = html(createElement(PriceRows, { totalAmount: TOTAL, markup: MARKUP }))
-    expect(markup).toContain('48\u00a0000\u00a0₽')
-    expect(markup).toContain('2\u00a0880\u00a0₽')
-    expect(markup).toContain('50\u00a0880\u00a0₽')
-    expect(markup).toContain('Цена')
-    expect(markup).toContain('Наценка')
-    expect(markup).toContain('Итого')
-  })
-
-  it('writes «Нет» for a zero markup, and the price equals the total', () => {
-    const markup = html(createElement(PriceRows, { totalAmount: TOTAL, markup: 0 }))
-    expect(markup).toContain('Нет')
-    expect(markup.split('50\u00a0880\u00a0₽').length - 1).toBe(2)
-  })
-
-  it('shows the same rows inside an option card', () => {
-    const markup = html(
-      createElement(InstallmentOption, {
-        ...OPTION,
-        example: { ...OPTION.example, totalAmount: TOTAL, markup: MARKUP },
-      }),
-    )
-    expect(markup).toContain('48\u00a0000\u00a0₽')
-    expect(markup).toContain('Пример, срок вы выберете на следующем шаге')
-  })
-
-  it('shows the total once in the result summary', () => {
-    const markup = html(
-      createElement(InstallmentResult, {
-        merchantReference: 'R-7',
-        summary: { ...SUMMARY, totalAmount: TOTAL, markup: MARKUP },
-        continueUrl: '',
-      }),
-    )
-    expect(markup.split('Итого').length - 1).toBe(1)
-    expect(markup).toContain('48\u00a0000\u00a0₽')
-    expect(markup).toContain('50\u00a0880\u00a0₽')
+    for (const continueUrl of ['http://shop.test/catalog', '/catalog', 'javascript:alert(1)']) {
+      const markup = html(
+        createElement(InstallmentResult, {
+          merchantReference: 'R-1',
+          summary: SUMMARY,
+          continueUrl,
+        }),
+      )
+      expect(markup).not.toContain('href=')
+    }
   })
 })
 
 describe('InstallmentDeclined', () => {
-  it('offers the resume link only in the open state and only when a URL is given', () => {
-    expect(
-      html(createElement(InstallmentDeclined, { state: 'open', resumeUrl: 'https://pay.test/x' })),
-    ).toContain('href="https://pay.test/x"')
-    expect(html(createElement(InstallmentDeclined, { state: 'open' }))).not.toContain('href=')
+  it('offers the resume link in the open state when the address is https', () => {
+    const markup = html(
+      createElement(InstallmentDeclined, { state: 'open', resumeUrl: 'https://pay.test/x' }),
+    )
+    expect(markup).toContain('href="https://pay.test/x"')
+    expect(markup).toContain('Продолжить')
+  })
+
+  it('offers no link in the open state without an address or with a non-https one', () => {
+    for (const resumeUrl of [undefined, 'http://pay.test/x', '/x']) {
+      const markup = html(createElement(InstallmentDeclined, { state: 'open', resumeUrl }))
+      expect(markup).not.toContain('href=')
+      expect(markup).not.toContain('Продолжить')
+    }
   })
 
   it('says the purchase is being checked, with no payment button, in the processing state', () => {
@@ -152,9 +137,9 @@ describe('InstallmentDeclined', () => {
     expect(markup).not.toContain('href=')
   })
 
-  it('says the order is kept and offers the cart in the closed state', () => {
+  it('says the order is kept and offers no payment button in the closed state', () => {
     const markup = html(createElement(InstallmentDeclined, { state: 'closed' }))
-    expect(markup).toContain('Заказ сохранён. Выберите другой способ.')
-    expect(markup).toContain('href="/cart"')
+    expect(markup).toContain('Выберите другой способ оплаты.')
+    expect(markup).not.toContain('href=')
   })
 })
