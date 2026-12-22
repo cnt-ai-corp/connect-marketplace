@@ -1,5 +1,47 @@
 {
   "connect_market": {
+    "installments": {
+      "title": "Installments",
+      "description": "Sell in installments through a partner. The partner decides on each application.",
+      "status": {
+        "none": "Not connected",
+        "pending": "Under review",
+        "approved": "Approved",
+        "suspended": "Suspended"
+      },
+      "connect": {
+        "button": "Connect shop",
+        "hint": "The partner's page opens. Fill in your shop details there.",
+        "unavailable": "Installments are coming soon"
+      },
+      "enabled": {
+        "label": "Accept installments",
+        "help": "You can switch this on once the application is approved."
+      },
+      "sections": {
+        "title": "Site sections",
+        "empty": "Your site has no sections yet.",
+        "allowed": "Available in installments",
+        "not_allowed": "Not available"
+      },
+      "disconnect": {
+        "button": "Disconnect",
+        "confirm_title": "Disconnect installments?",
+        "confirm_message": "New purchases will stop offering installments. If unfinished installment purchases remain, the shop stays connected.",
+        "confirm_action": "Disconnect"
+      },
+      "messages": {
+        "enabled": "Installments switched on",
+        "disabled": "Installments switched off",
+        "disconnected": "Installments disconnected",
+        "invalid_url": "Could not open the partner's page. Try again."
+      },
+      "results": {
+        "connected": "Your shop is connected to installments. You can switch them on now.",
+        "denied": "The connection was cancelled.",
+        "failed": "Could not connect your shop. Try again."
+      }
+    },
     "api_keys": {
       "title": "API keys and integrations",
       "description": "Connect your own tools to this seller account. Each key acts for this seller with the permissions you choose.",

@@ -1,4 +1,48 @@
 {
+  "connect_market": {
+    "installments": {
+      "title": "Paiement en plusieurs fois",
+      "description": "Vendez en plusieurs fois via un partenaire. C'est le partenaire qui décide de chaque demande.",
+      "status": {
+        "none": "Non connectée",
+        "pending": "En cours d'examen",
+        "approved": "Approuvée",
+        "suspended": "Suspendue"
+      },
+      "connect": {
+        "button": "Connecter la boutique",
+        "hint": "La page du partenaire va s'ouvrir. Saisissez-y les informations de votre boutique.",
+        "unavailable": "Le paiement en plusieurs fois arrive bientôt"
+      },
+      "enabled": {
+        "label": "Accepter le paiement en plusieurs fois",
+        "help": "Vous pourrez l'activer une fois la demande approuvée."
+      },
+      "sections": {
+        "title": "Rubriques du site",
+        "empty": "Votre site n'a pas encore de rubriques.",
+        "allowed": "Disponible en plusieurs fois",
+        "not_allowed": "Non disponible"
+      },
+      "disconnect": {
+        "button": "Déconnecter",
+        "confirm_title": "Déconnecter le paiement en plusieurs fois ?",
+        "confirm_message": "Les nouveaux achats ne proposeront plus le paiement en plusieurs fois. S'il reste des achats en cours, la boutique reste connectée.",
+        "confirm_action": "Déconnecter"
+      },
+      "messages": {
+        "enabled": "Paiement en plusieurs fois activé",
+        "disabled": "Paiement en plusieurs fois désactivé",
+        "disconnected": "Paiement en plusieurs fois déconnecté",
+        "invalid_url": "La page du partenaire n'a pas pu s'ouvrir. Réessayez."
+      },
+      "results": {
+        "connected": "La boutique est connectée au paiement en plusieurs fois. Vous pouvez l'activer maintenant.",
+        "denied": "La connexion a été annulée.",
+        "failed": "La boutique n'a pas pu être connectée. Réessayez."
+      }
+    }
+  },
   "admin": {
     "app_name": "Connect Market",
     "company_memberships": {

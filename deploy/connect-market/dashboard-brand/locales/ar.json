@@ -1,4 +1,48 @@
 {
+  "connect_market": {
+    "installments": {
+      "title": "التقسيط",
+      "description": "بِع بالتقسيط عبر شريك. يقرر الشريك في كل طلب.",
+      "status": {
+        "none": "غير مرتبط",
+        "pending": "قيد المراجعة",
+        "approved": "مُعتمد",
+        "suspended": "موقوف"
+      },
+      "connect": {
+        "button": "ربط المتجر",
+        "hint": "ستُفتح صفحة الشريك. أدخل بيانات متجرك هناك.",
+        "unavailable": "التقسيط قريبًا"
+      },
+      "enabled": {
+        "label": "قبول التقسيط",
+        "help": "يمكنك تفعيله بعد اعتماد الطلب."
+      },
+      "sections": {
+        "title": "أقسام الموقع",
+        "empty": "لا توجد أقسام في موقعك بعد.",
+        "allowed": "متاح للتقسيط",
+        "not_allowed": "غير متاح"
+      },
+      "disconnect": {
+        "button": "فصل",
+        "confirm_title": "فصل التقسيط؟",
+        "confirm_message": "لن تُعرض الدفعات بالتقسيط في المشتريات الجديدة. إذا بقيت مشتريات تقسيط غير مكتملة، يبقى المتجر مرتبطًا.",
+        "confirm_action": "فصل"
+      },
+      "messages": {
+        "enabled": "تم تفعيل التقسيط",
+        "disabled": "تم إيقاف التقسيط",
+        "disconnected": "تم فصل التقسيط",
+        "invalid_url": "تعذّر فتح صفحة الشريك. حاول مرة أخرى."
+      },
+      "results": {
+        "connected": "تم ربط المتجر بالتقسيط. يمكنك تفعيله الآن.",
+        "denied": "تم إلغاء الربط.",
+        "failed": "تعذّر ربط المتجر. حاول مرة أخرى."
+      }
+    }
+  },
   "admin": {
     "app_name": "Connect Market",
     "company_memberships": {

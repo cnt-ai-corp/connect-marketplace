@@ -1,4 +1,48 @@
 {
+  "connect_market": {
+    "installments": {
+      "title": "Pagos a plazos",
+      "description": "Venda a plazos a través de un socio. El socio decide sobre la solicitud.",
+      "status": {
+        "none": "No conectada",
+        "pending": "En revisión",
+        "approved": "Aprobada",
+        "suspended": "Suspendida"
+      },
+      "connect": {
+        "button": "Conectar tienda",
+        "hint": "Se abrirá la página del socio. Complete allí los datos de su tienda.",
+        "unavailable": "Los pagos a plazos llegarán pronto"
+      },
+      "enabled": {
+        "label": "Aceptar pagos a plazos",
+        "help": "Puede activarlo cuando la solicitud esté aprobada."
+      },
+      "sections": {
+        "title": "Secciones del sitio",
+        "empty": "Su sitio todavía no tiene secciones.",
+        "allowed": "Disponible a plazos",
+        "not_allowed": "No disponible"
+      },
+      "disconnect": {
+        "button": "Desconectar",
+        "confirm_title": "¿Desconectar los pagos a plazos?",
+        "confirm_message": "Las nuevas compras dejarán de ofrecer pagos a plazos. Si quedan compras a plazos sin terminar, la tienda seguirá conectada.",
+        "confirm_action": "Desconectar"
+      },
+      "messages": {
+        "enabled": "Pagos a plazos activados",
+        "disabled": "Pagos a plazos desactivados",
+        "disconnected": "Pagos a plazos desconectados",
+        "invalid_url": "No se pudo abrir la página del socio. Inténtelo de nuevo."
+      },
+      "results": {
+        "connected": "La tienda está conectada a los pagos a plazos. Ya puede activarlos.",
+        "denied": "La conexión se canceló.",
+        "failed": "No se pudo conectar la tienda. Inténtelo de nuevo."
+      }
+    }
+  },
   "admin": {
     "app_name": "Connect Market",
     "company_memberships": {

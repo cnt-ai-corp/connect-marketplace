@@ -1,4 +1,48 @@
 {
+  "connect_market": {
+    "installments": {
+      "title": "分割払い",
+      "description": "パートナー経由で分割払いを販売できます。申し込みの審査はパートナーが行います。",
+      "status": {
+        "none": "未接続",
+        "pending": "審査中",
+        "approved": "承認済み",
+        "suspended": "停止中"
+      },
+      "connect": {
+        "button": "ストアを接続",
+        "hint": "パートナーのページが開きます。ストアの情報をそこで入力してください。",
+        "unavailable": "分割払いは近日公開予定です"
+      },
+      "enabled": {
+        "label": "分割払いを受け付ける",
+        "help": "申し込みが承認されたらオンにできます。"
+      },
+      "sections": {
+        "title": "サイトのカテゴリ",
+        "empty": "サイトにカテゴリがまだありません。",
+        "allowed": "分割払い対象",
+        "not_allowed": "対象外"
+      },
+      "disconnect": {
+        "button": "接続を解除",
+        "confirm_title": "分割払いの接続を解除しますか？",
+        "confirm_message": "新しい購入では分割払いを提供しなくなります。未完了の分割払い購入が残っている場合、ストアは接続されたままです。",
+        "confirm_action": "解除"
+      },
+      "messages": {
+        "enabled": "分割払いをオンにしました",
+        "disabled": "分割払いをオフにしました",
+        "disconnected": "分割払いの接続を解除しました",
+        "invalid_url": "パートナーのページを開けませんでした。もう一度お試しください。"
+      },
+      "results": {
+        "connected": "ストアが分割払いに接続されました。オンにできます。",
+        "denied": "接続はキャンセルされました。",
+        "failed": "ストアを接続できませんでした。もう一度お試しください。"
+      }
+    }
+  },
   "admin": {
     "app_name": "Connect Market",
     "company_memberships": {

@@ -1,4 +1,48 @@
 {
+  "connect_market": {
+    "installments": {
+      "title": "Ratenzahlung",
+      "description": "Verkaufen Sie in Raten über einen Partner. Über den Antrag entscheidet der Partner.",
+      "status": {
+        "none": "Nicht verbunden",
+        "pending": "In Prüfung",
+        "approved": "Genehmigt",
+        "suspended": "Ausgesetzt"
+      },
+      "connect": {
+        "button": "Shop verbinden",
+        "hint": "Die Seite des Partners öffnet sich. Tragen Sie dort die Shopdaten ein.",
+        "unavailable": "Ratenzahlung kommt bald"
+      },
+      "enabled": {
+        "label": "Ratenzahlung annehmen",
+        "help": "Sie können sie einschalten, sobald der Antrag genehmigt ist."
+      },
+      "sections": {
+        "title": "Bereiche der Website",
+        "empty": "Ihre Website hat noch keine Bereiche.",
+        "allowed": "Für Raten verfügbar",
+        "not_allowed": "Nicht verfügbar"
+      },
+      "disconnect": {
+        "button": "Trennen",
+        "confirm_title": "Ratenzahlung trennen?",
+        "confirm_message": "Neue Käufe bieten keine Ratenzahlung mehr an. Solange offene Ratenkäufe bestehen, bleibt der Shop verbunden.",
+        "confirm_action": "Trennen"
+      },
+      "messages": {
+        "enabled": "Ratenzahlung eingeschaltet",
+        "disabled": "Ratenzahlung ausgeschaltet",
+        "disconnected": "Ratenzahlung getrennt",
+        "invalid_url": "Die Seite des Partners konnte nicht geöffnet werden. Versuchen Sie es erneut."
+      },
+      "results": {
+        "connected": "Der Shop ist mit der Ratenzahlung verbunden. Sie können sie jetzt einschalten.",
+        "denied": "Die Verbindung wurde abgebrochen.",
+        "failed": "Der Shop konnte nicht verbunden werden. Versuchen Sie es erneut."
+      }
+    }
+  },
   "admin": {
     "app_name": "Connect Market",
     "company_memberships": {

@@ -1,4 +1,48 @@
 {
+  "connect_market": {
+    "installments": {
+      "title": "Raty",
+      "description": "Sprzedawajcie na raty przez partnera. Decyzję o wniosku podejmuje partner.",
+      "status": {
+        "none": "Niepodłączona",
+        "pending": "W rozpatrywaniu",
+        "approved": "Zatwierdzona",
+        "suspended": "Wstrzymana"
+      },
+      "connect": {
+        "button": "Podłącz sklep",
+        "hint": "Otworzy się strona partnera. Wpiszcie tam dane sklepu.",
+        "unavailable": "Raty pojawią się wkrótce"
+      },
+      "enabled": {
+        "label": "Przyjmuj raty",
+        "help": "Można je włączyć, gdy wniosek zostanie zatwierdzony."
+      },
+      "sections": {
+        "title": "Działy strony",
+        "empty": "Wasza strona nie ma jeszcze działów.",
+        "allowed": "Dostępne na raty",
+        "not_allowed": "Niedostępne"
+      },
+      "disconnect": {
+        "button": "Odłącz",
+        "confirm_title": "Odłączyć raty?",
+        "confirm_message": "Nowe zakupy przestaną oferować raty. Jeśli zostały niezakończone zakupy na raty, sklep pozostanie podłączony.",
+        "confirm_action": "Odłącz"
+      },
+      "messages": {
+        "enabled": "Raty włączone",
+        "disabled": "Raty wyłączone",
+        "disconnected": "Raty odłączone",
+        "invalid_url": "Nie udało się otworzyć strony partnera. Spróbujcie ponownie."
+      },
+      "results": {
+        "connected": "Sklep jest podłączony do rat. Możecie je teraz włączyć.",
+        "denied": "Połączenie zostało anulowane.",
+        "failed": "Nie udało się podłączyć sklepu. Spróbujcie ponownie."
+      }
+    }
+  },
   "admin": {
     "app_name": "Connect Market",
     "company_memberships": {

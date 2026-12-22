@@ -1,4 +1,48 @@
 {
+  "connect_market": {
+    "installments": {
+      "title": "分期付款",
+      "description": "通过合作方提供分期付款销售。申请由合作方审核。",
+      "status": {
+        "none": "未接入",
+        "pending": "审核中",
+        "approved": "已通过",
+        "suspended": "已暂停"
+      },
+      "connect": {
+        "button": "接入店铺",
+        "hint": "将打开合作方页面，请在那里填写店铺信息。",
+        "unavailable": "分期付款即将上线"
+      },
+      "enabled": {
+        "label": "接受分期付款",
+        "help": "申请通过后即可开启。"
+      },
+      "sections": {
+        "title": "网站分区",
+        "empty": "您的网站还没有分区。",
+        "allowed": "可分期",
+        "not_allowed": "不可分期"
+      },
+      "disconnect": {
+        "button": "断开",
+        "confirm_title": "断开分期付款？",
+        "confirm_message": "新购买将不再提供分期付款。如果仍有未完成的分期购买，店铺将保持接入。",
+        "confirm_action": "断开"
+      },
+      "messages": {
+        "enabled": "已开启分期付款",
+        "disabled": "已关闭分期付款",
+        "disconnected": "已断开分期付款",
+        "invalid_url": "无法打开合作方页面，请重试。"
+      },
+      "results": {
+        "connected": "店铺已接入分期付款，现在可以开启。",
+        "denied": "已取消接入。",
+        "failed": "店铺接入失败，请重试。"
+      }
+    }
+  },
   "admin": {
     "app_name": "Connect Market",
     "company_memberships": {

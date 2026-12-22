@@ -1,4 +1,48 @@
 {
+  "connect_market": {
+    "installments": {
+      "title": "Trả góp",
+      "description": "Bán trả góp qua đối tác. Đối tác quyết định từng đơn đăng ký.",
+      "status": {
+        "none": "Chưa kết nối",
+        "pending": "Đang xét duyệt",
+        "approved": "Đã duyệt",
+        "suspended": "Tạm dừng"
+      },
+      "connect": {
+        "button": "Kết nối cửa hàng",
+        "hint": "Trang của đối tác sẽ mở ra. Hãy nhập thông tin cửa hàng ở đó.",
+        "unavailable": "Trả góp sẽ sớm có"
+      },
+      "enabled": {
+        "label": "Nhận trả góp",
+        "help": "Bạn có thể bật khi đơn đăng ký đã được duyệt."
+      },
+      "sections": {
+        "title": "Danh mục trên website",
+        "empty": "Website của bạn chưa có danh mục nào.",
+        "allowed": "Có thể trả góp",
+        "not_allowed": "Không áp dụng"
+      },
+      "disconnect": {
+        "button": "Ngắt kết nối",
+        "confirm_title": "Ngắt kết nối trả góp?",
+        "confirm_message": "Các đơn mới sẽ không còn trả góp. Nếu còn giao dịch trả góp chưa hoàn tất, cửa hàng vẫn được kết nối.",
+        "confirm_action": "Ngắt kết nối"
+      },
+      "messages": {
+        "enabled": "Đã bật trả góp",
+        "disabled": "Đã tắt trả góp",
+        "disconnected": "Đã ngắt kết nối trả góp",
+        "invalid_url": "Không mở được trang của đối tác. Vui lòng thử lại."
+      },
+      "results": {
+        "connected": "Cửa hàng đã kết nối trả góp. Bây giờ bạn có thể bật.",
+        "denied": "Đã hủy kết nối.",
+        "failed": "Không kết nối được cửa hàng. Vui lòng thử lại."
+      }
+    }
+  },
   "admin": {
     "app_name": "Connect Market",
     "company_memberships": {

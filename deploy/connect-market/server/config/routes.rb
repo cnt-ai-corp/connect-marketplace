@@ -32,6 +32,9 @@ Rails.application.routes.draw do
     delete 'site/sections/:id', to: 'seller_site_sections#destroy'
     get 'products/:id/placement', to: 'seller_product_placements#show'
     put 'products/:id/placement', to: 'seller_product_placements#update'
+
+    get 'installments', to: 'seller_installments#show'
+    patch 'installments', to: 'seller_installments#update'
   end
 
   post '/api/v3/seller/mcp', to: 'connect_market/seller_mcp#create'
