@@ -30,7 +30,8 @@ module ConnectMarket
 
         case operation.state
         when 'signed', 'review'
-          @session.process
+          # Only a pending session moves on: a completed one must not go back.
+          @session.process if @session.can_process?
           Hold.extend(@session)
         when 'completed' then place_order(operation)
         when 'declined'

@@ -42,7 +42,13 @@ module ConnectMarket
         raise Spree::Core::GatewayError, message('unavailable') unless availability.ok?
 
         fingerprint = Fingerprint.for(order)
-        open_sessions = order.payment_sessions.where(payment_method: self, status: OPEN_STATUSES).order(:id).to_a
+        # The gateway may have moved on since the last reading: a buyer who
+        # signed, or the gateway that completed the contract, must be seen
+        # before any old contract is canceled.
+        open_payment_sessions(order).each { |session| synchronize(session) }
+        raise Spree::Core::GatewayError, message('already_placed') if order.completed?
+
+        open_sessions = open_payment_sessions(order)
         reusable = open_sessions.find { |session| reusable?(session, fingerprint) }
         open_sessions.each { |session| retire(session) unless session == reusable }
         return reusable if reusable
@@ -197,16 +203,33 @@ module ConnectMarket
         end
       end
 
+      def open_payment_sessions(owner)
+        owner.payment_sessions.where(payment_method: self, status: OPEN_STATUSES).order(:id).to_a
+      end
+
+      def synchronize(session)
+        Sync.call(session)
+      rescue Client::Unavailable
+        raise Spree::Core::GatewayError, message('busy')
+      end
+
+      # A contract the buyer signed or the gateway is still settling is kept
+      # whatever the time: the buyer may already have paid it. An open one is
+      # kept only while its time has not run out.
       def reusable?(session, fingerprint)
         operation = session.installment_operation
-        operation.present? && operation.fingerprint == fingerprint && !session.expired?
+        return false if operation.nil? || operation.fingerprint != fingerprint
+
+        operation.state.in?(%w[signed completed review canceling]) || (operation.state == 'open' && !session.expired?)
       end
 
       # Closes an earlier open session of this cart. Its operation is canceled
-      # at the gateway first, so the buyer can never pay two contracts.
+      # at the gateway first, so the buyer can never pay two contracts. A
+      # cancel the gateway is still settling is not repeated.
       def retire(session)
         operation = session.installment_operation
         return session.cancel if operation.nil?
+        raise Spree::Core::GatewayError, message('busy') if operation.state == 'canceling'
 
         outcome = remote_cancel(operation, "#{session.prefixed_id}-cancel")
         raise Spree::Core::GatewayError, message('busy') unless outcome == :canceled

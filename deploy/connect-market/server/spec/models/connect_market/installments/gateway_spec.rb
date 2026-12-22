@@ -177,6 +177,73 @@ RSpec.describe ConnectMarket::Installments::Gateway do
     end
   end
 
+  describe 'an earlier contract before a new one is opened' do
+    let!(:first) { gateway.create_payment_session(order: order) }
+
+    it 'keeps a contract the buyer signed meanwhile, even after its 30 minutes ran out' do
+      client.set(first.external_id, state: 'signed')
+      first.update!(expires_at: 1.minute.ago)
+
+      expect(gateway.create_payment_session(order: order.reload).id).to eq(first.id)
+      expect(client.calls.map(&:first)).not_to include(:cancel)
+    end
+
+    it 'keeps a contract the gateway is still settling, and does not cancel it again' do
+      order.line_items.first.update!(quantity: 2)
+      client.set(first.external_id, state: 'canceling')
+
+      expect { gateway.create_payment_session(order: order.reload) }
+        .to raise_error(Spree::Core::GatewayError, /Предыдущая/)
+      expect(client.calls.map(&:first)).not_to include(:cancel)
+    end
+
+    it 'cancels an open contract whose time ran out and opens a new one' do
+      first.update!(expires_at: 1.minute.ago)
+
+      second = gateway.create_payment_session(order: order.reload)
+      expect(second.id).not_to eq(first.id)
+      expect(first.reload.status).to eq('canceled')
+    end
+
+    it 'does not cancel a contract the gateway has already declined' do
+      order.line_items.first.update!(quantity: 2)
+      client.set(first.external_id, state: 'declined')
+
+      second = gateway.create_payment_session(order: order.reload)
+      expect(second).to be_persisted
+      expect(client.calls.map(&:first)).not_to include(:cancel)
+    end
+
+    it 'raises busy when the gateway cannot be read first' do
+      client.unavailable!
+
+      expect { gateway.create_payment_session(order: order.reload) }
+        .to raise_error(Spree::Core::GatewayError, /Предыдущая/)
+    end
+
+    it 'refuses with already placed when the gateway completed the contract meanwhile' do
+      client.set(first.external_id, state: 'completed')
+
+      expect { gateway.create_payment_session(order: order.reload) }
+        .to raise_error(Spree::Core::GatewayError, /Заказ уже оформлен/)
+    end
+  end
+
+  describe 'canceling a paid contract' do
+    it 'records a requested refund when the gateway answers pending' do
+      session = gateway.create_payment_session(order: order)
+      session.settle_payment!(captured: true)
+      payment = session.reload.own_payment
+      client.cancel_result = :pending
+
+      result = gateway.cancel(session.external_id, payment, refund: true)
+
+      expect(result).to be_success
+      expect(result).to be_requested
+      expect(payment.refunds.last.status).to eq('requested')
+    end
+  end
+
   describe 'payment settlement helpers' do
     it 'does not capture money on its own: capture only confirms the operation' do
       expect(gateway.capture(nil, 'fake-1').success?).to be(true)

@@ -116,6 +116,43 @@ RSpec.describe ConnectMarket::Installments::Sync do
     expect(unwind_calls).to eq([[session, { reason: :paid_otherwise }]])
   end
 
+  it 'keeps the operation blocked and holds the stock when the order cannot be placed' do
+    order.line_items.destroy_all
+
+    sync!('completed')
+
+    expect(order.reload.completed?).to be(false)
+    expect(session.installment_operation.reload.blocked_at).to be_present
+    expect(hold_calls).to include(session)
+  end
+
+  it 'does not release the reservation of a newer contract when an old one is canceled late' do
+    order.line_items.first.update!(quantity: 2)
+    newer = gateway.create_payment_session(order: order.reload)
+    expect(newer.id).not_to eq(session.id)
+
+    client.set(operation_id, state: 'canceled')
+    expect(Spree::StockReservations::Release).not_to receive(:call)
+
+    described_class.call(session.reload)
+  end
+
+  it 'places a signed contract even after the seller account was switched off' do
+    client.set(operation_id, state: 'signed')
+    described_class.call(session)
+    ConnectMarket::Installments::Account.find_by!(seller:).update!(enabled: false)
+
+    sync!('completed')
+    expect(order.reload.completed?).to be(true)
+  end
+
+  it 'never moves a completed session back to processing on a later review state' do
+    session.update_columns(status: 'completed')
+
+    expect { sync!('review') }.not_to raise_error
+    expect(session.status).to eq('completed')
+  end
+
   it 'moves a requested void to void_succeeded when the operation is canceled' do
     payment = create(:payment, order:, payment_method: gateway, response_code: operation_id,
                                amount: session.amount, status: 'requested', requested_action: 'void')

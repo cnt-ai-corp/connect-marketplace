@@ -4,6 +4,7 @@ en:
       errors:
         unavailable: Installments are not available for this order right now.
         busy: The previous installment is still being arranged. Try again later.
+        already_placed: The order is already placed.
         out_of_stock: The item is out of stock.
         changed: The order has changed. Start the installment again.
         refused: The installment could not be canceled. Contact support.
