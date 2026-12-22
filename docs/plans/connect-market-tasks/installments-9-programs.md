@@ -1,0 +1,22 @@
+# ТЗ installments-9: программы и итог покупки, серверная часть
+Статус: ждёт installments-2b, 4 и 8
+Исполнитель: haiku
+Сначала прочитать `installments-0-contract.md` и описание API (разделы «Доступные программы», «Создать заказ», `summary`, «Что писать покупателю»).
+
+## Зона ответственности (пути от `deploy/connect-market/server/`)
+- `app/models/connect_market/installments/{client,http_client,gateway,programs,operation,request_builder}.rb`, `app/controllers/connect_market/store_installment_programs_controller.rb`, `app/controllers/connect_market/store_site_installments_controller.rb`, `app/models/connect_market/seller_sites/start_installment.rb`, `config/routes.rb` (одна строка);
+- миграция `db/migrate/20261222150000_add_program_to_connect_installments.rb` (`operations.program` string null), `db/schema.rb`; `spec/support/fake_installments_client.rb` и спеки этих файлов.
+
+## Шаги
+1. `Client#programs(request)` → массив `{ program:, title:, subtitle:, example: }`; `Client#summary(operation_id)` → Hash или nil. Чтение 3 секунды; ошибка → `Unavailable`. Ответ проверять по описанию: `program` только `bnpl` или `murabaha`, суммы целые, даты ISO; лишние поля отбросить.
+2. `Programs.call(purchase)`: `Availability` не пройдена, ошибка или нет ответа → `[]`. Кэш 60 секунд по отпечатку и подключению.
+3. `GET /api/v3/store/connect/carts/:id/installment_programs` → `{ data: [...] }`. Доступ к корзине проверять так же, как соседние методы корзины Store API: чужая корзина 404.
+4. Сайт продавца: `POST /api/v3/store/connect/installments/programs` с `items` → то же; строки проверяет `SiteLines`.
+5. `create_payment_session`: `external_data[:program]`; допустима только программа из `Programs.call`; не передана → первая из списка; пусто → `GatewayError`. Смена программы при открытой операции: как смена корзины, сначала отмена. Записать `Operation.program`.
+6. `summary` отдавать только при `completed`: сайту по токену покупки, маркетплейсу владельцу заказа. В `/installments/:token` добавить `continue_url` (`redirect_url` сессии), только пока операция `open` и срок не вышел.
+
+## Тесты
+Пустой список; таймаут; чужая корзина; программа не из списка; смена программы; `summary` чужому не отдаётся; `continue_url` исчезает после завершения; название партнёра не попадает в журнал.
+
+## Готово, когда
+`ruby -c` → `Syntax OK`; `git status --porcelain` только из зоны.
