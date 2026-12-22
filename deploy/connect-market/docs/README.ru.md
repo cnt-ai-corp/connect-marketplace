@@ -11,6 +11,7 @@ Connect Market даёт разработчикам программные инт
 | Продавец: принимать покупки в рассрочку | `installments.ru.md` |
 | Сотрудник: автоматизировать бэк-офис | `developers/admin-sdk.ru.md` |
 | Хотите подключить AI-агента | `mcp/README.ru.md` |
+| Делаете экран или встраиваете блок | `design/loading-and-embedding.ru.md` |
 
 ## Пакеты
 
