@@ -5,6 +5,8 @@ module ConnectMarket
 
       retry_on TelegramClient::Unavailable, wait: :polynomially_longer, attempts: 5
       discard_on ActiveRecord::RecordNotFound
+      discard_on(TelegramClient::Refused) { |_job, error| Rails.error.report(error, handled: true) }
+      discard_on(TelegramClient::Misconfigured) { |_job, error| Rails.error.report(error, handled: true) }
 
       def perform(chat_row_id)
         return unless OrderNotices.enabled?

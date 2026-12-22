@@ -107,4 +107,50 @@ RSpec.describe ConnectMarket::OrderNotices::DeliverJob, type: :job do
 
     expect(a_request(:any, /api\.telegram\.org/)).not_to have_been_made
   end
+
+  it 'leaves the notice unsent on a bad token, and CatchUpJob sends it once the token works' do
+    stub_request(:post, url).to_return({ status: 401, body: '{"ok":false,"error_code":401}' }, ok)
+    expect(Rails.error).to receive(:report).with(instance_of(ConnectMarket::OrderNotices::TelegramClient::Misconfigured),
+                                                 handled: true)
+
+    expect { deliver }.not_to raise_error
+
+    notice = ConnectMarket::OrderNotices::Notice.last
+    expect(notice.sent_at).to be_nil
+    expect(notice.failed_at).to be_nil
+    expect(chat.reload.revoked_at).to be_nil
+
+    perform_enqueued_jobs { ConnectMarket::OrderNotices::CatchUpJob.perform_now }
+
+    expect(notice.reload.sent_at).to be_present
+    expect(a_request(:post, url)).to have_been_made.twice
+  end
+end
+
+RSpec.describe ConnectMarket::OrderNotices::ConfirmLinkJob, type: :job do
+  let!(:store) { create(:store, default: true) }
+  let(:token) { 'bot-test-token-123' }
+  let(:url) { "https://api.telegram.org/bot#{token}/sendMessage" }
+  let(:chat) do
+    ConnectMarket::OrderNotices::Chat.create!(store:, chat_id: '-100200', title: 'Orders', linked_at: 1.hour.ago)
+  end
+
+  before do
+    allow(ENV).to receive(:[]).and_call_original
+    allow(ENV).to receive(:[]).with('CONNECT_TELEGRAM_BOT_TOKEN').and_return(token)
+  end
+
+  it 'does not raise when Telegram forbids the chat' do
+    stub_request(:post, url).to_return(status: 403, body: '{"ok":false,"error_code":403}')
+    expect(Rails.error).to receive(:report).with(instance_of(ConnectMarket::OrderNotices::TelegramClient::Refused),
+                                                 handled: true)
+
+    expect { described_class.perform_now(chat.id) }.not_to raise_error
+  end
+
+  it 'does not raise on a bad bot token' do
+    stub_request(:post, url).to_return(status: 401, body: '{"ok":false,"error_code":401}')
+
+    expect { described_class.perform_now(chat.id) }.not_to raise_error
+  end
 end

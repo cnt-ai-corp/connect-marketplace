@@ -6,6 +6,7 @@ module ConnectMarket
     # raised here carries the request, its URI or an underlying cause.
     class TelegramClient
       class Unavailable < StandardError; end
+      class Misconfigured < StandardError; end
 
       class Refused < StandardError
         attr_reader :code, :migrate_to_chat_id
@@ -45,6 +46,7 @@ module ConnectMarket
         code = body['error_code'] || response.code.to_i
         return body['result'] if response.is_a?(Net::HTTPSuccess) && body['ok']
         raise Unavailable, 'Telegram is unavailable' if code == 429 || code >= 500
+        raise Misconfigured, 'Telegram does not accept the bot token' if [401, 404].include?(code)
 
         migrate = body.dig('parameters', 'migrate_to_chat_id')
         raise Refused.new(code:, migrate_to_chat_id: migrate)

@@ -7,6 +7,8 @@ module ConnectMarket
 
       retry_on TelegramClient::Unavailable, wait: :polynomially_longer, attempts: 5
       discard_on ActiveRecord::RecordNotFound
+      # The notice stays unsent on purpose: CatchUpJob queues it again once the token is fixed.
+      discard_on(TelegramClient::Misconfigured) { |_job, error| Rails.error.report(error, handled: true) }
 
       def perform(order_id, chat_row_id)
         return unless OrderNotices.enabled?

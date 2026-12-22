@@ -31,6 +31,30 @@ RSpec.describe ConnectMarket::OrderNotices::TelegramClient do
     }
   end
 
+  it 'answers with an unauthorized or unknown bot token as Misconfigured, without the token' do
+    stub_request(:post, url).to_return(status: 401, body: '{"ok":false,"error_code":401}')
+
+    expect { send_message }.to raise_error(described_class::Misconfigured) { |error|
+      expect(error.message).not_to include(token)
+      expect(error.cause).to be_nil
+    }
+  end
+
+  it 'answers with not found as Misconfigured' do
+    stub_request(:post, url).to_return(status: 404, body: '{"ok":false,"error_code":404}')
+
+    expect { send_message }.to raise_error(described_class::Misconfigured)
+  end
+
+  it 'answers with a forbidden chat as Refused, not Misconfigured' do
+    stub_request(:post, url).to_return(status: 403, body: '{"ok":false,"error_code":403}')
+
+    expect { send_message }.to raise_error(described_class::Refused) { |error|
+      expect(error).not_to be_a(described_class::Misconfigured)
+      expect(error.code).to eq(403)
+    }
+  end
+
   it 'keeps the token out of the message and the cause of a network error' do
     stub_request(:post, url).to_timeout
 
