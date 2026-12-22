@@ -51,7 +51,7 @@ module ConnectMarket
         connection = Account.find_by(merchant_id: request.fetch(:merchant_id))&.current_connection
         raise Client::Refused, 'no active installment connection' unless connection&.active?
 
-        data = gateway_call(:post, '/v1/merchant/orders', bearer(connection), idempotency_key:, body: {
+        body = {
           program: request.fetch(:program),
           currency: request.fetch(:currency),
           items: request.fetch(:items).map { |item| item_payload(item) },
@@ -59,8 +59,11 @@ module ConnectMarket
           discountAmount: request.fetch(:discount_minor),
           merchantReference: request.fetch(:order_reference),
           returnUrl: request.fetch(:return_url)
-        })
-        operation_from(data)
+        }
+        status, data = exchange(:post, '/v1/merchant/orders', bearer(connection), idempotency_key:, body:)
+        return created(status, data) unless status == 409 && error_code(data) == 'reference_in_use' && data.is_a?(Hash) && data['order'].is_a?(Hash)
+
+        replace_order(connection, operation_from(data['order']), body, idempotency_key)
       end
 
       def fetch(operation_id)
@@ -90,12 +93,7 @@ module ConnectMarket
       def cancel(operation_id, idempotency_key:)
         status, data = exchange(:post, "#{order_path(operation_id)}/cancel", bearer(operation_connection(operation_id)),
                                 idempotency_key:, body: {})
-        return :refused if status == 409 && CANCEL_REFUSED_CODES.include?(error_code(data))
-        return :pending if status == 202
-        # An expired contract is gone too, so the buyer may open a new one.
-        return (data.is_a?(Hash) && CANCELED_STATUSES.include?(data['status']) ? :canceled : :pending) if status.between?(200, 299)
-
-        raise refusal(status, data)
+        cancel_outcome(status, data)
       end
 
       def fulfill(operation_id, idempotency_key:)
@@ -155,6 +153,49 @@ module ConnectMarket
         connection
       end
 
+      def created(status, data)
+        return operation_from(data) if status.between?(200, 299) && data.is_a?(Hash)
+        raise Client::Unavailable, 'installments gateway sent an unreadable answer', cause: nil if status.between?(200, 299)
+
+        raise refusal(status, data)
+      end
+
+      # The gateway already holds a contract for this purchase number, made
+      # by an earlier request whose answer was lost. It is canceled only when
+      # the buyer has not paid for it and has not signed it; then the same
+      # purchase is created once more. A second refusal waits for the next try.
+      def replace_order(connection, prior, body, idempotency_key)
+        return cancel_and_create(connection, prior, body, idempotency_key) if replaceable?(prior)
+        raise Client::Refused, 'installment purchase is already completed' if prior.state == 'completed'
+
+        raise Client::Unavailable, 'previous installment order is still being processed'
+      end
+
+      def replaceable?(prior)
+        prior.state == 'open' || (prior.state == 'signed' && prior.awaiting_customer)
+      end
+
+      def cancel_and_create(connection, prior, body, idempotency_key)
+        status, data = exchange(:post, "#{order_path(prior.id)}/cancel", bearer(connection),
+                                idempotency_key: "#{prior.id}-replaced", body: {})
+        raise Client::Unavailable, 'previous installment order was not canceled' unless cancel_outcome(status, data) == :canceled
+
+        status, data = exchange(:post, '/v1/merchant/orders', bearer(connection),
+                                idempotency_key: "#{idempotency_key}-again", body:)
+        raise Client::Unavailable, 'installment reference is still in use' if status == 409 && error_code(data) == 'reference_in_use'
+
+        created(status, data)
+      end
+
+      def cancel_outcome(status, data)
+        return :refused if status == 409 && CANCEL_REFUSED_CODES.include?(error_code(data))
+        return :pending if status == 202
+        # An expired contract is gone too, so the buyer may open a new one.
+        return (data.is_a?(Hash) && CANCELED_STATUSES.include?(data['status']) ? :canceled : :pending) if status.between?(200, 299)
+
+        raise refusal(status, data)
+      end
+
       def order_path(operation_id)
         "/v1/merchant/orders/#{escape(operation_id)}"
       end
@@ -174,10 +215,15 @@ module ConnectMarket
           id: data.fetch('orderId'), state: STATE_MAP.fetch(data.fetch('status').to_s, 'review'),
           url: data.fetch('pageUrl'), expires_at: Time.iso8601(data.fetch('expiresAt')),
           amount_minor: Integer(data.fetch('amount')), currency: data.fetch('currency'),
-          cancelable: cancelable['allowed'] == true, reason: cancelable['reason']
+          cancelable: cancelable['allowed'] == true, reason: cancelable['reason'],
+          qr_url: qr_url_from(data['qrUrl']), awaiting_customer: data['awaitingCustomer'] == true
         )
       rescue KeyError, ArgumentError, TypeError
         raise Client::Unavailable, 'installments gateway sent an unreadable order', cause: nil
+      end
+
+      def qr_url_from(value)
+        value.is_a?(String) && value.start_with?('https://') ? value : nil
       end
 
       # Unknown kinds and unreadable entries are dropped one by one, so one

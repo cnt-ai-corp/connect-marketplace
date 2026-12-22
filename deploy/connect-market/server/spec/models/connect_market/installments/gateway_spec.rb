@@ -148,6 +148,75 @@ RSpec.describe ConnectMarket::Installments::Gateway do
     end
   end
 
+  describe 'a contract the gateway returns again' do
+    it 'moves the one operation to the new session, and the earlier session gives up the id and is closed' do
+      first = gateway.create_payment_session(order: order)
+      earlier = client.fetch(first.external_id)
+      allow(client).to receive(:create).and_return(earlier)
+      order.line_items.first.update!(quantity: 2)
+      order.reload.recalculate_totals!
+
+      second = gateway.create_payment_session(order: order.reload)
+
+      operations = ConnectMarket::Installments::Operation.where(operation_id: earlier.id)
+      expect(operations.count).to eq(1)
+      expect(operations.first.payment_session).to eq(second)
+      expect(second.reload.external_id).to eq(earlier.id)
+      expect(first.reload.external_id).to eq("replaced-#{first.prefixed_id}")
+      expect(first.status).to eq('canceled')
+      # Refunds, voids and captures find the operation by its id, which now leads to the new session.
+      expect(gateway.send(:operation_for, earlier.id).payment_session).to eq(second)
+    end
+
+    it 'refuses a contract whose earlier session is completed, and closes the new session' do
+      first = gateway.create_payment_session(order: order)
+      first.update!(status: 'completed')
+      allow(client).to receive(:create).and_return(client.fetch(first.external_id))
+      order.line_items.first.update!(quantity: 2)
+      order.reload.recalculate_totals!
+
+      expect { gateway.create_payment_session(order: order.reload) }
+        .to raise_error(Spree::Core::GatewayError, I18n.t('connect_market.installments.errors.already_placed'))
+
+      expect(ConnectMarket::Installments::Operation.where(operation_id: first.external_id).count).to eq(1)
+      expect(ConnectMarket::Installments::Operation.find_by(operation_id: first.external_id).payment_session).to eq(first)
+      expect(first.reload.status).to eq('completed')
+      expect(first.reload.external_id).not_to start_with('replaced-')
+      expect(Spree::PaymentSession.where(payment_method: gateway, status: 'pending')).to be_empty
+    end
+  end
+
+  describe 'the QR link at creation' do
+    let(:remote_with_qr) do
+      FakeInstallmentsClient::Operation.new(id: 'fake-qr-1', state: 'open', url: 'https://gateway.test/qr', expires_at: 30.minutes.from_now,
+                                            amount_minor: 50_000, currency: 'RUB', cancelable: true, reason: nil,
+                                            qr_url: 'https://qr.example.test/x', awaiting_customer: true)
+    end
+
+    before { allow(client).to receive(:create).and_return(remote_with_qr) }
+
+    around do |example|
+      ENV.delete('CONNECT_INSTALLMENTS_QR')
+      example.run
+      ENV.delete('CONNECT_INSTALLMENTS_QR')
+    end
+
+    it 'stores the QR link and the waiting flag when the feature is on, and keeps the redirect address' do
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+
+      session = gateway.create_payment_session(order: order.reload)
+
+      expect(session.reload.external_data).to include('qr_url' => 'https://qr.example.test/x', 'awaiting_customer' => true)
+      expect(session.external_data).to have_key('redirect_url')
+    end
+
+    it 'stores no QR data when the feature is off' do
+      session = gateway.create_payment_session(order: order.reload)
+
+      expect(session.reload.external_data.keys).to eq(['redirect_url'])
+    end
+  end
+
   describe 'the fingerprint of a purchase' do
     it 'changes when an item is swapped for another of the same price' do
       before_swap = ConnectMarket::Installments::Fingerprint.for(order)

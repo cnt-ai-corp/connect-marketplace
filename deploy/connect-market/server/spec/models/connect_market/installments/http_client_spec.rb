@@ -173,6 +173,164 @@ RSpec.describe ConnectMarket::Installments::HttpClient do
     end
   end
 
+  describe 'the QR link and the waiting flag' do
+    it 'reads a contract without the new fields as before' do
+      stub_request(:post, orders_url).to_return(status: 201, body: order_json.to_json)
+
+      operation = client.create(request_params, idempotency_key: 'qr-0')
+
+      expect(operation.qr_url).to be_nil
+      expect(operation.awaiting_customer).to be(false)
+    end
+
+    it 'reads a QR link and the waiting flag' do
+      stub_request(:post, orders_url).to_return(status: 201,
+                                                body: order_json.merge(qrUrl: 'https://qr.example.test/or_1', awaitingCustomer: true).to_json)
+
+      operation = client.create(request_params, idempotency_key: 'qr-1')
+
+      expect(operation.qr_url).to eq('https://qr.example.test/or_1')
+      expect(operation.awaiting_customer).to be(true)
+    end
+
+    it 'drops a QR link that is not https text' do
+      ['http://qr.example.test/or_1', 5, { 'url' => 'https://qr.example.test' }].each do |bad|
+        stub_request(:post, orders_url).to_return(status: 201, body: order_json.merge(qrUrl: bad).to_json)
+
+        expect(client.create(request_params, idempotency_key: "qr-bad-#{bad.hash}").qr_url).to be_nil
+      end
+    end
+
+    it 'keeps the QR link and the page address out of the error text' do
+      stub_request(:post, orders_url).to_return(status: 422, body: {
+        error: { code: 'program_not_available', message: 'https://qr.example.test/or_1' },
+        qrUrl: 'https://qr.example.test/or_1', pageUrl: 'https://pay.example.test/or_1'
+      }.to_json)
+      expect { client.create(request_params, idempotency_key: 'qr-err-1') }.to raise_error(ConnectMarket::Installments::Client::Refused) { |error|
+        expect(error.message).not_to include('qr.example.test', 'qrUrl', 'pageUrl')
+      }
+
+      stub_request(:post, orders_url).to_return(status: 201, body: { qrUrl: 'https://qr.example.test/or_1' }.to_json)
+      expect { client.create(request_params, idempotency_key: 'qr-err-2') }.to raise_error(ConnectMarket::Installments::Client::Unavailable) { |error|
+        expect(error.message).not_to include('qr.example.test', 'qrUrl', 'pageUrl')
+      }
+    end
+  end
+
+  describe 'a purchase number that is already in use' do
+    let(:prior_json) { order_json.merge(orderId: 'or_prior', status: 'open') }
+    let(:cancel_url) { "#{base}/v1/merchant/orders/or_prior/cancel" }
+    let(:calls) { [] }
+    let(:created) { { status: 201, body: order_json.merge(orderId: 'or_new').to_json } }
+
+    def in_use_with(**attributes)
+      { status: 409, body: { error: { code: 'reference_in_use' }, order: prior_json.merge(attributes) }.to_json }
+    end
+
+    # Answers the create calls in turn; the last answer repeats. Records each call in order.
+    def stub_create(*answers)
+      stub_request(:post, orders_url).to_return do |request|
+        calls << [:create, request.headers['Idempotency-Key']]
+        answers.length > 1 ? answers.shift : answers.first
+      end
+    end
+
+    def stub_cancel(answer)
+      stub_request(:post, cancel_url).to_return do |request|
+        calls << [:cancel, request.headers['Idempotency-Key']]
+        answer
+      end
+    end
+
+    def create_count = calls.count { |kind, _| kind == :create }
+
+    it 'cancels an open earlier contract, then creates again with a new key, in that order' do
+      stub_create(in_use_with(status: 'open'), created)
+      stub_cancel(status: 200, body: prior_json.merge(status: 'canceled').to_json)
+
+      operation = client.create(request_params, idempotency_key: 'idem-r')
+
+      expect(operation.id).to eq('or_new')
+      expect(calls).to eq([[:create, 'idem-r'], [:cancel, 'or_prior-replaced'], [:create, 'idem-r-again']])
+      expect(a_request(:post, cancel_url).with(headers: { 'Authorization' => 'Bearer key_test' })).to have_been_made.once
+    end
+
+    it 'cancels a signed earlier contract that still awaits the buyer' do
+      stub_create(in_use_with(status: 'processing', awaitingCustomer: true), created)
+      stub_cancel(status: 200, body: prior_json.merge(status: 'canceled').to_json)
+
+      expect(client.create(request_params, idempotency_key: 'idem-r').id).to eq('or_new')
+      expect(calls.map(&:first)).to eq(%i[create cancel create])
+    end
+
+    it 'refuses to cancel a signed earlier contract that does not await the buyer' do
+      stub_create(in_use_with(status: 'processing', awaitingCustomer: false), created)
+
+      expect { client.create(request_params, idempotency_key: 'idem-r') }
+        .to raise_error(ConnectMarket::Installments::Client::Unavailable, 'previous installment order is still being processed')
+      expect(calls).to eq([[:create, 'idem-r']])
+    end
+
+    it 'refuses a completed earlier contract and cancels nothing' do
+      stub_create(in_use_with(status: 'completed'), created)
+
+      expect { client.create(request_params, idempotency_key: 'idem-r') }
+        .to raise_error(ConnectMarket::Installments::Client::Refused, 'installment purchase is already completed')
+      expect(calls).to eq([[:create, 'idem-r']])
+    end
+
+    it 'does not cancel an earlier contract that is still canceling, and creates nothing' do
+      stub_create(in_use_with(status: 'canceling'), created)
+
+      expect { client.create(request_params, idempotency_key: 'idem-r') }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
+      expect(calls).to eq([[:create, 'idem-r']])
+    end
+
+    it 'creates nothing when the cancel is not final: 202, 409, 503 or a lost answer' do
+      [
+        -> { stub_cancel(status: 202, body: prior_json.merge(status: 'canceling').to_json) },
+        -> { stub_cancel(status: 409, body: { error: { code: 'not_cancelable' } }.to_json) },
+        -> { stub_cancel(status: 503, body: '') },
+        -> { stub_request(:post, cancel_url).to_timeout }
+      ].each do |stub_cancel_outcome|
+        calls.clear
+        stub_create(in_use_with(status: 'open'), created)
+        stub_cancel_outcome.call
+
+        expect { client.create(request_params, idempotency_key: 'idem-r') }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
+        expect(create_count).to eq(1)
+      end
+    end
+
+    it 'waits for the next try when the cancel is 202 and the gateway no longer answers 409' do
+      stub_create(in_use_with(status: 'processing', awaitingCustomer: true))
+      stub_cancel(status: 202, body: prior_json.merge(status: 'canceling').to_json)
+      expect { client.create(request_params, idempotency_key: 'idem-r') }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
+
+      calls.clear
+      stub_create(created)
+
+      expect(client.create(request_params, idempotency_key: 'idem-r').id).to eq('or_new')
+      expect(calls).to eq([[:create, 'idem-r']])
+    end
+
+    it 'refuses a second in-use answer after the cancel, with exactly two creates and no loop' do
+      stub_create(in_use_with(status: 'open'))
+      stub_cancel(status: 200, body: prior_json.merge(status: 'canceled').to_json)
+
+      expect { client.create(request_params, idempotency_key: 'idem-r') }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
+      expect(create_count).to eq(2)
+      expect(calls.count { |kind, _| kind == :cancel }).to eq(1)
+    end
+
+    it 'refuses another 409 as before, and cancels nothing' do
+      stub_create({ status: 409, body: { error: { code: 'idempotency_conflict' } }.to_json }, created)
+
+      expect { client.create(request_params, idempotency_key: 'idem-r') }.to raise_error(ConnectMarket::Installments::Client::Refused)
+      expect(calls).to eq([[:create, 'idem-r']])
+    end
+  end
+
   describe '#fetch' do
     let!(:operation) do
       ConnectMarket::Installments::Operation.create!(seller: seller, operation_id: 'or_1', fingerprint: 'fp', state: 'open')

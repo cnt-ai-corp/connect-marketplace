@@ -81,9 +81,26 @@ module ConnectMarket
           raise Spree::Core::GatewayError, message('unavailable')
         end
 
-        session.update!(external_id: remote.id, external_data: { 'redirect_url' => remote.url })
-        Operation.create!(payment_session: session, seller: availability.seller, operation_id: remote.id,
-                          fingerprint: fingerprint, state: Sync.known_state(remote.state), program: program)
+        external_data = QrCode.apply({ 'redirect_url' => remote.url }, remote)
+        # The gateway answers with a contract we already hold when the purchase
+        # number is reused. The contract moves to this session; the earlier
+        # session gives up the shared external id, so both can exist.
+        earlier = Operation.find_by(operation_id: remote.id)&.payment_session
+        if earlier&.completed?
+          session.cancel
+          raise Spree::Core::GatewayError, message('already_placed')
+        end
+
+        Operation.transaction do
+          if earlier
+            earlier.fail if earlier.can_fail?
+            earlier.update!(external_id: "replaced-#{earlier.prefixed_id}")
+          end
+          session.update!(external_id: remote.id, external_data:)
+          operation = Operation.find_or_initialize_by(operation_id: remote.id)
+          operation.update!(payment_session: session, seller: operation.seller || availability.seller,
+                            fingerprint: fingerprint, state: Sync.known_state(remote.state), program: program)
+        end
         session
       end
 

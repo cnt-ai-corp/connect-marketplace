@@ -9,7 +9,11 @@ module ConnectMarket
       class Refused < Error; end # final refusal
       class SignatureError < Error; end
 
-      Operation = Data.define(:id, :state, :url, :expires_at, :amount_minor, :currency, :cancelable, :reason)
+      # The QR link and the waiting flag are optional: a gateway that does not send them still works.
+      Operation = Data.define(:id, :state, :url, :expires_at, :amount_minor, :currency, :cancelable, :reason,
+                              :qr_url, :awaiting_customer) do
+        def initialize(qr_url: nil, awaiting_customer: false, **) = super
+      end
       Event = Data.define(:id, :operation_id, :occurred_at)
       STATES = %w[open signed completed canceling declined expired canceled review].freeze
       # Kinds the gateway may name. Any other kind is dropped, never shown.

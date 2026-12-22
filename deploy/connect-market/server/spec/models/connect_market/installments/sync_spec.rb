@@ -189,4 +189,31 @@ RSpec.describe ConnectMarket::Installments::Sync do
     sync!('canceled')
     expect(payment.reload.status).to eq('void')
   end
+
+  describe 'the QR link' do
+    around do |example|
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+      example.run
+    ensure
+      ENV.delete('CONNECT_INSTALLMENTS_QR')
+    end
+
+    it 'adds the QR link while the contract is open, and removes it once the gateway drops it' do
+      client.set(operation_id, state: 'open', qr_url: 'https://qr.example.test/x')
+      described_class.call(session)
+      expect(session.reload.external_data).to include('qr_url' => 'https://qr.example.test/x', 'redirect_url' => anything)
+
+      client.set(operation_id, state: 'open', qr_url: nil)
+      described_class.call(session)
+      expect(session.reload.external_data.keys).not_to include('qr_url')
+    end
+
+    it 'does not write the session when the QR data is unchanged' do
+      client.set(operation_id, state: 'open', qr_url: 'https://qr.example.test/x')
+      described_class.call(session)
+
+      expect(session).not_to receive(:update!)
+      described_class.call(session)
+    end
+  end
 end
