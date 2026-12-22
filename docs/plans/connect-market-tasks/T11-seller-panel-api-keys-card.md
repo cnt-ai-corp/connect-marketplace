@@ -104,7 +104,7 @@ registerSlot<{ sellerId: string }>('seller.team.after', {
 ## Step 4 — checks
 
 ```bash
-cd /Users/zurabmagomadov/projects/connect-marketplace
+cd <корень репозитория>
 pnpm exec biome check --write packages/seller-dashboard-starter/src deploy/connect-market/dashboard-brand/locales/en.json
 pnpm --filter @spree/seller-dashboard-starter exec tsc --noEmit -p .
 VITE_SPREE_ENTERPRISE_PREVIEWS=false VITE_BASE_PATH=/sellers/ pnpm --dir packages/seller-dashboard-starter build

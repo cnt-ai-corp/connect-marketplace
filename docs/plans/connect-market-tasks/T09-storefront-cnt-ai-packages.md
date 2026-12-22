@@ -2,7 +2,7 @@
 
 Read `README.md` in this folder first. Before you start, the orchestrator must confirm that `@cnt-ai/market-sdk` and `@cnt-ai/market-core` exist on npm: `npm view @cnt-ai/market-sdk versions --json`. If `npm view` fails, stop and report.
 
-Work in `/Users/zurabmagomadov/projects/connect-market-storefront`.
+Work in `<домашняя папка>/projects/connect-market-storefront`.
 
 ## Goal
 

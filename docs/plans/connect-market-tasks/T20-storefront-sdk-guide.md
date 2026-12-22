@@ -27,7 +27,7 @@ An outside developer builds their own website or app that sells Connect Market p
 - `packages/sdk/flows/checkout.ts`: the checkout flow helper, if it is exported.
 - `packages/sdk/src/webhooks/index.ts`: `verifyWebhookSignature`.
 - `packages/sdk/README.md`: for the shape of the usage, not for its wording.
-- The storefront's Connect ID sign-in (`/Users/zurabmagomadov/projects/connect-market-storefront/src/lib/connect-id/` and `src/app/[country]/[locale]/auth/connect-id/`) and our Rails strategy (`deploy/connect-market/server/app/models/connect_id/code_exchange_strategy.rb`): how a site exchanges a Connect ID code for a customer session through `POST /api/v3/store/auth/login`.
+- The storefront's Connect ID sign-in (`<домашняя папка>/projects/connect-market-storefront/src/lib/connect-id/` and `src/app/[country]/[locale]/auth/connect-id/`) and our Rails strategy (`deploy/connect-market/server/app/models/connect_id/code_exchange_strategy.rb`): how a site exchanges a Connect ID code for a customer session through `POST /api/v3/store/auth/login`.
 - `docs/plans/connect-id-email-optional` rules: the memory note says buyers may have no email, and the guide must say that a buyer's email can be missing.
 
 ## Guide contents (Russian, plain, short sentences)
@@ -74,7 +74,7 @@ An outside developer builds their own website or app that sells Connect Market p
 ## Checks
 
 ```bash
-cd /Users/zurabmagomadov/projects/connect-marketplace/deploy/connect-market/examples/storefront-sdk
+cd <корень репозитория>/deploy/connect-market/examples/storefront-sdk
 node --check index.mjs && node --check webhook.mjs
 npm install --no-audit --no-fund && node -e "import('@spree/sdk').then(m => console.log(typeof m.createClient, typeof m.verifyWebhookSignature))"
 ```

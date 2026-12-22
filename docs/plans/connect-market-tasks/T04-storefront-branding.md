@@ -4,9 +4,9 @@ Read `README.md` in this folder first.
 
 ## Goal
 
-The customer storefront (https://market.cnt.me, repo `/Users/zurabmagomadov/projects/connect-market-storefront`) shows the Connect Market brand. Nothing visible mentions Spree, open source, GitHub, spreecommerce.org, Next.js or Vercel. Keep upstream edits small; the storefront is a fork that is merged from spree/storefront.
+The customer storefront (https://market.cnt.me, repo `<домашняя папка>/projects/connect-market-storefront`) shows the Connect Market brand. Nothing visible mentions Spree, open source, GitHub, spreecommerce.org, Next.js or Vercel. Keep upstream edits small; the storefront is a fork that is merged from spree/storefront.
 
-All paths below are relative to `/Users/zurabmagomadov/projects/connect-market-storefront`.
+All paths below are relative to `<домашняя папка>/projects/connect-market-storefront`.
 
 ## You own these files
 
@@ -69,7 +69,7 @@ After editing, run `pnpm check:locales`. The script checks that every locale has
 ## Verify
 
 ```bash
-cd /Users/zurabmagomadov/projects/connect-market-storefront
+cd <домашняя папка>/projects/connect-market-storefront
 pnpm lint && pnpm exec tsc --noEmit && pnpm check:locales && pnpm test 2>&1 | tail -15
 grep -rnE "spreecommerce|github\.com/spree|Spree Commerce|Powered by|открытым исходным|open[- ]source" src messages/ru.json messages/en.json | grep -v "__tests__" || echo "clean"
 ```

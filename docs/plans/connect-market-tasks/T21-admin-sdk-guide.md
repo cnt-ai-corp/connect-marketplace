@@ -61,7 +61,7 @@ Connect Market staff, or a contractor they trust, automate the back office: cata
 ## Checks
 
 ```bash
-cd /Users/zurabmagomadov/projects/connect-marketplace/deploy/connect-market/examples/admin-sdk
+cd <корень репозитория>/deploy/connect-market/examples/admin-sdk
 node --check index.mjs
 npm install --no-audit --no-fund && node -e "import('@spree/admin-sdk').then(m => console.log(typeof m.createAdminClient))"
 ```

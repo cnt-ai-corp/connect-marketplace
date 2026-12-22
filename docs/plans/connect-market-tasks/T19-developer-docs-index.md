@@ -40,7 +40,7 @@ Edit:
 
 ## Checks
 
-Write a throwaway node script in `/private/tmp/claude-501/s/163303915253/scratchpad/` that finds every relative Markdown link in `deploy/connect-market/docs/**/*.md` and `deploy/connect-market/README.md`, and checks that the target file exists. Run it and paste its summary. It must report 0 broken links.
+Write a throwaway node script in `<временная папка>/` that finds every relative Markdown link in `deploy/connect-market/docs/**/*.md` and `deploy/connect-market/README.md`, and checks that the target file exists. Run it and paste its summary. It must report 0 broken links.
 
 ## Checklist
 

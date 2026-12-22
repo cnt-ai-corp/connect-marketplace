@@ -6,12 +6,12 @@ Design: `docs/plans/connect-market-platform-integrations.md`. Each task file in 
 
 | What | Path |
 | --- | --- |
-| Monorepo (Spree fork) | `/Users/zurabmagomadov/projects/connect-marketplace` |
+| Monorepo (Spree fork) | `<корень репозитория>` |
 | Our Rails app (extension app, Ruby 4, Rails 8.1) | `deploy/connect-market/server` |
 | Upstream Rails gems (read only unless the task says otherwise) | `spree/` |
 | Upstream TypeScript packages (read only unless the task says otherwise) | `packages/` |
 | Brand assets (ready to use) | `deploy/connect-market/brand/` — `mark.svg`, `logo.svg`, `favicon.svg`, `favicon.ico`, `favicon-{16,32,48,180,192,512}.png`, `logo-dark-text.png`, `logo-light-text.png`, `social-image.png` |
-| Storefront fork (Next.js) | `/Users/zurabmagomadov/projects/connect-market-storefront` |
+| Storefront fork (Next.js) | `<домашняя папка>/projects/connect-market-storefront` |
 | Production | https://market.cnt.me (do not change it) |
 
 ## Golden rules
@@ -45,7 +45,7 @@ Design: `docs/plans/connect-market-platform-integrations.md`. Each task file in 
 The local Ruby is too old. Specs run on the VPS with Ruby 4. Pass your task ID in lowercase (for example `t01`) so your run is isolated:
 
 ```bash
-cd /Users/zurabmagomadov/projects/connect-marketplace
+cd <корень репозитория>
 deploy/connect-market/server/script/vps-rspec.sh t01 spec/models/connect_market   # some specs
 deploy/connect-market/server/script/vps-rspec.sh t01                               # all specs
 ```

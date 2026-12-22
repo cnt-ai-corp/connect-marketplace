@@ -50,7 +50,7 @@ Edit:
   - `customers/me/orders`, `customers/me/addresses`.
 - The Store API controllers for products index and carts: the filter param names, the cart identification (the `cart_token` / `X-Spree-Order-Token` header, and whether a signed-in customer's cart is found without a token), and the body of add-item and update-cart (address fields, `use_shipping`, etc.).
 - `spree/api/app/controllers/concerns/spree/api/v3/cart_resolvable.rb`.
-- The storefront checkout route: `/Users/zurabmagomadov/projects/connect-market-storefront/src/app/[country]/[locale]/(checkout)/checkout/[id]/`. The id is the cart's prefixed id. Check this.
+- The storefront checkout route: `<домашняя папка>/projects/connect-market-storefront/src/app/[country]/[locale]/(checkout)/checkout/[id]/`. The id is the cart's prefixed id. Check this.
 
 ## Step 2 — dispatch and controller
 

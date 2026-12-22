@@ -2,7 +2,7 @@
 
 Read `README.md` in this folder first. Design: `docs/plans/connect-market-russian.md`.
 
-Run specs with `/private/tmp/claude-501/s/333841146660/scratchpad/local-rspec.sh /Users/zurabmagomadov/projects/connect-marketplace [spec paths]` (local Docker), **not** with `vps-rspec.sh`.
+Run specs with `<временная папка>/local-rspec.sh <корень репозитория> [spec paths]` (local Docker), **not** with `vps-rspec.sh`.
 
 ## Goal
 

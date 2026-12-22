@@ -1,6 +1,6 @@
 # T31 — Storefront: the last English text
 
-Read `README.md` in this folder first (golden rules apply). Repository: `/Users/zurabmagomadov/projects/connect-market-storefront`. Read its `AGENTS.md`.
+Read `README.md` in this folder first (golden rules apply). Repository: `<домашняя папка>/projects/connect-market-storefront`. Read its `AGENTS.md`.
 
 ## Goal
 
@@ -25,7 +25,7 @@ A Russian buyer sees no English text, also when something fails.
 2. New texts go to all six `messages/*.json` files under fitting names, translated into each language.
 3. Emails: the handlers know the order's or customer's locale (check the event payload for `locale`); use it, otherwise the default locale. Pass a translator or a ready dictionary to the templates. Set `<Html lang>`. Money and dates use that locale. Subjects too.
 4. Error text that only developers see (`throw new Error`, webhook JSON replies, console) stays English.
-5. Terms: `/Users/zurabmagomadov/projects/connect-marketplace/deploy/connect-market/i18n/GLOSSARY.md`. Brand rule: no Spree.
+5. Terms: `<корень репозитория>/deploy/connect-market/i18n/GLOSSARY.md`. Brand rule: no Spree.
 
 ## Tests
 

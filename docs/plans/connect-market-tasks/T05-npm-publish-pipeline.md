@@ -12,7 +12,7 @@ The trick that keeps upstream merges conflict-free: **source stays `@spree/*`; o
 
 ## Where you work
 
-You run in an **isolated git worktree** (your current directory is its root, not `/Users/zurabmagomadov/projects/connect-marketplace`). Use paths relative to your worktree root. Run `pnpm install --frozen-lockfile` there first. Builds in your worktree do not disturb other agents.
+You run in an **isolated git worktree** (your current directory is its root, not `<корень репозитория>`). Use paths relative to your worktree root. Run `pnpm install --frozen-lockfile` there first. Builds in your worktree do not disturb other agents.
 
 ## You own these files (create them)
 
@@ -119,12 +119,12 @@ The workflow file name must start with `connect-`: a weekly job disables every o
 ## Local verification (required)
 
 1. `node --test scripts/connect-publish.test.mjs`. It must pass.
-2. `node scripts/connect-publish.mjs --pack-only --out /private/tmp/claude-501/s/163303915253/scratchpad/cnt-packs`. It must produce 4 tarballs.
+2. `node scripts/connect-publish.mjs --pack-only --out <временная папка>/cnt-packs`. It must produce 4 tarballs.
 3. Consumer test **outside** the workspace:
    ```bash
-   T=/private/tmp/claude-501/s/163303915253/scratchpad/consumer && rm -rf $T && mkdir -p $T && cd $T
+   T=<временная папка>/consumer && rm -rf $T && mkdir -p $T && cd $T
    npm init -y >/dev/null
-   P=/private/tmp/claude-501/s/163303915253/scratchpad/cnt-packs
+   P=<временная папка>/cnt-packs
    # install by file, aliasing to the @spree names consumers use
    npm install "@spree/core@file:$(ls $P/cnt-ai-market-core-*.tgz)" "@spree/sdk@file:$(ls $P/cnt-ai-market-sdk-*.tgz)" "@spree/seller-sdk@file:$(ls $P/cnt-ai-market-seller-sdk-*.tgz)" "@spree/admin-sdk@file:$(ls $P/cnt-ai-market-admin-sdk-*.tgz)" typescript@5
    cat > check.mts <<'EOF'

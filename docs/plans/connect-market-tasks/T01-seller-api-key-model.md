@@ -97,7 +97,7 @@ Create `spec/models/connect_market/seller_api_key_spec.rb` with `require 'rails_
 ## Step 4 — run and copy the schema
 
 ```bash
-cd /Users/zurabmagomadov/projects/connect-marketplace
+cd <корень репозитория>
 deploy/connect-market/server/script/vps-rspec.sh t01 spec/models/connect_market
 scp marketplace:/root/ci-t01/deploy/connect-market/server/db/schema.rb deploy/connect-market/server/db/schema.rb
 git diff --stat deploy/connect-market/server/db/schema.rb

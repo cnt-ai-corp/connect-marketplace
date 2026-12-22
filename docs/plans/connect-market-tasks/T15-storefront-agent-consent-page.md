@@ -2,7 +2,7 @@
 
 Read `README.md` in this folder first. T13 must be finished: the consent API `GET|POST|DELETE /api/v3/store/connect/oauth/authorization` exists.
 
-Work in `/Users/zurabmagomadov/projects/connect-market-storefront`. All paths below are relative to it.
+Work in `<домашняя папка>/projects/connect-market-storefront`. All paths below are relative to it.
 
 ## Goal
 

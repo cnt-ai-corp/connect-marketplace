@@ -42,7 +42,7 @@
 10. Цифровой товар и служебная почта: есть требование `email`.
 
 ## Готово, когда
-- `/private/tmp/claude-501/s/940315908972/scratchpad/spec.sh <корень worktree> spec/models/connect_id spec/requests/connect_id spec/requests/connect_market/checkout_contact_spec.rb spec/requests/connect_market/buyer_mcp_spec.rb spec/requests/connect_market/site_orders_spec.rb` → 0 failures (таймаут 600000)
+- `<временная папка>/spec.sh <корень worktree> spec/models/connect_id spec/requests/connect_id spec/requests/connect_market/checkout_contact_spec.rb spec/requests/connect_market/buyer_mcp_spec.rb spec/requests/connect_market/site_orders_spec.rb` → 0 failures (таймаут 600000)
 
 ## ✅ Делать
 - [ ] Комментарии в коде на английском, только где неочевидно зачем: таков стиль проекта

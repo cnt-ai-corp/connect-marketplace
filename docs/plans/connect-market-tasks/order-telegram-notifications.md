@@ -57,7 +57,7 @@ Bot API: `POST https://api.telegram.org/bot<токен>/<метод>`, тело 
 11. Миграция: прогнать, откатить, прогнать снова (`db:migrate`, `db:rollback STEP=1`, `db:migrate`), вывод в отчёт.
 
 ## Готово, когда
-- `/private/tmp/claude-501/s/940315908972/scratchpad/spec.sh <корень worktree> spec/models/connect_market/order_notices spec/requests/connect_market/telegram_webhooks_spec.rb` → 0 failures (таймаут 600000)
+- `<временная папка>/spec.sh <корень worktree> spec/models/connect_market/order_notices spec/requests/connect_market/telegram_webhooks_spec.rb` → 0 failures (таймаут 600000)
 - `pnpm exec biome check .github/workflows/connect-cloud-deploy.yml` → без ошибок формата
 
 ## ✅ Делать

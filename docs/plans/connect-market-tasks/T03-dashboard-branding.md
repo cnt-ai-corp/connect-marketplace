@@ -97,7 +97,7 @@ Keep it exactly like this unless the build proves it wrong. Workspace packages m
 
 1. Find every translation value that mentions Spree, open source, GitHub or Discord:
    ```bash
-   cd /Users/zurabmagomadov/projects/connect-marketplace
+   cd <корень репозитория>
    node -e '
    const fs=require("fs");const files=process.argv.slice(1);
    const walk=(o,p,f)=>Object.entries(o).forEach(([k,v])=>typeof v==="object"?walk(v,p?p+"."+k:k,f):(/spree|open[- ]source|github|discord/i.test(v)&&console.log(f+"\t"+(p?p+"."+k:k)+"\t"+v)));
@@ -126,12 +126,12 @@ Render two 1200×1600 PNGs with Playwright from `packages/dashboard`, where `@pl
 - light: background `#f4f4f5`, logo colour `#111111`;
 - dark: background `#0e0e0e`, logo colour `#ffffff`.
 
-The logo is `deploy/connect-market/brand/logo.svg`, 700 px wide, centred. Write a throwaway script in `/private/tmp/claude-501/s/163303915253/scratchpad/` and run it with `node` from `packages/dashboard` (copy it into the folder, run it, delete it). Look at the result with your image viewer, if you have one.
+The logo is `deploy/connect-market/brand/logo.svg`, 700 px wide, centred. Write a throwaway script in `<временная папка>/` and run it with `node` from `packages/dashboard` (copy it into the folder, run it, delete it). Look at the result with your image viewer, if you have one.
 
 ## Step 5 — build and verify
 
 ```bash
-cd /Users/zurabmagomadov/projects/connect-marketplace
+cd <корень репозитория>
 pnpm exec biome check --write deploy/connect-market/dashboard-brand/*.ts deploy/connect-market/dashboard-brand/*.mjs packages/dashboard-starter/src/plugins.ts packages/seller-dashboard-starter/src/plugins.ts packages/dashboard-starter/vite.config.ts packages/seller-dashboard-starter/vite.config.ts
 pnpm exec turbo build --filter "@spree/dashboard-starter^..." --filter "@spree/seller-dashboard-starter^..." --filter "!@spree/cli"
 VITE_SPREE_ENTERPRISE_PREVIEWS=false VITE_BASE_PATH=/dashboard/ pnpm --dir packages/dashboard-starter build

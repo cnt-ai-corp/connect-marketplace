@@ -87,7 +87,7 @@ Run `deploy/connect-market/server/script/vps-rspec.sh t23 spec/requests/connect_
 
 ## T23b — Storefront (agent 2)
 
-Repository: `/Users/zurabmagomadov/projects/connect-market-storefront`.
+Repository: `<домашняя папка>/projects/connect-market-storefront`.
 
 ### You own these files
 
