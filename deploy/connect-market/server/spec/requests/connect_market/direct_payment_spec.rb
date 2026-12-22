@@ -19,14 +19,16 @@ RSpec.describe 'Paying the seller directly' do
 
   before do
     stock_level.adjust_count_on_hand(10)
-    create(:delivery_method) if Spree::DeliveryMethod.none?
   end
 
   # The product sells from its own seller's stock, so that seller needs a location with stock.
+  # A seller's package is quoted only by that seller's own delivery methods, so each seller
+  # needs one too; the operator's methods are not offered to seller packages.
   def add_item(cart, item_seller)
     item_product = create(:product, store: store, seller: item_seller, price: 12)
     location = Spree::StockLocation.find_by(seller: item_seller) ||
                create(:stock_location, seller: item_seller, default: true, backorderable_default: false)
+    create(:delivery_method, seller: item_seller) unless Spree::DeliveryMethod.exists?(seller_id: item_seller.id)
     location.stock_level_or_create(item_product.default_variant).adjust_count_on_hand(10)
     create(:line_item, order: cart, variant: item_product.default_variant, quantity: 1)
     cart.reload
@@ -41,9 +43,17 @@ RSpec.describe 'Paying the seller directly' do
     cart
   end
 
+  # Rebuilding the fulfillments drops their selected rates, so each one is chosen again.
   def prepare_delivery(cart)
     cart.rebuild_fulfillments!
     cart.set_fulfillments_cost
+    cart.reload.recalculate_totals!
+    cart.fulfillments.reload.each do |fulfillment|
+      rate = fulfillment.delivery_rates.first
+      raise "no delivery rate offered for fulfillment #{fulfillment.prefixed_id}" if rate.nil?
+
+      fulfillment.update!(selected_delivery_rate_id: rate.id)
+    end
     cart.reload.recalculate_totals!
   end
 
@@ -54,6 +64,7 @@ RSpec.describe 'Paying the seller directly' do
   def pay(cart, method)
     post "/api/v3/store/carts/#{cart.prefixed_id}/payments",
          params: { payment_method_id: method.prefixed_id }.to_json, headers: guest_headers(cart)
+    expect(response).to have_http_status(:created), response.body
   end
 
   def complete(cart)
@@ -85,7 +96,7 @@ RSpec.describe 'Paying the seller directly' do
       get "/api/v3/store/carts/#{cart.prefixed_id}", headers: guest_headers(cart)
 
       expect(response).to have_http_status(:ok)
-      types = JSON.parse(response.body)['data']['payment_methods'].map { |method| method['type'] }
+      types = JSON.parse(response.body)['payment_methods'].map { |method| method['type'] }
       expect(types).to include('direct_to_seller')
     end
 
@@ -95,7 +106,7 @@ RSpec.describe 'Paying the seller directly' do
       get "/api/v3/store/carts/#{cart.prefixed_id}", headers: guest_headers(cart)
 
       expect(response).to have_http_status(:ok)
-      types = JSON.parse(response.body)['data']['payment_methods'].map { |method| method['type'] }
+      types = JSON.parse(response.body)['payment_methods'].map { |method| method['type'] }
       expect(types).not_to include('direct_to_seller')
     end
   end
@@ -119,6 +130,10 @@ RSpec.describe 'Paying the seller directly' do
       expect(response).to have_http_status(:created)
       add_item(cart, other_seller)
       prepare_delivery(cart)
+      # Payments are not resized when the basket grows, so checkout would ask for a payment
+      # before the guard runs. This is the state the guard exists for: the direct payment
+      # already covers the whole two-seller basket.
+      cart.payments.valid.first.update_column(:amount, cart.reload.total)
 
       complete(cart)
 
