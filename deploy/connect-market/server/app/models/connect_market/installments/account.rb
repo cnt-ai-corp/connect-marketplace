@@ -8,6 +8,8 @@ module ConnectMarket
       STATUSES = %w[none pending approved suspended].freeze
 
       belongs_to :seller, class_name: 'Spree::Seller'
+      # Orders created from now on use this connection; older ones keep theirs.
+      belongs_to :current_connection, class_name: 'ConnectMarket::Installments::Connection', optional: true
 
       normalizes :merchant_id, with: ->(value) { value.presence }
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -63,6 +63,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.boolean "enabled", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "current_connection_id"
+    t.index ["current_connection_id"], name: "index_connect_installment_accounts_on_current_connection_id"
     t.index ["merchant_id"], name: "index_connect_installment_accounts_on_merchant_id", unique: true
     t.index ["seller_id"], name: "index_connect_installment_accounts_on_seller_id", unique: true
   end
@@ -73,6 +75,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["category_id"], name: "index_connect_installment_categories_on_category_id", unique: true
+  end
+
+  create_table "connect_installment_connection_requests", force: :cascade do |t|
+    t.bigint "seller_id", null: false
+    t.bigint "user_id", null: false
+    t.string "request_id"
+    t.string "state_digest", null: false
+    t.text "code_verifier", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["request_id"], name: "index_connect_installment_connection_requests_on_request_id", unique: true
+    t.index ["seller_id"], name: "index_connect_installment_connection_requests_on_seller_id"
+    t.index ["state_digest"], name: "index_connect_installment_connection_requests_on_state_digest", unique: true
+    t.index ["user_id"], name: "index_connect_installment_connection_requests_on_user_id"
+  end
+
+  create_table "connect_installment_connections", force: :cascade do |t|
+    t.bigint "seller_id", null: false
+    t.string "connection_id", null: false
+    t.string "merchant_id", null: false
+    t.string "mode", default: "test", null: false
+    t.text "api_key"
+    t.text "webhook_secret"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["connection_id"], name: "index_connect_installment_connections_on_connection_id", unique: true
+    t.index ["seller_id"], name: "index_connect_installment_connections_on_seller_id"
   end
 
   create_table "connect_installment_operations", force: :cascade do |t|
@@ -89,6 +121,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.string "attention"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "installment_connection_id"
+    t.index ["installment_connection_id"], name: "index_connect_installment_operations_on_installment_connection_id"
     t.index ["operation_id"], name: "index_connect_installment_operations_on_operation_id", unique: true
     t.index ["payment_session_id"], name: "index_connect_installment_operations_on_payment_session_id", unique: true
   end
@@ -4254,8 +4288,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "connect_installment_accounts", "connect_installment_connections", column: "current_connection_id"
   add_foreign_key "connect_installment_accounts", "spree_sellers", column: "seller_id"
   add_foreign_key "connect_installment_categories", "spree_categories", column: "category_id"
+  add_foreign_key "connect_installment_connection_requests", "spree_admin_users", column: "user_id"
+  add_foreign_key "connect_installment_connection_requests", "spree_sellers", column: "seller_id"
+  add_foreign_key "connect_installment_connections", "spree_sellers", column: "seller_id"
+  add_foreign_key "connect_installment_operations", "connect_installment_connections", column: "installment_connection_id"
   add_foreign_key "connect_installment_operations", "spree_payment_sessions", column: "payment_session_id", on_delete: :nullify
   add_foreign_key "connect_installment_requests", "connect_seller_sites", column: "seller_site_id"
   add_foreign_key "connect_seller_api_keys", "spree_admin_users", column: "revoked_by_id"

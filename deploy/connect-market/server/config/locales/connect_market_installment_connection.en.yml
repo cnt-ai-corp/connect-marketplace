@@ -1,0 +1,7 @@
+en:
+  connect_market:
+    errors:
+      installments:
+        encryption_missing: 'No encryption key is set, so the installment keys cannot be saved'
+        unavailable: 'Installments are unavailable right now, please try again later'
+        unfinished_purchases: 'There are unfinished installment purchases'

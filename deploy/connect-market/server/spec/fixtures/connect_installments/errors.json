@@ -1,0 +1,112 @@
+[
+  {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "bad_request",
+        "message": "Неизвестная категория: items[0].category",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Ключ недействителен",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Не найдено",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "idempotency_conflict",
+        "message": "Ключ уже использован с другим запросом",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "already_fulfilled",
+        "message": "Товар уже отмечен выданным",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "not_cancelable",
+        "message": "Заказ сейчас нельзя отменить",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "invalid_state",
+        "message": "Действие недоступно в текущем статусе",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "program_not_available",
+        "message": "Программа недоступна",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "return_url_not_allowed",
+        "message": "Адрес возврата не записан в подключении",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "status": 429,
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Слишком много запросов",
+        "retryable": true
+      }
+    }
+  },
+  {
+    "status": 503,
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Повторите запрос позже",
+        "retryable": true
+      }
+    }
+  }
+]

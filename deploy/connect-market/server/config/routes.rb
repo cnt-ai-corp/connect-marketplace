@@ -33,6 +33,9 @@ Rails.application.routes.draw do
     get 'products/:id/placement', to: 'seller_product_placements#show'
     put 'products/:id/placement', to: 'seller_product_placements#update'
 
+    post 'installments/connection', to: 'seller_installment_connections#create'
+    get 'installments/callback', to: 'seller_installment_connections#callback'
+    delete 'installments/connection', to: 'seller_installment_connections#destroy'
     get 'installments', to: 'seller_installments#show'
     patch 'installments', to: 'seller_installments#update'
   end

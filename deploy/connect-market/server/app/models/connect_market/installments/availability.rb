@@ -22,6 +22,7 @@ module ConnectMarket
 
         account = Account.find_by(seller:)
         return result(:seller_off, seller:) unless account&.usable?
+        return result(:closed, seller:, account:) if test_connection_for_live_audience?(account)
         return result(:category, seller:, account:) unless categories_coded?
         return result(:currency, seller:, account:) unless @purchase.currency == 'RUB'
         return result(:amount, seller:, account:) unless @purchase.total.positive?
@@ -33,6 +34,11 @@ module ConnectMarket
 
       def result(reason, seller: nil, account: nil)
         Result.new(reason:, seller:, account:)
+      end
+
+      # A test shop must not show to everybody, even when the audience is live.
+      def test_connection_for_live_audience?(account)
+        Audience.current_mode == 'live' && account.current_connection.present? && !account.current_connection.live?
       end
 
       def categories_coded?

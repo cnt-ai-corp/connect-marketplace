@@ -1,0 +1,7 @@
+ru:
+  connect_market:
+    errors:
+      installments:
+        encryption_missing: 'Не задан ключ шифрования, поэтому ключи рассрочки нельзя сохранить'
+        unavailable: 'Рассрочка сейчас недоступна, попробуйте позже'
+        unfinished_purchases: 'Есть незавершённые покупки в рассрочку'

@@ -1,0 +1,27 @@
+{
+  "secret": "example-webhook-secret-not-for-production",
+  "rawBody": "{\"eventId\":\"ev_Example0001\",\"type\":\"order.updated\",\"version\":1,\"occurredAt\":\"2026-12-22T12:03:03Z\",\"connectionId\":\"cn_Example0001\",\"orderId\":\"or_Example0001\"}",
+  "headers": {
+    "Content-Type": "application/json",
+    "Connect-Timestamp": "1797940983",
+    "Connect-Signature": "v1=a28dab499c6070e936aea317b1af4bbb2346580f8f516f2cfc7d1203400996e5"
+  },
+  "headersDuringSecretRotation": {
+    "Connect-Timestamp": "1797940983",
+    "Connect-Signature": "v1=842d5eadae144a4fef68e24cf505d205dabedcfd976829ea3488c275cf3288e2,v1=a28dab499c6070e936aea317b1af4bbb2346580f8f516f2cfc7d1203400996e5"
+  },
+  "mustBeRejected": [
+    {
+      "why": "в теле изменён один знак",
+      "rawBody": "{\"eventId\":\"ev_Example0001\",\"type\":\"order.updated\",\"version\":1,\"occurredAt\":\"2026-12-22T12:03:03Z\",\"connectionId\":\"cn_Example0001\",\"orderId\":\"or_Example0009\"}",
+      "Connect-Timestamp": "1797940983",
+      "Connect-Signature": "v1=a28dab499c6070e936aea317b1af4bbb2346580f8f516f2cfc7d1203400996e5"
+    },
+    {
+      "why": "подпись другим секретом",
+      "rawBody": "{\"eventId\":\"ev_Example0001\",\"type\":\"order.updated\",\"version\":1,\"occurredAt\":\"2026-12-22T12:03:03Z\",\"connectionId\":\"cn_Example0001\",\"orderId\":\"or_Example0001\"}",
+      "Connect-Timestamp": "1797940983",
+      "Connect-Signature": "v1=842d5eadae144a4fef68e24cf505d205dabedcfd976829ea3488c275cf3288e2"
+    }
+  ]
+}

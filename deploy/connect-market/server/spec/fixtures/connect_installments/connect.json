@@ -1,0 +1,130 @@
+{
+  "platform": {
+    "platformId": "pf_example",
+    "secret": "example-platform-secret-not-for-production",
+    "secretSha256": "sha256:2d3961d29aa28302093c272fa666ae2194f0085a27cf9211f95e01a2f7d37581"
+  },
+  "createRequest": {
+    "path": "/v1/connect/requests",
+    "headers": {
+      "Authorization": "Basic cGZfZXhhbXBsZTpleGFtcGxlLXBsYXRmb3JtLXNlY3JldC1ub3QtZm9yLXByb2R1Y3Rpb24="
+    },
+    "request": {
+      "redirectUri": "https://market.example/connect/callback",
+      "state": "example-state-0123456789",
+      "codeChallenge": "EuFRpQ3x3EgqAZ0JNHJFUxm4Lpbrkly09ru57Z0D2sA",
+      "codeChallengeMethod": "S256",
+      "returnUrls": [
+        "https://shop.example/installment/result"
+      ],
+      "webhookUrl": "https://market.example/webhooks/installments"
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "requestId": "cr_Example0001",
+        "authorizeUrl": "https://pay.example/connect/cr_Example0001",
+        "expiresAt": "2026-12-22T12:15:00Z"
+      }
+    }
+  },
+  "callback": {
+    "approved": "https://market.example/connect/callback?code=ExampleAuthorizationCode0001&state=example-state-0123456789&requestId=cr_Example0001",
+    "denied": "https://market.example/connect/callback?error=access_denied&state=example-state-0123456789&requestId=cr_Example0001"
+  },
+  "token": {
+    "path": "/v1/connect/token",
+    "headers": {
+      "Authorization": "Basic cGZfZXhhbXBsZTpleGFtcGxlLXBsYXRmb3JtLXNlY3JldC1ub3QtZm9yLXByb2R1Y3Rpb24="
+    },
+    "request": {
+      "requestId": "cr_Example0001",
+      "code": "ExampleAuthorizationCode0001",
+      "redirectUri": "https://market.example/connect/callback",
+      "codeVerifier": "example-code-verifier-not-for-production-0123456789"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "connectionId": "cn_Example0001",
+        "merchantId": "mr_Example0001",
+        "merchantTitle": "Магазин Пример",
+        "mode": "test",
+        "apiKey": "example-api-key-not-for-production",
+        "webhookSecret": "example-webhook-secret-not-for-production"
+      }
+    }
+  },
+  "revoke": {
+    "path": "/v1/connect/connections/cn_Example0001/revoke",
+    "headers": {
+      "Authorization": "Basic cGZfZXhhbXBsZTpleGFtcGxlLXBsYXRmb3JtLXNlY3JldC1ub3QtZm9yLXByb2R1Y3Rpb24="
+    },
+    "request": {},
+    "response": {
+      "status": 200,
+      "body": {
+        "connectionId": "cn_Example0001",
+        "status": "revoked"
+      }
+    },
+    "note": "Повтор отвечает так же"
+  },
+  "errors": [
+    {
+      "status": 401,
+      "when": "неверный platformId или секрет",
+      "body": {
+        "error": {
+          "code": "unauthorized",
+          "message": "Площадка не опознана",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "status": 400,
+      "when": "код, заявка, адрес или codeVerifier не совпали, истёк срок, повторный обмен",
+      "body": {
+        "error": {
+          "code": "invalid_grant",
+          "message": "Код не подходит или уже использован",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "status": 400,
+      "when": "не S256, нет поля, лишнее поле",
+      "body": {
+        "error": {
+          "code": "bad_request",
+          "message": "Неверное поле: codeChallengeMethod",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "status": 422,
+      "when": "redirectUri не совпал с записанным",
+      "body": {
+        "error": {
+          "code": "redirect_uri_not_allowed",
+          "message": "Адрес возврата не записан у площадки",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "status": 404,
+      "when": "чужое или несуществующее подключение",
+      "body": {
+        "error": {
+          "code": "not_found",
+          "message": "Не найдено",
+          "retryable": false
+        }
+      }
+    }
+  ]
+}

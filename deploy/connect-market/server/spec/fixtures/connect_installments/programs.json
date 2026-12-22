@@ -1,0 +1,99 @@
+{
+  "request": {
+    "currency": "RUB",
+    "items": [
+      {
+        "title": "Куртка",
+        "category": "clothing",
+        "quantity": 1,
+        "amount": 5000000
+      }
+    ],
+    "shippingAmount": 50000,
+    "discountAmount": 250000
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "programs": [
+        {
+          "program": "bnpl",
+          "title": "Рассрочка без наценки",
+          "subtitle": "3 платежа, вы платите цену товара",
+          "example": {
+            "planTitle": "3 месяца",
+            "downPayment": 0,
+            "markup": 0,
+            "totalAmount": 4800000,
+            "schedule": [
+              {
+                "n": 1,
+                "dueDate": "2027-01-22",
+                "amount": 1600000
+              },
+              {
+                "n": 2,
+                "dueDate": "2027-02-22",
+                "amount": 1600000
+              },
+              {
+                "n": 3,
+                "dueDate": "2027-03-22",
+                "amount": 1600000
+              }
+            ]
+          }
+        },
+        {
+          "program": "murabaha",
+          "title": "Рассрочка с наценкой",
+          "subtitle": "6 платежей, наценка известна заранее",
+          "example": {
+            "planTitle": "6 месяцев",
+            "downPayment": 0,
+            "markup": 288000,
+            "totalAmount": 5088000,
+            "schedule": [
+              {
+                "n": 1,
+                "dueDate": "2027-01-22",
+                "amount": 848000
+              },
+              {
+                "n": 2,
+                "dueDate": "2027-02-22",
+                "amount": 848000
+              },
+              {
+                "n": 3,
+                "dueDate": "2027-03-22",
+                "amount": 848000
+              },
+              {
+                "n": 4,
+                "dueDate": "2027-04-22",
+                "amount": 848000
+              },
+              {
+                "n": 5,
+                "dueDate": "2027-05-22",
+                "amount": 848000
+              },
+              {
+                "n": 6,
+                "dueDate": "2027-06-22",
+                "amount": 848000
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "responseNothingAvailable": {
+    "status": 200,
+    "body": {
+      "programs": []
+    }
+  }
+}

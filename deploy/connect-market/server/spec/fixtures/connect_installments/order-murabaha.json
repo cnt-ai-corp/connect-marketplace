@@ -1,0 +1,306 @@
+{
+  "create": {
+    "headers": {
+      "Authorization": "Bearer <ключ API>",
+      "Idempotency-Key": "create-0002-1"
+    },
+    "request": {
+      "program": "murabaha",
+      "currency": "RUB",
+      "items": [
+        {
+          "title": "Куртка",
+          "category": "clothing",
+          "quantity": 1,
+          "amount": 5000000
+        }
+      ],
+      "shippingAmount": 50000,
+      "discountAmount": 250000,
+      "merchantReference": "A-10483",
+      "returnUrl": "https://shop.example/installment/result"
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "orderId": "or_Example0002",
+        "status": "open",
+        "program": "murabaha",
+        "amount": 4800000,
+        "currency": "RUB",
+        "merchantReference": "A-10483",
+        "pageUrl": "https://pay.example/o/ExampleCode0002abcd",
+        "createdAt": "2026-12-22T12:00:00Z",
+        "expiresAt": "2026-12-22T12:30:00Z"
+      }
+    }
+  },
+  "get": {
+    "open": {
+      "status": 200,
+      "body": {
+        "orderId": "or_Example0002",
+        "status": "open",
+        "program": "murabaha",
+        "amount": 4800000,
+        "currency": "RUB",
+        "merchantReference": "A-10483",
+        "pageUrl": "https://pay.example/o/ExampleCode0002abcd",
+        "createdAt": "2026-12-22T12:00:00Z",
+        "expiresAt": "2026-12-22T12:30:00Z",
+        "fulfilledAt": null,
+        "cancelRequestedAt": null,
+        "cancelable": {
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    "processing": {
+      "status": 200,
+      "body": {
+        "orderId": "or_Example0002",
+        "status": "processing",
+        "program": "murabaha",
+        "amount": 4800000,
+        "currency": "RUB",
+        "merchantReference": "A-10483",
+        "pageUrl": "https://pay.example/o/ExampleCode0002abcd",
+        "createdAt": "2026-12-22T12:00:00Z",
+        "expiresAt": "2026-12-22T12:30:00Z",
+        "fulfilledAt": null,
+        "cancelRequestedAt": null,
+        "cancelable": {
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    "completed": {
+      "status": 200,
+      "body": {
+        "orderId": "or_Example0002",
+        "status": "completed",
+        "program": "murabaha",
+        "amount": 4800000,
+        "currency": "RUB",
+        "merchantReference": "A-10483",
+        "pageUrl": "https://pay.example/o/ExampleCode0002abcd",
+        "createdAt": "2026-12-22T12:00:00Z",
+        "expiresAt": "2026-12-22T12:30:00Z",
+        "fulfilledAt": null,
+        "cancelRequestedAt": null,
+        "cancelable": {
+          "allowed": true,
+          "reason": null
+        },
+        "summary": {
+          "partnerTitle": "Партнёр Пример",
+          "program": "murabaha",
+          "planTitle": "6 месяцев",
+          "downPayment": 0,
+          "markup": 288000,
+          "regularPayment": 848000,
+          "lastDueDate": "2027-06-22",
+          "totalAmount": 5088000,
+          "schedule": [
+            {
+              "n": 1,
+              "dueDate": "2027-01-22",
+              "amount": 848000
+            },
+            {
+              "n": 2,
+              "dueDate": "2027-02-22",
+              "amount": 848000
+            },
+            {
+              "n": 3,
+              "dueDate": "2027-03-22",
+              "amount": 848000
+            },
+            {
+              "n": 4,
+              "dueDate": "2027-04-22",
+              "amount": 848000
+            },
+            {
+              "n": 5,
+              "dueDate": "2027-05-22",
+              "amount": 848000
+            },
+            {
+              "n": 6,
+              "dueDate": "2027-06-22",
+              "amount": 848000
+            }
+          ]
+        }
+      }
+    },
+    "canceling": {
+      "status": 200,
+      "body": {
+        "orderId": "or_Example0002",
+        "status": "canceling",
+        "program": "murabaha",
+        "amount": 4800000,
+        "currency": "RUB",
+        "merchantReference": "A-10483",
+        "pageUrl": "https://pay.example/o/ExampleCode0002abcd",
+        "createdAt": "2026-12-22T12:00:00Z",
+        "expiresAt": "2026-12-22T12:30:00Z",
+        "fulfilledAt": null,
+        "cancelRequestedAt": null,
+        "cancelable": {
+          "allowed": false,
+          "reason": "invalid_state"
+        }
+      }
+    },
+    "canceled": {
+      "status": 200,
+      "body": {
+        "orderId": "or_Example0002",
+        "status": "canceled",
+        "program": "murabaha",
+        "amount": 4800000,
+        "currency": "RUB",
+        "merchantReference": "A-10483",
+        "pageUrl": "https://pay.example/o/ExampleCode0002abcd",
+        "createdAt": "2026-12-22T12:00:00Z",
+        "expiresAt": "2026-12-22T12:30:00Z",
+        "fulfilledAt": null,
+        "cancelRequestedAt": null,
+        "cancelable": {
+          "allowed": false,
+          "reason": "invalid_state"
+        }
+      }
+    },
+    "expired": {
+      "status": 200,
+      "body": {
+        "orderId": "or_Example0002",
+        "status": "expired",
+        "program": "murabaha",
+        "amount": 4800000,
+        "currency": "RUB",
+        "merchantReference": "A-10483",
+        "pageUrl": "https://pay.example/o/ExampleCode0002abcd",
+        "createdAt": "2026-12-22T12:00:00Z",
+        "expiresAt": "2026-12-22T12:30:00Z",
+        "fulfilledAt": null,
+        "cancelRequestedAt": null,
+        "cancelable": {
+          "allowed": false,
+          "reason": "invalid_state"
+        }
+      }
+    }
+  },
+  "cancel": {
+    "canceled": {
+      "status": 200,
+      "body": {
+        "orderId": "or_Example0002",
+        "status": "canceled",
+        "program": "murabaha",
+        "amount": 4800000,
+        "currency": "RUB",
+        "merchantReference": "A-10483",
+        "pageUrl": "https://pay.example/o/ExampleCode0002abcd",
+        "createdAt": "2026-12-22T12:00:00Z",
+        "expiresAt": "2026-12-22T12:30:00Z",
+        "fulfilledAt": null,
+        "cancelRequestedAt": null,
+        "cancelable": {
+          "allowed": false,
+          "reason": "invalid_state"
+        }
+      }
+    },
+    "canceling": {
+      "status": 202,
+      "body": {
+        "orderId": "or_Example0002",
+        "status": "canceling",
+        "program": "murabaha",
+        "amount": 4800000,
+        "currency": "RUB",
+        "merchantReference": "A-10483",
+        "pageUrl": "https://pay.example/o/ExampleCode0002abcd",
+        "createdAt": "2026-12-22T12:00:00Z",
+        "expiresAt": "2026-12-22T12:30:00Z",
+        "fulfilledAt": null,
+        "cancelRequestedAt": null,
+        "cancelable": {
+          "allowed": false,
+          "reason": "invalid_state"
+        }
+      }
+    }
+  },
+  "fulfill": {
+    "status": 200,
+    "body": {
+      "orderId": "or_Example0002",
+      "status": "completed",
+      "program": "murabaha",
+      "amount": 4800000,
+      "currency": "RUB",
+      "merchantReference": "A-10483",
+      "pageUrl": "https://pay.example/o/ExampleCode0002abcd",
+      "createdAt": "2026-12-22T12:00:00Z",
+      "expiresAt": "2026-12-22T12:30:00Z",
+      "fulfilledAt": "2026-12-22T13:00:00Z",
+      "cancelRequestedAt": null,
+      "cancelable": {
+        "allowed": false,
+        "reason": "already_fulfilled"
+      },
+      "summary": {
+        "partnerTitle": "Партнёр Пример",
+        "program": "murabaha",
+        "planTitle": "6 месяцев",
+        "downPayment": 0,
+        "markup": 288000,
+        "regularPayment": 848000,
+        "lastDueDate": "2027-06-22",
+        "totalAmount": 5088000,
+        "schedule": [
+          {
+            "n": 1,
+            "dueDate": "2027-01-22",
+            "amount": 848000
+          },
+          {
+            "n": 2,
+            "dueDate": "2027-02-22",
+            "amount": 848000
+          },
+          {
+            "n": 3,
+            "dueDate": "2027-03-22",
+            "amount": 848000
+          },
+          {
+            "n": 4,
+            "dueDate": "2027-04-22",
+            "amount": 848000
+          },
+          {
+            "n": 5,
+            "dueDate": "2027-05-22",
+            "amount": 848000
+          },
+          {
+            "n": 6,
+            "dueDate": "2027-06-22",
+            "amount": 848000
+          }
+        ]
+      }
+    }
+  }
+}
