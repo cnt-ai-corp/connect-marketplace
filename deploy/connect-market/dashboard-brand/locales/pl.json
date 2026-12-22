@@ -41,6 +41,22 @@
         "denied": "Połączenie zostało anulowane.",
         "failed": "Nie udało się podłączyć sklepu. Spróbujcie ponownie."
       }
+    },
+    "down_payments": {
+      "title": "Czekamy na pierwszą wpłatę",
+      "description": "Klient wpłaca zaliczkę Tobie. Nie wysyłaj towaru, dopóki nie potwierdzisz otrzymania i zamówienie nie pojawi się na liście zamówień.",
+      "amount": "Zaliczka: {{amount}}",
+      "total": "Zakup na {{amount}}",
+      "until": "Wpłata do {{date}}",
+      "status": {
+        "waiting": "Czekamy na klienta",
+        "claimed": "Klient zaznaczył, że wpłacił",
+        "overdue": "Termin minął",
+        "not_received": "Odpowiedziano: nie otrzymano"
+      },
+      "answer": "Odpowiedz o zaliczce",
+      "no_link": "Odpowiedzieć można w panelu rat.",
+      "stale": "Nie udało się odświeżyć listy. Pokazujemy ostatnią wersję."
     }
   },
   "admin": {

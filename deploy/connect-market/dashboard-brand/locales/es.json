@@ -41,6 +41,22 @@
         "denied": "La conexión se canceló.",
         "failed": "No se pudo conectar la tienda. Inténtelo de nuevo."
       }
+    },
+    "down_payments": {
+      "title": "Esperando el primer pago",
+      "description": "El cliente le paga el pago inicial a usted. No envíe el producto hasta confirmar la recepción y que el pedido aparezca en la lista de pedidos.",
+      "amount": "Pago inicial: {{amount}}",
+      "total": "Compra por {{amount}}",
+      "until": "Pago hasta el {{date}}",
+      "status": {
+        "waiting": "Esperamos al cliente",
+        "claimed": "El cliente indicó que pagó",
+        "overdue": "Plazo vencido",
+        "not_received": "Usted respondió: no recibido"
+      },
+      "answer": "Responder sobre el pago inicial",
+      "no_link": "Puede responder en su cuenta de pagos a plazos.",
+      "stale": "No se pudo actualizar la lista. Mostramos la última."
     }
   },
   "admin": {

@@ -41,6 +41,22 @@
         "denied": "已取消接入。",
         "failed": "店铺接入失败，请重试。"
       }
+    },
+    "down_payments": {
+      "title": "等待首付款",
+      "description": "买家将首付款支付给您。在您确认收款且订单出现在订单列表之前，请勿发货。",
+      "amount": "首付款：{{amount}}",
+      "total": "购买金额 {{amount}}",
+      "until": "请在 {{date}} 前付款",
+      "status": {
+        "waiting": "等待买家付款",
+        "claimed": "买家表示已付款",
+        "overdue": "已过期",
+        "not_received": "您已回复：未收到"
+      },
+      "answer": "回复首付款情况",
+      "no_link": "可在分期付款后台回复。",
+      "stale": "无法刷新列表，当前显示的是上一次的结果。"
     }
   },
   "admin": {

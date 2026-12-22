@@ -42,6 +42,22 @@
         "failed": "Could not connect your shop. Try again."
       }
     },
+    "down_payments": {
+      "title": "Waiting for the first payment",
+      "description": "The customer pays the down payment to you. Do not ship the goods until you confirm receipt and the order appears in the orders list.",
+      "amount": "Down payment: {{amount}}",
+      "total": "Purchase of {{amount}}",
+      "until": "Payment due by {{date}}",
+      "status": {
+        "waiting": "Waiting for the customer",
+        "claimed": "The customer says they paid",
+        "overdue": "Deadline passed",
+        "not_received": "You answered: not received"
+      },
+      "answer": "Answer about the down payment",
+      "no_link": "You can answer in your installments account.",
+      "stale": "Could not refresh the list. Showing the last one."
+    },
     "api_keys": {
       "title": "API keys and integrations",
       "description": "Connect your own tools to this seller account. Each key acts for this seller with the permissions you choose.",

@@ -41,6 +41,22 @@
         "denied": "La connexion a été annulée.",
         "failed": "La boutique n'a pas pu être connectée. Réessayez."
       }
+    },
+    "down_payments": {
+      "title": "En attente du premier acompte",
+      "description": "Le client vous verse l'acompte. N'expédiez pas la marchandise avant d'avoir confirmé la réception et que la commande apparaisse dans la liste des commandes.",
+      "amount": "Acompte : {{amount}}",
+      "total": "Achat de {{amount}}",
+      "until": "Acompte à verser avant le {{date}}",
+      "status": {
+        "waiting": "En attente du client",
+        "claimed": "Le client indique avoir payé",
+        "overdue": "Délai dépassé",
+        "not_received": "Vous avez répondu : non reçu"
+      },
+      "answer": "Répondre sur l'acompte",
+      "no_link": "Vous pouvez répondre dans votre espace paiement en plusieurs fois.",
+      "stale": "Impossible d'actualiser la liste. Affichage de la dernière version."
     }
   },
   "admin": {

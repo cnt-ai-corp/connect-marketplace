@@ -23,8 +23,23 @@ export interface InstallmentsState {
   categories: InstallmentCategory[]
 }
 
+export interface DownPaymentRow {
+  id: string
+  amount: number
+  currency: string
+  total: string
+  expires_at: string | null
+  state: 'awaiting' | 'not_received'
+  claimed_at: string | null
+  created_at: string | null
+  items: { name: string; quantity: number }[]
+  url: string | null
+}
+
 export const installmentsClient = {
   get: () => request<{ data: InstallmentsState }>('GET', '/connect/installments'),
+  downPayments: () =>
+    request<{ data: DownPaymentRow[] }>('GET', '/connect/installments/down_payments'),
   setEnabled: (enabled: boolean) =>
     request<{ data: InstallmentsState }>('PATCH', '/connect/installments', { body: { enabled } }),
   connect: () =>

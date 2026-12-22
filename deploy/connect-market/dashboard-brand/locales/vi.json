@@ -41,6 +41,22 @@
         "denied": "Đã hủy kết nối.",
         "failed": "Không kết nối được cửa hàng. Vui lòng thử lại."
       }
+    },
+    "down_payments": {
+      "title": "Chờ khoản trả trước đầu tiên",
+      "description": "Khách hàng thanh toán khoản trả trước cho bạn. Đừng gửi hàng cho đến khi bạn xác nhận đã nhận tiền và đơn hàng xuất hiện trong danh sách đơn hàng.",
+      "amount": "Khoản trả trước: {{amount}}",
+      "total": "Đơn mua trị giá {{amount}}",
+      "until": "Thanh toán trước ngày {{date}}",
+      "status": {
+        "waiting": "Chờ khách hàng",
+        "claimed": "Khách hàng báo đã thanh toán",
+        "overdue": "Quá hạn",
+        "not_received": "Bạn đã trả lời: chưa nhận"
+      },
+      "answer": "Trả lời về khoản trả trước",
+      "no_link": "Bạn có thể trả lời trong trang trả góp.",
+      "stale": "Không thể cập nhật danh sách. Đang hiển thị danh sách gần nhất."
     }
   },
   "admin": {

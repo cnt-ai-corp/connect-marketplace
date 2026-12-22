@@ -41,6 +41,22 @@
         "denied": "Die Verbindung wurde abgebrochen.",
         "failed": "Der Shop konnte nicht verbunden werden. Versuchen Sie es erneut."
       }
+    },
+    "down_payments": {
+      "title": "Warten auf die erste Zahlung",
+      "description": "Der Kunde zahlt Ihnen die Anzahlung. Versenden Sie die Ware nicht, bevor Sie den Eingang bestätigt haben und die Bestellung in der Bestellliste erscheint.",
+      "amount": "Anzahlung: {{amount}}",
+      "total": "Kauf über {{amount}}",
+      "until": "Zahlung fällig bis {{date}}",
+      "status": {
+        "waiting": "Warten auf den Kunden",
+        "claimed": "Der Kunde hat die Zahlung als geleistet markiert",
+        "overdue": "Frist abgelaufen",
+        "not_received": "Sie haben geantwortet: nicht erhalten"
+      },
+      "answer": "Zur Anzahlung antworten",
+      "no_link": "Sie können im Bereich Ratenzahlung antworten.",
+      "stale": "Die Liste konnte nicht aktualisiert werden. Es wird die letzte Version angezeigt."
     }
   },
   "admin": {
