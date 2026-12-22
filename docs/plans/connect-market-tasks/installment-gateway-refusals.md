@@ -17,6 +17,8 @@
 - `app/models/connect_market/installments/sync.rb`
 - `app/jobs/connect_market/installments/sync_job.rb`
 - `app/jobs/connect_market/installments/reconcile_job.rb`
+- `app/controllers/connect_market/store_site_installments_controller.rb`, только метод `refresh`
+- `spec/requests/connect_market/site_installments_spec.rb`
 - `spec/support/fake_installments_client.rb`
 - `spec/models/connect_market/installments/sync_spec.rb`
 - `spec/models/connect_market/installments/lifecycle/reconcile_spec.rb`
@@ -32,6 +34,7 @@
    - `perform` ловит `Client::Refused` и вызывает `session.installment_operation&.gateway_refused!(source: 'connect_market.installments.sync')`.
 4. `reconcile_job.rb`, метод `reconcile`: отдельный `rescue Client::Refused` перед `rescue StandardError`: `operation.reload.gateway_refused!(source: 'connect_market.installments.reconcile')`.
 5. `fake_installments_client.rb`: метод `refuse_fetch!(refused = true)`. Пока включён, `fetch` записывает вызов в `@calls` и бросает `Refused, 'installments gateway refused (401 unauthorized)'`.
+6. `store_site_installments_controller.rb`, метод `refresh`: перед `rescue Client::Error` отдельный `rescue ConnectMarket::Installments::Client::Refused`: `operation.update!(last_checked_at: Time.current)`, затем `operation.gateway_refused!(source: 'connect_market.installments.status')`, вернуть `nil`. Без отметки времени каждый опрос страницы снова обращался бы к серверу рассрочки. Остальные ветки не менять.
 
 ## Тесты
 1. `SyncJob`, отказ: `perform_now` не бросает, `attention` равно `gateway_refused`, состояние договора и заказ не изменились.
@@ -40,6 +43,7 @@
 4. `ReconcileJob`, два договора, первому отказано: второй всё равно обработан.
 5. Отказ, затем сервер снова отвечает `completed`: заказ оформлен, `attention` пустое.
 6. `attention` было `amount_mismatch`: отказ его не заменяет и ничего не пишет в журнал.
+8. Страница статуса, отказ, два запроса подряд: оба отвечают 200 с прежним состоянием, `fetch` вызван один раз, ошибка записана один раз.
 7. `Sync.call` при отказе по-прежнему бросает `Client::Refused`.
 
 ## Делать
@@ -47,7 +51,7 @@
 - [ ] Все прежние проверки в `spec/models/connect_market/installments` и `spec/requests/connect_market/*installments*` проходят.
 
 ## Не делать
-- [ ] Не менять `Unwind`, `Handover`, `Gateway` и контроллеры: у них своя обработка отказа.
+- [ ] Не менять `Unwind`, `Handover`, `Gateway` и другие контроллеры: у них своя обработка отказа.
 - [ ] Не писать в журнал ключи, адреса и данные покупателя.
 - [ ] Не коммитить и не пушить.
 
