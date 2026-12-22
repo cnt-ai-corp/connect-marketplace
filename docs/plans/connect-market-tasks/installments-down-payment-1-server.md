@@ -45,6 +45,11 @@
 12. `routes.rb`: рядом с `get 'installments', to: 'seller_installments#show'` добавь `get 'installments/down_payments', to: 'seller_down_payments#index'`.
 13. `fake_installments_client.rb`: метод `set` уже принимает `**attributes`; убедись, что `down_payment:` через него проходит. Если проходит, файл не меняй.
 
+## Поправки (важнее шагов)
+- Ждут взноса до 10 дней. Ожидание — состояния `awaiting` и `not_received`: ответ «не получен» договор сам не закрывает, его закрывает `status`.
+- `state` взноса отдаётся сайту, в `external_data` и в список продавца.
+- `downPayment.sellerUrl` хранится в `down_payment_seller_url` и отдаётся только продавцу, полем `url`. Принимается только https.
+
 ## Тесты — написать
 1. HTTP: `downPayment` со всеми полями разобран; без `customerMarkedAt` → `claimed_at: nil`; поля нет → `down_payment: nil`; дробная сумма → `Client::Unavailable`; незнакомое состояние → `awaiting`.
 2. Sync: `signed` и `awaiting` → колонки и `external_data['down_payment']` заполнены, заказ не создан, сессия `processing`.
