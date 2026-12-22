@@ -1,0 +1,5 @@
+en:
+  connect_market:
+    errors:
+      direct_payments:
+        several_sellers: Payment by agreement is available for products from one seller

@@ -5,7 +5,7 @@ module ConnectMarket
     # received the money and must not credit the seller for it.
     class BlockTransfer
       def call(workflow)
-        return unless SiteOrder.exists?(order_id: workflow.order.id)
+        return unless ConnectMarket::PaidToSeller.order?(workflow.order)
 
         workflow.errors.add(:base, :paid_directly_to_seller, message: I18n.t('connect_market.errors.site_orders.paid_directly'))
         workflow.reject!

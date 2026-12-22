@@ -1,0 +1,5 @@
+ru:
+  connect_market:
+    errors:
+      direct_payments:
+        several_sellers: Оплата по договорённости доступна для товаров одного продавца
