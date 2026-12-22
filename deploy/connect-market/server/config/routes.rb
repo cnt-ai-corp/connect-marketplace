@@ -44,6 +44,9 @@ Rails.application.routes.draw do
   post '/api/v3/store/mcp', to: 'connect_market/buyer_mcp#create'
   get '/api/v3/store/mcp', to: 'connect_market/buyer_mcp#show'
 
+  # Telegram delivers bot updates here, for order notices.
+  post '/api/v3/webhooks/connect/telegram', to: 'connect_market/telegram_webhooks#create'
+
   # Apps that connect by address register themselves (RFC 7591), and find the
   # buyer MCP's sign-in details (RFC 9728) at the well-known paths for it.
   post '/oauth/register', to: 'connect_market/oauth_registrations#create'

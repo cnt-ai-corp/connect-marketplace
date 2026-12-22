@@ -6,5 +6,5 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc, :contact,
   # Whole names only: a partial match would hide country_code and the like.
-  /\A(code|state)\z/i
+  /\A(code|state|text)\z/i
 ]

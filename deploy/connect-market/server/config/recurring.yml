@@ -17,6 +17,12 @@ production:
     class: ConnectMarket::Installments::ReconcileJob
     schedule: every minute
 
+  # Sends order notices to linked Telegram chats for orders whose order.placed
+  # event was lost. Idle when no bot token is set.
+  catch_up_order_notices:
+    class: ConnectMarket::OrderNotices::CatchUpJob
+    schedule: every 5 minutes
+
   # Completion recovery: retries finalizing draft orders whose payment
   # succeeded but whose completion never committed (e.g. a crash after
   # capture). Only picks up drafts older than 10 minutes; never refunds.

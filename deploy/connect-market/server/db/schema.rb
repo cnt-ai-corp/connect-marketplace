@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -141,6 +141,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
     t.index ["order_id"], name: "index_connect_installment_requests_on_order_id"
     t.index ["seller_site_id", "key"], name: "index_connect_installment_requests_on_seller_site_id_and_key", unique: true
     t.index ["token"], name: "index_connect_installment_requests_on_token", unique: true
+  end
+
+  create_table "connect_order_notice_chats", force: :cascade do |t|
+    t.bigint "store_id", null: false
+    t.string "chat_id"
+    t.string "title"
+    t.string "link_code_digest"
+    t.datetime "link_expires_at"
+    t.datetime "linked_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["link_code_digest"], name: "index_order_notice_chats_on_link_code_digest", unique: true
+    t.index ["store_id"], name: "index_order_notice_chats_on_store_id"
+  end
+
+  create_table "connect_order_notices", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.bigint "chat_id", null: false
+    t.datetime "sent_at"
+    t.datetime "failed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["chat_id"], name: "index_order_notices_on_chat_id"
+    t.index ["order_id", "chat_id"], name: "index_order_notices_on_order_and_chat", unique: true
+    t.index ["order_id"], name: "index_order_notices_on_order_id"
   end
 
   create_table "connect_seller_api_keys", force: :cascade do |t|
@@ -4298,6 +4324,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
   add_foreign_key "connect_installment_operations", "connect_installment_connections", column: "installment_connection_id"
   add_foreign_key "connect_installment_operations", "spree_payment_sessions", column: "payment_session_id", on_delete: :nullify
   add_foreign_key "connect_installment_requests", "connect_seller_sites", column: "seller_site_id"
+  add_foreign_key "connect_order_notice_chats", "spree_stores", column: "store_id"
+  add_foreign_key "connect_order_notices", "connect_order_notice_chats", column: "chat_id"
+  add_foreign_key "connect_order_notices", "spree_orders", column: "order_id"
   add_foreign_key "connect_seller_api_keys", "spree_admin_users", column: "revoked_by_id"
   add_foreign_key "connect_seller_api_keys", "spree_admin_users", column: "user_id"
   add_foreign_key "connect_seller_api_keys", "spree_sellers", column: "seller_id"
