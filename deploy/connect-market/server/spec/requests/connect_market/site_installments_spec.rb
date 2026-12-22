@@ -40,6 +40,7 @@ RSpec.describe 'Installments from a seller site' do
     ConnectMarket::Installments::Client.adapter = nil
     ConnectMarket::Installments::Audience.mode = @audience_mode
     ENV.delete('CONNECT_INSTALLMENTS_TEST_CODE')
+    ENV.delete('CONNECT_INSTALLMENTS_QR')
   end
 
   def body(**overrides)
@@ -375,6 +376,33 @@ RSpec.describe 'Installments from a seller site' do
       end
     end
 
+    it 'cancels an earlier contract that is signed and waits for the buyer, then opens the new one' do
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+      old = start_first
+      client.set(old.operation.operation_id, state: 'signed', awaiting_customer: true)
+      client.calls.clear
+
+      start_replacing
+
+      expect(response).to have_http_status(:created)
+      kinds = client.calls.map(&:first)
+      expect(kinds.index(:cancel)).to be < kinds.index(:create)
+      expect(old.operation.reload.state).to eq('canceled')
+      expect(ConnectMarket::Installments::SiteRequest.count).to eq(2)
+    end
+
+    it 'refuses the new contract when the earlier one is signed and does not wait for the buyer' do
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+      old = start_first
+      client.set(old.operation.operation_id, state: 'signed', awaiting_customer: false)
+
+      start_replacing
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(creates).to eq(1)
+      expect(old.operation.reload.state).to eq('signed')
+    end
+
     it 'answers 202 and opens nothing while the earlier request is still being placed' do
       prior = SecureRandom.uuid
       ConnectMarket::Installments::SiteRequest.create!(seller_site: site, key: prior, token: SecureRandom.urlsafe_base64(32))
@@ -595,7 +623,8 @@ RSpec.describe 'Installments from a seller site' do
 
       expect(response).to have_http_status(:ok)
       data = JSON.parse(response.body)['data']
-      expect(data.keys).to match_array(%w[status order_number total currency program continue_url summary])
+      expect(data.keys).to match_array(%w[status order_number total currency program continue_url summary
+                                          expired awaiting_customer qr_url])
       expect(data['status']).to eq('waiting')
       expect(data['order_number']).to be_nil
       expect(response.body).not_to include('Анна', '79000000000', 'Ленина')
@@ -778,6 +807,80 @@ RSpec.describe 'Installments from a seller site' do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect_nothing_left
+    end
+  end
+
+  describe 'the QR link, the waiting flag and an expired contract' do
+    def gateway_says(state:, **attributes)
+      start_installment(body(program: 'bnpl'))
+      installment = installment_for(token_from_response)
+      client.set(installment.operation.operation_id, state:, **attributes)
+      installment
+    end
+
+    def status_data(installment)
+      get_status(installment.token)
+      JSON.parse(response.body)['data']
+    end
+
+    let(:qr_link) { 'https://qr.example.test/or_1' }
+
+    it 'shows no QR link and no waiting flag while the feature is off' do
+      installment = gateway_says(state: 'open', qr_url: qr_link, awaiting_customer: true)
+
+      expect(status_data(installment)).to include('qr_url' => nil, 'awaiting_customer' => false, 'expired' => false)
+    end
+
+    it 'shows the gateway QR link next to its own continue link while the contract is open' do
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+      installment = gateway_says(state: 'open', qr_url: qr_link)
+      data = status_data(installment)
+
+      expect(data['qr_url']).to eq(qr_link)
+      expect(data['continue_url']).to start_with('https://gateway.test/')
+      expect(data['continue_url']).not_to eq(data['qr_url'])
+    end
+
+    it 'shows no QR link and no continue link once the time of the session has run out' do
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+      installment = gateway_says(state: 'open', qr_url: qr_link)
+      installment.operation.payment_session.update!(expires_at: 1.minute.ago)
+      data = status_data(installment)
+
+      expect(data['qr_url']).to be_nil
+      expect(data['continue_url']).to be_nil
+    end
+
+    it 'shows no QR link when the gateway sends a plain http link' do
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+      installment = gateway_says(state: 'open', qr_url: 'http://qr.example.test/or_1')
+      data = status_data(installment)
+
+      expect(data['qr_url']).to be_nil
+      expect(data['continue_url']).to start_with('https://gateway.test/')
+    end
+
+    it 'reports an expired contract as declined, with the expired flag' do
+      installment = gateway_says(state: 'expired')
+
+      expect(status_data(installment)).to include('status' => 'declined', 'expired' => true)
+    end
+
+    it 'shows a signed contract that waits for the buyer as finishing, with both links' do
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+      installment = gateway_says(state: 'signed', qr_url: qr_link, awaiting_customer: true)
+      data = status_data(installment)
+
+      expect(data).to include('status' => 'finishing', 'awaiting_customer' => true, 'qr_url' => qr_link)
+      expect(data['continue_url']).to start_with('https://gateway.test/')
+    end
+
+    it 'shows a signed contract without the waiting flag with no links' do
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+      installment = gateway_says(state: 'signed')
+      data = status_data(installment)
+
+      expect(data).to include('awaiting_customer' => false, 'qr_url' => nil, 'continue_url' => nil)
     end
   end
 

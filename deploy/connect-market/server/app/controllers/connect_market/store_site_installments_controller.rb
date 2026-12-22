@@ -135,7 +135,10 @@ module ConnectMarket
         currency: currency,
         program: operation&.program,
         continue_url: continue_url(operation),
-        summary: operation&.summary
+        summary: operation&.summary,
+        expired: operation&.state == 'expired',
+        awaiting_customer: awaiting_customer?(operation),
+        qr_url: qr_url(operation)
       }
     end
 
@@ -143,12 +146,28 @@ module ConnectMarket
       operation ? STATUSES.fetch(operation.state, 'checking') : 'waiting'
     end
 
-    # The buyer may go back to the contract only while it is open and in time.
+    # Signed, but the buyer still has a step of their own to take on their device.
+    def awaiting_customer?(operation)
+      operation&.state == 'signed' && operation.payment_session&.external_data&.[]('awaiting_customer') == true
+    end
+
+    # The buyer may go back to the contract only while it is open, or waits for the buyer, and in time.
     def continue_url(operation)
       session = operation&.payment_session
-      return nil unless session && operation.state == 'open' && !session.expired?
+      return nil unless session && (operation.state == 'open' || awaiting_customer?(operation)) && !session.expired?
 
       url = session.external_data&.[]('redirect_url')
+      url if url.is_a?(String) && url.start_with?('https://')
+    end
+
+    # The QR link is shown on the same terms as continue_url, and only while the feature is on.
+    def qr_url(operation)
+      session = operation&.payment_session
+      return nil unless ConnectMarket::Installments::QrCode.enabled? && session
+      return nil unless operation.state == 'open' || awaiting_customer?(operation)
+      return nil if session.expired?
+
+      url = session.external_data&.[]('qr_url')
       url if url.is_a?(String) && url.start_with?('https://')
     end
 

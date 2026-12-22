@@ -169,11 +169,18 @@ module ConnectMarket
 
         sync!(operation)
 
-        case operation.reload.state
+        state = operation.reload.state
+        return cancel_open!(operation) if state == 'open' || (state == 'signed' && awaiting_customer?(operation))
+
+        case state
         when 'signed', 'review' then raise Error, message(:previous_in_progress)
         when 'canceling' then raise Unavailable, message(:unavailable)
-        when 'open' then cancel_open!(operation)
         end
+      end
+
+      # Signed, but the buyer still has a step of their own to take. The gateway lets such a contract be canceled.
+      def awaiting_customer?(operation)
+        operation.payment_session.external_data&.[]('awaiting_customer') == true
       end
 
       def cancel_open!(operation)
