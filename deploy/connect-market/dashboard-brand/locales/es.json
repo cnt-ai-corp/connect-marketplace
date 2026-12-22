@@ -37,7 +37,7 @@
         "invalid_url": "No se pudo abrir la página del socio. Inténtelo de nuevo."
       },
       "results": {
-        "connected": "La tienda está conectada a los pagos a plazos. Ya puede activarlos.",
+        "connected": "La tienda está conectada. Podrá activar los pagos a plazos cuando la solicitud esté aprobada.",
         "denied": "La conexión se canceló.",
         "failed": "No se pudo conectar la tienda. Inténtelo de nuevo."
       }

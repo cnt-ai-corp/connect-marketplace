@@ -37,7 +37,7 @@
         "invalid_url": "Không mở được trang của đối tác. Vui lòng thử lại."
       },
       "results": {
-        "connected": "Cửa hàng đã kết nối trả góp. Bây giờ bạn có thể bật.",
+        "connected": "Cửa hàng đã được kết nối. Bạn có thể bật trả góp sau khi đơn đăng ký được duyệt.",
         "denied": "Đã hủy kết nối.",
         "failed": "Không kết nối được cửa hàng. Vui lòng thử lại."
       }

@@ -37,7 +37,7 @@
         "invalid_url": "Could not open the partner's page. Try again."
       },
       "results": {
-        "connected": "Your shop is connected to installments. You can switch them on now.",
+        "connected": "Your shop is connected. Installments can be switched on after the application is approved.",
         "denied": "The connection was cancelled.",
         "failed": "Could not connect your shop. Try again."
       }

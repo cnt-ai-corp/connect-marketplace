@@ -37,7 +37,7 @@
         "invalid_url": "Die Seite des Partners konnte nicht geöffnet werden. Versuchen Sie es erneut."
       },
       "results": {
-        "connected": "Der Shop ist mit der Ratenzahlung verbunden. Sie können sie jetzt einschalten.",
+        "connected": "Der Shop ist verbunden. Die Ratenzahlung können Sie nach der Genehmigung des Antrags einschalten.",
         "denied": "Die Verbindung wurde abgebrochen.",
         "failed": "Der Shop konnte nicht verbunden werden. Versuchen Sie es erneut."
       }

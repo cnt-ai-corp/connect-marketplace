@@ -1,0 +1,6 @@
+ru:
+  connect_market:
+    errors:
+      seller_installments:
+        enabled_not_boolean: Поле enabled должно быть true или false.
+        not_approved: Включить рассрочку можно только после одобрения заявки.

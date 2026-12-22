@@ -37,7 +37,7 @@
         "invalid_url": "La page du partenaire n'a pas pu s'ouvrir. Réessayez."
       },
       "results": {
-        "connected": "La boutique est connectée au paiement en plusieurs fois. Vous pouvez l'activer maintenant.",
+        "connected": "La boutique est connectée. Vous pourrez activer le paiement en plusieurs fois après l'approbation de la demande.",
         "denied": "La connexion a été annulée.",
         "failed": "La boutique n'a pas pu être connectée. Réessayez."
       }

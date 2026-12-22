@@ -37,7 +37,7 @@
         "invalid_url": "Nie udało się otworzyć strony partnera. Spróbujcie ponownie."
       },
       "results": {
-        "connected": "Sklep jest podłączony do rat. Możecie je teraz włączyć.",
+        "connected": "Sklep jest podłączony. Raty można włączyć po zatwierdzeniu wniosku.",
         "denied": "Połączenie zostało anulowane.",
         "failed": "Nie udało się podłączyć sklepu. Spróbujcie ponownie."
       }

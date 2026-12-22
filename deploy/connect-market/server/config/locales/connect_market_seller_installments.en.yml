@@ -1,0 +1,6 @@
+en:
+  connect_market:
+    errors:
+      seller_installments:
+        enabled_not_boolean: The enabled field must be true or false.
+        not_approved: Installments can be switched on only after the application is approved.

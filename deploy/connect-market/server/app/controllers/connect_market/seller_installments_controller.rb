@@ -10,10 +10,10 @@ module ConnectMarket
 
     def update
       enabled = params[:enabled]
-      return refuse(I18n.t('connect_market.errors.seller_installments.enabled_not_boolean', default: 'Поле enabled должно быть true или false.')) unless [true, false].include?(enabled)
+      return refuse(I18n.t('connect_market.errors.seller_installments.enabled_not_boolean')) unless [true, false].include?(enabled)
 
       account = Installments::Account.find_by(seller: current_seller)
-      return refuse(I18n.t('connect_market.errors.seller_installments.not_approved', default: 'Включить рассрочку можно только после одобрения заявки.')) if enabled && !account&.approved?
+      return refuse(I18n.t('connect_market.errors.seller_installments.not_approved')) if enabled && !account&.approved?
 
       if account && !account.update(enabled: enabled)
         return render_validation_error(account.errors)

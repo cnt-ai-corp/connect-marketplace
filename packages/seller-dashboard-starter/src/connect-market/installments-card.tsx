@@ -21,6 +21,7 @@ import {
   type InstallmentsState,
   installmentsClient,
 } from './installments-client'
+import { httpsUrl, installmentsSwitchDisabled } from './installments-rules'
 
 const K = 'connect_market.installments'
 
@@ -48,16 +49,6 @@ function takeConnectResult(): ConnectResult | null {
 // The partner's redirect lands on the panel's first page, not on the team page. The result is read when the
 // panel loads and kept until this card shows it, so the redirect does not lose it.
 let pendingConnectResult: ConnectResult | null = takeConnectResult()
-
-// Only an https address may be opened, so a bad answer cannot send the seller anywhere else.
-function httpsUrl(value: string): string | null {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' ? url.href : null
-  } catch {
-    return null
-  }
-}
 
 /** The seller's installment agreement: connection, on/off switch and the site's sections. */
 export function ConnectMarketInstallmentsCard({ sellerId }: { sellerId: string }) {
@@ -184,7 +175,11 @@ function InstallmentsBody({
   const { t } = useTranslation()
   const connected = data.status !== 'none'
   // A switch-on needs an approved agreement. A switch-off is always allowed.
-  const switchDisabled = isSwitching || (!data.enabled && data.status !== 'approved')
+  const switchDisabled = installmentsSwitchDisabled({
+    enabled: data.enabled,
+    status: data.status,
+    isSwitching,
+  })
 
   return (
     <>
