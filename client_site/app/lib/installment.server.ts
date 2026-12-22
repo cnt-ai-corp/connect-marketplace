@@ -32,6 +32,7 @@ export interface InstallmentStart {
   items: CartItemInput[]
   contact: InstallmentContact
   program?: Program
+  replaces: string[]
 }
 
 const PROGRAMS_TIMEOUT_MS = 4_000
@@ -122,31 +123,34 @@ export async function startInstallment(
     items: input.items,
     contact: input.contact,
     program: input.program,
+    replaces: input.replaces,
   })
   if (!response?.data) return { kind: 'pending' }
   return { kind: 'started', token: response.data.token, redirectUrl: response.data.redirect_url }
 }
 
 // The programmes for these lines, as the marketplace sent them: the browser turns them into the view.
-// A failure or an answer slower than 4 seconds means none.
+// null means the list could not be read now: a network failure, a timeout after 4 seconds, a 429, a 5xx or an answer
+// without a list. An empty list means the marketplace has no programmes, or it refused these lines (400–499, not 429).
 export async function installmentPrograms(
   items: CartItemInput[],
   previewCode: string | null = null,
-): Promise<unknown[]> {
-  const call = (async () => {
+): Promise<unknown[] | null> {
+  const call = (async (): Promise<unknown[] | null> => {
     const response = await clientFor(previewCode)
       .extend(installmentStore)
       .connectInstallments.programs({ items })
-    return Array.isArray(response.data) ? response.data : []
+    return Array.isArray(response.data) ? response.data : null
   })().catch((error: unknown) => {
+    const status = field(error, 'status')
     console.error('Installment programs could not be loaded', {
-      status: field(error, 'status') ?? 'network',
+      status: status ?? 'network',
     })
-    return [] as unknown[]
+    return typeof status === 'number' && status >= 400 && status < 500 && status !== 429 ? [] : null
   })
   let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<unknown[]>((resolve) => {
-    timer = setTimeout(() => resolve([]), PROGRAMS_TIMEOUT_MS)
+  const timeout = new Promise<unknown[] | null>((resolve) => {
+    timer = setTimeout(() => resolve(null), PROGRAMS_TIMEOUT_MS)
   })
   try {
     return await Promise.race([call, timeout])

@@ -28,6 +28,13 @@ function post(body: unknown, headers: Record<string, string> = {}, method = 'POS
   return { request, params: {}, context: {} } as unknown as Args
 }
 
+function placed(): Response {
+  return new Response(JSON.stringify({ data: { number: 'R123456' } }), {
+    status: 201,
+    headers: { 'content-type': 'application/json' },
+  })
+}
+
 function stubMarketplace(response: () => Response) {
   const fetchMock = vi.fn(async () => response())
   vi.stubGlobal('fetch', fetchMock)
@@ -48,7 +55,7 @@ describe('POST /order', () => {
   })
 
   it('sends only the reference, messenger, variant ids and quantities to the marketplace', async () => {
-    const fetchMock = stubMarketplace(() => new Response(null, { status: 202 }))
+    const fetchMock = stubMarketplace(placed)
     const body = {
       ...ORDER,
       items: [{ variant_id: 'var_1', quantity: 2, price: 1 }],
@@ -112,7 +119,7 @@ describe('POST /order', () => {
   })
 
   it('answers 429 to the eleventh order from one address within a minute', async () => {
-    stubMarketplace(() => new Response(null, { status: 202 }))
+    stubMarketplace(placed)
     const args = post(ORDER)
     const address = args.request.headers.get('x-forwarded-for')
     const statuses: number[] = []
@@ -129,7 +136,17 @@ describe('POST /order', () => {
     expect(statuses[10]).toBe(429)
   })
 
-  it('answers 502 when the marketplace refuses the order, and logs no body or key', async () => {
+  it('answers 204 when the marketplace returns the order number', async () => {
+    stubMarketplace(placed)
+    expect((await action(post(ORDER))).status).toBe(204)
+  })
+
+  it('answers 202 when the marketplace accepted the order but has no number yet', async () => {
+    stubMarketplace(() => new Response(null, { status: 202 }))
+    expect((await action(post(ORDER))).status).toBe(202)
+  })
+
+  it('answers 422 when the marketplace refuses the order for good, and logs no body or key', async () => {
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
     stubMarketplace(
       () =>
@@ -141,12 +158,35 @@ describe('POST /order', () => {
 
     const response = await action(post(ORDER))
 
-    expect(response.status).toBe(502)
+    expect(response.status).toBe(422)
     expect(errorLog).toHaveBeenCalledWith(expect.any(String), {
       reference: REF,
       status: 422,
       code: 'variant_not_found',
     })
+  })
+
+  it('answers 502 when the marketplace fails with a server error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    stubMarketplace(
+      () =>
+        new Response(JSON.stringify({ error: { code: 'internal', message: 'boom' } }), {
+          status: 500,
+          headers: { 'content-type': 'application/json' },
+        }),
+    )
+    expect((await action(post(ORDER))).status).toBe(502)
+  })
+
+  it('answers 502 when the connection to the marketplace drops', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('fetch failed')
+      }),
+    )
+    expect((await action(post(ORDER))).status).toBe(502)
   })
 
   it('answers 502 when the marketplace is not configured', async () => {

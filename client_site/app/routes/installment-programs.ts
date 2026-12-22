@@ -9,7 +9,7 @@ import {
 } from '~/lib/json-request.server'
 import { clientLimit, takeRateLimit } from '~/lib/rate-limit.server'
 
-// Lists the programmes for the lines of this browser's cart. Any failure answers with none.
+// Only POST lists the programmes for the lines of this browser's cart. A GET answers 405.
 export function loader() {
   return empty(405)
 }
@@ -27,5 +27,12 @@ export async function action({ request }: ActionFunctionArgs) {
   if (!takeRateLimit(`programs:${key}`, limit)) return empty(429)
 
   const programs = await installmentPrograms(items, readPreviewCode(request))
+  // 503 tells the browser the list is unknown now, so it can ask again: an empty list would read as «no installment».
+  if (programs === null) {
+    return Response.json(
+      { error: 'unavailable' },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
   return Response.json({ programs }, { headers: { 'Cache-Control': 'no-store' } })
 }

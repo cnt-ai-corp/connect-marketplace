@@ -1,5 +1,5 @@
 import { InstallmentDeclined, InstallmentResult } from '@cnt-ai/connect-installments'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { MetaDescriptor } from 'react-router'
 import { useLoaderData, useRouteLoaderData } from 'react-router'
 import { ChatLinks } from '~/components/chat-links'
@@ -8,6 +8,7 @@ import { useCart } from '~/lib/cart'
 import { installmentStatus, readInstallmentToken, readPreviewCode } from '~/lib/installment.server'
 import { isFinished, type ResultView, resultCopy } from '~/lib/installment-copy'
 import { forgetAttempt } from '~/lib/installment-key'
+import { nextPollDelay, readStatus } from '~/lib/installment-poll'
 import { httpsUrl, toSummary } from '~/lib/installment-view'
 import { pageMeta } from '~/lib/seo'
 import type { SiteConfig } from '~/lib/types'
@@ -16,8 +17,8 @@ import type { Route } from './+types/installment-result'
 
 type RootData = Awaited<ReturnType<typeof rootLoader>>
 
-const POLL_MS = 5_000
-const POLL_LIMIT_MS = 120_000
+// After this long the page says the check is still running and offers a button; the button works at any time.
+const SLOW_AFTER_MS = 120_000
 const CLEARED_KEY = 'movlaev-installment-cleared'
 const CHAT_MESSAGE = 'Здравствуйте! Хочу уточнить оформление рассрочки.'
 
@@ -105,33 +106,59 @@ export default function InstallmentResultPage() {
   const config: SiteConfig = root?.config ?? { siteUrl: '', ownerWhatsapp: '', ownerTelegram: '' }
   const { clear: clearCart } = useCart()
   const [view, setView] = useState<ResultView>(initial)
+  const [failed, setFailed] = useState(false)
+  const [slow, setSlow] = useState(false)
+  const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null)
+  const openedAt = useRef(Date.now())
+  const checkNow = useRef<() => void>(() => {})
   const active = view !== null && !isFinished(view)
 
-  // Polls the cookie-based status every 5 seconds, for at most two minutes from the page load.
+  // Checks the cookie-based status every 5 seconds for two minutes, then every 15 seconds for eight more, then stops.
+  // A check is also made when the tab becomes visible again and when the buyer presses the button.
   useEffect(() => {
     if (!active) return
-    const until = Date.now() + POLL_LIMIT_MS
     let stopped = false
+    let inFlight = false
     let timer: ReturnType<typeof setTimeout> | undefined
 
-    const tick = async () => {
-      try {
-        const response = await fetch('/installment/status', {
-          cache: 'no-store',
-          headers: { accept: 'application/json' },
-        })
-        if (response.status === 404) setView(null)
-        else if (response.ok) setView((await response.json()) as ResultView)
-      } catch {
-        // A failed poll keeps the last known status.
-      }
-      if (!stopped && Date.now() + POLL_MS < until) timer = setTimeout(tick, POLL_MS)
+    const schedule = () => {
+      clearTimeout(timer)
+      const delay = nextPollDelay(Date.now() - openedAt.current)
+      if (delay !== null) timer = setTimeout(check, delay)
     }
 
-    timer = setTimeout(tick, POLL_MS)
+    async function check() {
+      if (inFlight || stopped) return
+      clearTimeout(timer)
+      inFlight = true
+      const answer = await readStatus()
+      inFlight = false
+      if (stopped) return
+      if (answer.kind === 'view') {
+        setView(answer.view)
+        setFailed(false)
+        setLastCheckedAt(new Date())
+      } else {
+        setFailed(true)
+      }
+      schedule()
+    }
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void check()
+    }
+    const slowTimer = setTimeout(
+      () => setSlow(true),
+      Math.max(0, SLOW_AFTER_MS - (Date.now() - openedAt.current)),
+    )
+    checkNow.current = () => void check()
+    document.addEventListener('visibilitychange', onVisible)
+    schedule()
     return () => {
       stopped = true
       clearTimeout(timer)
+      clearTimeout(slowTimer)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [active])
 
@@ -151,7 +178,27 @@ export default function InstallmentResultPage() {
 
   return (
     <section className="mx-auto max-w-2xl px-4 pt-16 pb-24">
-      <div className="mx-auto max-w-[560px]">{outcome(view, config.siteUrl)}</div>
+      <div className="mx-auto max-w-[560px]">
+        {outcome(view, config.siteUrl)}
+        {active && (slow || failed) && (
+          <div className="mt-6 text-center text-sm text-muted">
+            <p>{failed ? 'Не удалось обновить статус.' : 'Оформление ещё проверяется.'}</p>
+            {lastCheckedAt && (
+              <p>
+                Последняя проверка:{' '}
+                {lastCheckedAt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => checkNow.current()}
+              className="mt-3 min-h-11 rounded-full bg-ink px-6 py-3 text-white"
+            >
+              Обновить статус
+            </button>
+          </div>
+        )}
+      </div>
       <div className="mx-auto mt-10 max-w-sm">
         <ChatLinks config={config} message={CHAT_MESSAGE} />
       </div>

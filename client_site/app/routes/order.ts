@@ -6,7 +6,7 @@ import {
   parseJsonObject,
   readBody,
 } from '~/lib/json-request.server'
-import { type OrderInput, submitOrder } from '~/lib/order.server'
+import { isMarketplaceRefusal, type OrderInput, submitOrder } from '~/lib/order.server'
 import { clientLimit, takeRateLimit } from '~/lib/rate-limit.server'
 
 const REFERENCE = /^M-[2-9A-Z]{6}$/
@@ -39,10 +39,11 @@ export async function action({ request }: ActionFunctionArgs) {
   const { key, limit } = clientLimit(request.headers)
   if (!takeRateLimit(key, limit)) return empty(429)
 
+  let outcome: Awaited<ReturnType<typeof submitOrder>>
   try {
-    await submitOrder(order)
-  } catch {
-    return empty(502)
+    outcome = await submitOrder(order)
+  } catch (error) {
+    return empty(isMarketplaceRefusal(error) ? 422 : 502)
   }
-  return empty(204)
+  return empty(outcome === 'placed' ? 204 : 202)
 }

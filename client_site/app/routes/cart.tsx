@@ -7,6 +7,7 @@ import { useCart } from '~/lib/cart'
 import { formatPrice } from '~/lib/format'
 import { installmentAvailable, readPreviewCode } from '~/lib/installment.server'
 import { buildOrderMessage, telegramLink, telegramOrder, whatsappLink } from '~/lib/order-message'
+import { rememberOrder, sendEntry } from '~/lib/order-outbox'
 import { orderReference } from '~/lib/order-reference'
 import { pageMeta } from '~/lib/seo'
 import type { loader as rootLoader } from '~/root'
@@ -83,17 +84,14 @@ export default function Cart() {
 
   // The chat opens from the link itself; this request only records the same order in the marketplace.
   function sendOrder(messenger: 'whatsapp' | 'telegram') {
-    const body = JSON.stringify({
+    const entry = {
       reference,
       messenger,
       items: cart.lines.map((line) => ({ variant_id: line.variantId, quantity: line.quantity })),
-    })
-    fetch('/order', {
-      method: 'POST',
-      keepalive: true,
-      headers: { 'content-type': 'application/json' },
-      body,
-    }).catch(() => {})
+      at: Date.now(),
+    }
+    rememberOrder(entry)
+    void sendEntry(entry)
   }
 
   function onTelegramClick() {

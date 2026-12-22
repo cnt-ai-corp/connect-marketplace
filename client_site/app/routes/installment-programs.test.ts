@@ -72,7 +72,7 @@ describe('POST /installment/programs', () => {
     expect(JSON.parse(String(init.body))).toEqual(ITEMS)
   })
 
-  it('answers an empty list when the marketplace fails', async () => {
+  it('answers 503 with no-store when the marketplace fails', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
@@ -80,10 +80,38 @@ describe('POST /installment/programs', () => {
       }),
     )
     const response = await action(post(ITEMS))
+    expect(response.status).toBe(503)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.json()).toEqual({ error: 'unavailable' })
+  })
+
+  it('answers 503 when the marketplace answers 503', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('down', { status: 503 })),
+    )
+    const response = await action(post(ITEMS))
+    expect(response.status).toBe(503)
+    expect(await response.json()).toEqual({ error: 'unavailable' })
+  })
+
+  it('answers an empty list, not 503, when the marketplace has no programmes', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ data: [] }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    )
+    const response = await action(post(ITEMS))
+    expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ programs: [] })
   })
 
-  it('answers an empty list when the marketplace is slower than 4 seconds', async () => {
+  it('answers 503 when the marketplace is slower than 4 seconds', async () => {
     vi.useFakeTimers()
     vi.stubGlobal(
       'fetch',
@@ -92,7 +120,8 @@ describe('POST /installment/programs', () => {
     const pending = action(post(ITEMS))
     await vi.advanceTimersByTimeAsync(4_000)
     const response = await pending
-    expect(await response.json()).toEqual({ programs: [] })
+    expect(response.status).toBe(503)
+    expect(await response.json()).toEqual({ error: 'unavailable' })
   })
 
   it('answers 400 for a body without lines and makes no marketplace call', async () => {

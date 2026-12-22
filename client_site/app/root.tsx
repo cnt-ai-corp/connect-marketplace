@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import {
   isRouteErrorResponse,
   Link,
@@ -13,6 +14,7 @@ import { Footer } from '~/components/footer'
 import { Header } from '~/components/header'
 import { getCatalog } from '~/lib/catalog.server'
 import { getSiteConfig } from '~/lib/config.server'
+import { watchOutbox } from '~/lib/order-outbox'
 import { getSite } from '~/lib/site.server'
 import type { Route } from './+types/root'
 import '@cnt-ai/connect-installments/styles.css'
@@ -49,6 +51,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const { settings } = useLoaderData<typeof loader>()
+  useEffect(() => watchOutbox(), [])
   return (
     <>
       {settings.announcement && (

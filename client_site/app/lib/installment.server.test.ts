@@ -117,3 +117,75 @@ describe('cookies and links', () => {
     )
   })
 })
+
+describe('installmentPrograms', () => {
+  beforeEach(() => {
+    vi.stubEnv('MARKET_API_URL', 'https://market.test')
+    vi.stubEnv('MARKET_PUBLISHABLE_KEY', 'pk_test')
+    vi.stubEnv('MARKET_SELLER_ID', 'sel_test')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const ITEMS = [{ variant_id: 'var_1', quantity: 1 }]
+
+  it.each([
+    ['a 503', () => new Response('down', { status: 503 })],
+    ['a 429', () => new Response('slow down', { status: 429 })],
+    ['an answer without a list', () => json({ data: { programs: [] } })],
+  ])('is null for %s', async (_, answer) => {
+    const mod = await fresh()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => answer()),
+    )
+    expect(await mod.installmentPrograms(ITEMS)).toBeNull()
+  })
+
+  it('is null when the connection breaks', async () => {
+    const mod = await fresh()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('fetch failed')
+      }),
+    )
+    expect(await mod.installmentPrograms(ITEMS)).toBeNull()
+  })
+
+  it('is null when the marketplace is slower than 4 seconds', async () => {
+    vi.useFakeTimers()
+    const mod = await fresh()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    )
+    const pending = mod.installmentPrograms(ITEMS)
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(await pending).toBeNull()
+  })
+
+  it('is an empty list for a 422 answer', async () => {
+    const mod = await fresh()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ error: {} }, 422)),
+    )
+    expect(await mod.installmentPrograms(ITEMS)).toEqual([])
+  })
+
+  it('is an empty list when the marketplace has none', async () => {
+    const mod = await fresh()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ data: [] })),
+    )
+    expect(await mod.installmentPrograms(ITEMS)).toEqual([])
+  })
+})

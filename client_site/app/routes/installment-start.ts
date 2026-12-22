@@ -26,14 +26,23 @@ function json(body: unknown, status: number, headers: Record<string, string> = {
   return Response.json(body, { status, headers: { ...NO_STORE, ...headers } })
 }
 
+// The keys of earlier attempts for a changed cart. Missing means none; anything but a short list of keys is refused.
+function parseReplaces(value: unknown): string[] | null {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || value.length > 10) return null
+  return value.every((item) => typeof item === 'string' && UUID.test(item)) ? value : null
+}
+
 // Only the fields the marketplace needs leave the site; the consent flag stays here.
 function parseStart(text: string | null): InstallmentStart | null {
   const data = parseJsonObject(text)
   if (!data) return null
-  const { key, items, contact, consent, program } = data
+  const { key, items, contact, consent, program, replaces } = data
   if (typeof key !== 'string' || !UUID.test(key)) return null
   const lines = parseItems(items)
   if (!lines) return null
+  const previous = parseReplaces(replaces)
+  if (!previous) return null
   // The programme is optional: a missing one is sent as none, an unknown code is refused.
   if (program !== undefined && program !== 'bnpl' && program !== 'murabaha') return null
   if (typeof contact !== 'object' || contact === null) return null
@@ -51,6 +60,7 @@ function parseStart(text: string | null): InstallmentStart | null {
     items: lines,
     contact: checked.contact,
     program: program === 'bnpl' || program === 'murabaha' ? program : undefined,
+    replaces: previous,
   }
 }
 

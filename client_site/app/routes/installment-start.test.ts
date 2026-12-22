@@ -6,6 +6,9 @@ type Args = Parameters<typeof action>[0]
 const KEY = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed'
 const TOKEN = 'Ab3_'.repeat(11)
 const PREVIEW = 'p'.repeat(24)
+const OLD_KEY = '2c9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bec'
+const OTHER_KEY = '3d8e6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bfd'
+const uuidOf = (index: number) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`
 const REDIRECT = 'https://gateway.test/pay/abc'
 const BODY = {
   key: KEY,
@@ -84,6 +87,7 @@ describe('POST /installment/start', () => {
         address: 'Москва, Тверская 1',
         comment: '',
       },
+      replaces: [],
     })
   })
 
@@ -117,6 +121,7 @@ describe('POST /installment/start', () => {
         address: 'Москва, Тверская 1',
         comment: '',
       },
+      replaces: [],
     })
   })
 
@@ -210,6 +215,33 @@ describe('POST /installment/start', () => {
     await action(post(BODY, { cookie: `installment_preview=${PREVIEW}` }))
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(new Headers(init.headers).get('X-Connect-Installments-Preview')).toBe(PREVIEW)
+  })
+
+  it('sends the keys it replaces to the marketplace', async () => {
+    const fetchMock = marketplace(created)
+    const replaces = [OLD_KEY, OTHER_KEY]
+    await action(post({ ...BODY, replaces }))
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(String(init.body)).replaces).toEqual(replaces)
+  })
+
+  it.each([
+    ['a value that is not a UUID', ['not-a-uuid']],
+    ['more than ten keys', Array.from({ length: 11 }, (_, index) => uuidOf(index))],
+    ['a value that is not a list', OLD_KEY],
+    ['null instead of a list', null],
+  ])('answers 400 for %s and makes no marketplace call', async (_, replaces) => {
+    const fetchMock = marketplace(created)
+    expect((await action(post({ ...BODY, replaces }))).status).toBe(400)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('accepts exactly ten replaced keys', async () => {
+    const fetchMock = marketplace(created)
+    const replaces = Array.from({ length: 10 }, (_, index) => uuidOf(index))
+    expect((await action(post({ ...BODY, replaces }))).status).toBe(200)
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(String(init.body)).replaces).toEqual(replaces)
   })
 
   it('sends the chosen programme to the marketplace', async () => {
