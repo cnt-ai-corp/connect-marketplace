@@ -20,3 +20,4 @@ en:
         return_busy: Another operation on this purchase is in progress. Try again in a minute.
         return_payout: Confirm or dispute the money received in the installment dashboard first.
         return_refused: This purchase cannot be returned here. Contact installment support.
+        return_disconnected: The shop is disconnected from installments. Make the return in the installment dashboard. The status here will not update.

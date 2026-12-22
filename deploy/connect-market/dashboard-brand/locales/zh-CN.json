@@ -27,7 +27,7 @@
       "disconnect": {
         "button": "断开",
         "confirm_title": "断开分期付款？",
-        "confirm_message": "新购买将不再提供分期付款。如果仍有未完成的分期购买，店铺将保持接入。",
+        "confirm_message": "新购买将不再提供分期付款。如果仍有未完成的分期购买，店铺将保持接入。早前分期购买的退货请在分期后台办理，此处的状态不会更新。",
         "confirm_action": "断开"
       },
       "messages": {

@@ -27,7 +27,7 @@
       "disconnect": {
         "button": "Ngắt kết nối",
         "confirm_title": "Ngắt kết nối trả góp?",
-        "confirm_message": "Các đơn mới sẽ không còn trả góp. Nếu còn giao dịch trả góp chưa hoàn tất, cửa hàng vẫn được kết nối.",
+        "confirm_message": "Các đơn mới sẽ không còn trả góp. Nếu còn giao dịch trả góp chưa hoàn tất, cửa hàng vẫn được kết nối. Hoàn trả các đơn trả góp trước đây hãy thực hiện trong trang quản lý trả góp: trạng thái sẽ không được cập nhật tại đây.",
         "confirm_action": "Ngắt kết nối"
       },
       "messages": {

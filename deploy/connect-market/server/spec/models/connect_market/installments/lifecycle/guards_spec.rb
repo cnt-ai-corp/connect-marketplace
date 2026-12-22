@@ -177,5 +177,39 @@ RSpec.describe 'Installment guards, through the real workflows' do
       expect(result).to be_failure
       expect(result.error.to_s).to include(I18n.t('connect_market.installments.errors.return_not_ready'))
     end
+
+    # The shop was disconnected: its keys are gone, so the gateway cannot be asked.
+    def disconnect_shop!
+      allow(ConnectMarket::Installments::Connection).to receive(:encryption_ready?).and_return(true)
+      connection = ConnectMarket::Installments::Connection.create!(
+        seller:, connection_id: 'cn_guard', merchant_id: 'merchant-1', mode: 'live',
+        api_key: 'key_guard', webhook_secret: 'whsec_guard'
+      )
+      operation_of(session).update!(installment_connection: connection)
+      connection.update!(revoked_at: Time.current, api_key: nil, webhook_secret: nil)
+    end
+
+    it 'refuses a return of a disconnected shop, asks the gateway nothing and records no refund' do
+      disconnect_shop!
+
+      expect do
+        result = Spree.refund_create_workflow.call(payment:, amount: payment.amount, refunder: nil)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include(I18n.t('connect_market.installments.errors.return_disconnected'))
+      end.not_to change { client.calls.size }
+      expect(Spree::Refund.where(payment_id: payment.id)).to be_empty
+    end
+
+    %w[canceled returned].each do |state|
+      it "lets a return pass for a disconnected shop when the contract is #{state}" do
+        disconnect_shop!
+        operation_of(session).update!(state:)
+
+        result = Spree.refund_create_workflow.call(payment:, amount: payment.amount, refunder: nil)
+
+        expect(result).to be_success
+      end
+    end
   end
 end

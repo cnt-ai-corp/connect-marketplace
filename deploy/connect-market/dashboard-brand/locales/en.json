@@ -27,7 +27,7 @@
       "disconnect": {
         "button": "Disconnect",
         "confirm_title": "Disconnect installments?",
-        "confirm_message": "New purchases will stop offering installments. If unfinished installment purchases remain, the shop stays connected.",
+        "confirm_message": "New purchases will stop offering installments. If unfinished installment purchases remain, the shop stays connected. Returns of earlier installment purchases are made in the installment dashboard: their status will not update here.",
         "confirm_action": "Disconnect"
       },
       "messages": {

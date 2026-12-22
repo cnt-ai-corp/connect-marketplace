@@ -12,6 +12,14 @@ module ConnectMarket
         operation = Operation.find_by(operation_id: payment.response_code)
         return if operation.nil? || operation.state.in?(%w[canceled returned])
 
+        # A revoked connection has no keys, so the gateway cannot be asked. Refuse
+        # before any call and write nothing.
+        connection = operation.installment_connection
+        if connection && !connection.active?
+          workflow.reject!(I18n.t('connect_market.installments.errors.return_disconnected'))
+          return
+        end
+
         amount = workflow.amount || payment.credit_allowed
         if operation.handed_over_at && operation.handover_confirmed_at.nil?
           workflow.reject!(I18n.t('connect_market.installments.errors.return_not_ready'))

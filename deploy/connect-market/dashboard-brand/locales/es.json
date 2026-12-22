@@ -27,7 +27,7 @@
       "disconnect": {
         "button": "Desconectar",
         "confirm_title": "¿Desconectar los pagos a plazos?",
-        "confirm_message": "Las nuevas compras dejarán de ofrecer pagos a plazos. Si quedan compras a plazos sin terminar, la tienda seguirá conectada.",
+        "confirm_message": "Las nuevas compras dejarán de ofrecer pagos a plazos. Si quedan compras a plazos sin terminar, la tienda seguirá conectada. Las devoluciones de compras a plazos anteriores se gestionan en el panel de pagos a plazos: aquí su estado no se actualizará.",
         "confirm_action": "Desconectar"
       },
       "messages": {

@@ -27,7 +27,7 @@
       "disconnect": {
         "button": "Déconnecter",
         "confirm_title": "Déconnecter le paiement en plusieurs fois ?",
-        "confirm_message": "Les nouveaux achats ne proposeront plus le paiement en plusieurs fois. S'il reste des achats en cours, la boutique reste connectée.",
+        "confirm_message": "Les nouveaux achats ne proposeront plus le paiement en plusieurs fois. S'il reste des achats en cours, la boutique reste connectée. Les remboursements des anciens achats en plusieurs fois se font dans l'espace du paiement en plusieurs fois : leur statut ne sera pas mis à jour ici.",
         "confirm_action": "Déconnecter"
       },
       "messages": {

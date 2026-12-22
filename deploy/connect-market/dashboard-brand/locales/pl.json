@@ -27,7 +27,7 @@
       "disconnect": {
         "button": "Odłącz",
         "confirm_title": "Odłączyć raty?",
-        "confirm_message": "Nowe zakupy przestaną oferować raty. Jeśli zostały niezakończone zakupy na raty, sklep pozostanie podłączony.",
+        "confirm_message": "Nowe zakupy przestaną oferować raty. Jeśli zostały niezakończone zakupy na raty, sklep pozostanie podłączony. Zwroty wcześniejszych zakupów na raty wykonujcie w panelu rat: tutaj ich status nie będzie się aktualizować.",
         "confirm_action": "Odłącz"
       },
       "messages": {

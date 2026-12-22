@@ -27,7 +27,7 @@
       "disconnect": {
         "button": "Trennen",
         "confirm_title": "Ratenzahlung trennen?",
-        "confirm_message": "Neue Käufe bieten keine Ratenzahlung mehr an. Solange offene Ratenkäufe bestehen, bleibt der Shop verbunden.",
+        "confirm_message": "Neue Käufe bieten keine Ratenzahlung mehr an. Solange offene Ratenkäufe bestehen, bleibt der Shop verbunden. Rückgaben früherer Ratenkäufe erledigen Sie im Dashboard der Ratenzahlung: hier wird ihr Status nicht aktualisiert.",
         "confirm_action": "Trennen"
       },
       "messages": {
