@@ -1,0 +1,7 @@
+node_modules
+build
+.react-router
+.env*
+!.env.example
+!package-lock.json
+.DS_Store

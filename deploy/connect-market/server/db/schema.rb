@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -73,6 +73,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
     t.index ["seller_id"], name: "index_connect_seller_api_keys_on_seller_id"
     t.index ["token_digest"], name: "index_connect_seller_api_keys_on_token_digest", unique: true
     t.index ["user_id"], name: "index_connect_seller_api_keys_on_user_id"
+  end
+
+  create_table "connect_seller_sites", force: :cascade do |t|
+    t.bigint "seller_id", null: false
+    t.bigint "channel_id", null: false
+    t.bigint "root_category_id", null: false
+    t.string "domain", null: false
+    t.boolean "active", default: true, null: false
+    t.boolean "marketplace_auto_publish", default: false, null: false
+    t.jsonb "settings", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["channel_id"], name: "index_connect_seller_sites_on_channel_id", unique: true
+    t.index ["domain"], name: "index_connect_seller_sites_on_domain", unique: true
+    t.index ["root_category_id"], name: "index_connect_seller_sites_on_root_category_id", unique: true
+    t.index ["seller_id"], name: "index_connect_seller_sites_on_seller_id", unique: true
   end
 
   create_table "friendly_id_slugs", force: :cascade do |t|
@@ -4178,6 +4194,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
   add_foreign_key "connect_seller_api_keys", "spree_admin_users", column: "revoked_by_id"
   add_foreign_key "connect_seller_api_keys", "spree_admin_users", column: "user_id"
   add_foreign_key "connect_seller_api_keys", "spree_sellers", column: "seller_id"
+  add_foreign_key "connect_seller_sites", "spree_categories", column: "root_category_id"
+  add_foreign_key "connect_seller_sites", "spree_channels", column: "channel_id"
+  add_foreign_key "connect_seller_sites", "spree_sellers", column: "seller_id"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

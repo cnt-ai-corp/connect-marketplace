@@ -2,7 +2,7 @@ ru:
   spree:
     api:
       # "%{model} не найден" is ungrammatical for feminine and neuter names.
-      record_not_found: "%{model}: запись не найдена"
+      record_not_found: '%{model}: запись не найдена'
       errors:
         api_version_removed: 'API %{version} удалён. Используйте API v3: Store API (/api/v3/store) для витрин и приложений или Admin API (/api/v3/admin) для панели управления.'
     locales_not_listed: 'включает языки, которые Connect Market не поддерживает: %{codes}'
@@ -194,6 +194,18 @@ ru:
       seller_api_keys:
         cannot_manage_keys: Ключи API не могут управлять ключами API.
         cannot_be_used_here: Ключ API нельзя использовать здесь.
+      seller_sites:
+        not_found: Сайт не найден.
+        settings_not_object: Настройки должны быть объектом с текстовыми значениями.
+        unknown_setting: 'неизвестная настройка: %{key}'
+        setting_not_text: 'настройка %{key} должна быть текстом'
+        setting_too_long: 'настройка %{key} должна быть не длиннее %{count} символов'
+        whatsapp_format: 'WhatsApp: от 10 до 15 цифр, без знака +'
+        telegram_format: 'Telegram: номер с + и от 10 до 15 цифр или имя пользователя из 5–32 латинских букв, цифр и знаков _'
+        slug_format: 'от 1 до 60 строчных латинских букв, цифр и дефисов'
+      seller_product_placements:
+        marketplace_needs_staff: Выставить товар на маркетплейсе может только команда Connect Market.
+        invalid_value: 'поле %{field} имеет недопустимое значение'
       store_buyer_tokens:
         refused: Это действие недоступно подключённым приложениям.
       seller_api_key:

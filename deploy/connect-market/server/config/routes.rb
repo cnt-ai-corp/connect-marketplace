@@ -24,6 +24,14 @@ Rails.application.routes.draw do
     post 'api_keys', to: 'seller_api_keys#create'
     delete 'api_keys/:id', to: 'seller_api_keys#destroy'
     get 'api_key_scopes', to: 'seller_api_key_scopes#index'
+
+    get 'site', to: 'seller_sites#show'
+    patch 'site', to: 'seller_sites#update'
+    post 'site/sections', to: 'seller_site_sections#create'
+    patch 'site/sections/:id', to: 'seller_site_sections#update'
+    delete 'site/sections/:id', to: 'seller_site_sections#destroy'
+    get 'products/:id/placement', to: 'seller_product_placements#show'
+    put 'products/:id/placement', to: 'seller_product_placements#update'
   end
 
   post '/api/v3/seller/mcp', to: 'connect_market/seller_mcp#create'
@@ -51,6 +59,7 @@ Rails.application.routes.draw do
   scope '/api/v3/store/connect', module: 'connect_market', defaults: { format: :json } do
     get 'agent_apps', to: 'buyer_agent_apps#index'
     delete 'agent_apps/:id', to: 'buyer_agent_apps#destroy'
+    get 'site', to: 'store_sites#show'
   end
 
   # With Connect ID as the only way in, every self-service password door is

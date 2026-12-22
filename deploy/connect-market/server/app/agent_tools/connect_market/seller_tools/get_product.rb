@@ -13,7 +13,8 @@ module ConnectMarket
 
       def call(id:)
         response = ConnectMarket::SellerMcp::ApiDispatch.new(context).call(
-          method: :get, path: "/api/v3/seller/products/#{ERB::Util.url_encode(id.to_s)}"
+          method: :get, path: "/api/v3/seller/products/#{ERB::Util.url_encode(id.to_s)}",
+          params: { expand: 'variants.prices,variants.stock_levels,media' }
         )
         return { error: response.error_message } unless response.success?
 

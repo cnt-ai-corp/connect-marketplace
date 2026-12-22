@@ -1,0 +1,175 @@
+import { useSyncExternalStore } from 'react'
+import type { MetaDescriptor } from 'react-router'
+import { Link, useRouteLoaderData } from 'react-router'
+import { TelegramIcon, WhatsAppIcon } from '~/components/messenger-icons'
+import { useCart } from '~/lib/cart'
+import { formatPrice } from '~/lib/format'
+import { buildOrderMessage, telegramLink, telegramOrder, whatsappLink } from '~/lib/order-message'
+import { pageMeta } from '~/lib/seo'
+import type { loader as rootLoader } from '~/root'
+import type { Route } from './+types/cart'
+
+type RootData = Awaited<ReturnType<typeof rootLoader>>
+
+const noopSubscribe = () => () => {}
+
+export function meta({ matches }: Route.MetaArgs): MetaDescriptor[] {
+  const root = matches.find((match) => match?.id === 'root')?.loaderData as RootData | undefined
+  return pageMeta({
+    title: 'Корзина | MOVLAEV',
+    description: 'Ваш заказ в MOVLAEV.',
+    url: `${root?.config.siteUrl ?? ''}/cart`,
+    noindex: true,
+  })
+}
+
+function variantLabel(size: string, color: string): string {
+  return [size ? `Размер ${size}` : '', color].filter(Boolean).join(' · ')
+}
+
+export default function Cart() {
+  const root = useRouteLoaderData<RootData>('root')
+  const config = root?.config ?? { siteUrl: '', ownerWhatsapp: '', ownerTelegram: '' }
+  const cart = useCart()
+  const mounted = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  )
+
+  if (!mounted) {
+    return <div aria-hidden="true" className="h-96 rounded-3xl bg-card md:rounded-[32px]" />
+  }
+
+  if (cart.lines.length === 0) {
+    return (
+      <section className="mx-auto max-w-3xl px-4 pt-16 pb-24 text-center">
+        <h1 className="font-display text-3xl font-semibold tracking-[-0.04em]">Корзина</h1>
+        <p className="mt-4 text-muted">В корзине пока пусто</p>
+        <Link to="/catalog" className="mt-6 inline-block rounded-full bg-ink px-6 py-3 text-white">
+          В каталог
+        </Link>
+      </section>
+    )
+  }
+
+  const message = buildOrderMessage(cart.lines, config.siteUrl)
+  const whatsapp = whatsappLink(message, config.ownerWhatsapp)
+  const telegramMessage = telegramOrder(cart.lines, config.siteUrl)
+  const telegram = telegramLink(telegramMessage.text, config.ownerTelegram, config.siteUrl)
+
+  function copyFullOrder() {
+    navigator.clipboard?.writeText(message).catch(() => {})
+  }
+
+  return (
+    <section className="mx-auto max-w-[1280px] px-4 pt-6 pb-28 md:pt-12 lg:px-8">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="font-display text-3xl font-semibold tracking-[-0.04em]">Корзина</h1>
+        <button type="button" onClick={cart.clear} className="min-h-11 px-3 text-muted underline">
+          Очистить
+        </button>
+      </div>
+
+      <div className="mt-6 md:grid md:grid-cols-[1fr_400px] md:items-start md:gap-8">
+        <ul className="flex flex-col gap-4">
+          {cart.lines.map((line) => (
+            <li key={line.variantId} className="flex gap-4 rounded-3xl bg-card p-4">
+              <img
+                src={line.image}
+                alt=""
+                width={96}
+                height={128}
+                loading="lazy"
+                className="h-32 w-24 shrink-0 rounded-2xl object-cover"
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="flex justify-between gap-3">
+                  <Link to={`/product/${line.productSlug}`} className="font-medium">
+                    {line.name}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => cart.remove(line.variantId)}
+                    className="min-h-11 shrink-0 text-muted underline"
+                  >
+                    Удалить
+                  </button>
+                </div>
+                <p className="text-sm text-muted">{variantLabel(line.size, line.color)}</p>
+                <div className="mt-auto flex items-center justify-between gap-3">
+                  <div className="flex items-center">
+                    <button
+                      type="button"
+                      aria-label="Уменьшить количество"
+                      disabled={line.quantity <= 1}
+                      onClick={() => cart.setQuantity(line.variantId, line.quantity - 1)}
+                      className="size-11 rounded-full border border-line disabled:opacity-40"
+                    >
+                      −
+                    </button>
+                    <span aria-live="polite" className="w-10 text-center">
+                      {line.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Увеличить количество"
+                      onClick={() => cart.setQuantity(line.variantId, line.quantity + 1)}
+                      className="size-11 rounded-full border border-line"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <span className="font-medium">
+                    {formatPrice(line.priceMinor * line.quantity)}
+                  </span>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <aside className="mt-6 rounded-3xl bg-card p-6 md:sticky md:top-32 md:mt-0 md:w-[400px] md:rounded-[32px]">
+          <h2 className="font-display text-xl font-semibold tracking-[-0.04em]">Ваш заказ</h2>
+          <div className="mt-4 flex flex-col gap-2">
+            <p className="text-muted">Товары ({cart.count})</p>
+            <p className="flex justify-between text-lg font-semibold">
+              <span>Итого</span>
+              <span>{formatPrice(cart.totalMinor)}</span>
+            </p>
+          </div>
+
+          <div className="mt-6 flex flex-col gap-3">
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-14 items-center justify-center gap-2 rounded-full bg-[#1f8f4e] font-medium text-white"
+            >
+              <WhatsAppIcon />
+              Отправить в WhatsApp
+            </a>
+            <a
+              href={telegram}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={telegramMessage.needsPaste ? copyFullOrder : undefined}
+              className="flex h-14 items-center justify-center gap-2 rounded-full bg-[#1f7fb8] font-medium text-white"
+            >
+              <TelegramIcon />
+              Отправить в Telegram
+            </a>
+          </div>
+          {telegramMessage.needsPaste && (
+            <p className="mt-3 text-sm text-muted">
+              Список большой: он скопируется, вставьте его в чат Telegram.
+            </p>
+          )}
+          <p className="mt-4 text-sm text-muted">
+            Откроется чат с готовым списком. Продавец ответит и подтвердит наличие и цену.
+          </p>
+        </aside>
+      </div>
+    </section>
+  )
+}

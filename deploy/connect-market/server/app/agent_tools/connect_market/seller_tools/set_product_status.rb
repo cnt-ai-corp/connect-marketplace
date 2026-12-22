@@ -7,8 +7,9 @@ module ConnectMarket
 
       tool_name 'set_product_status'
       title 'Set product status'
-      description 'Change a product status. active asks the marketplace to put it on sale; it goes live only ' \
-                  'once approved. draft takes it off sale. archived archives it.'
+      description 'Change a product status. active puts it on sale: on this shop\'s own site at once, and on the ' \
+                  'marketplace only once staff approve it. draft takes it off sale. archived archives it. ' \
+                  'Use place_product to choose the sites it is shown on.'
       permission 'write_products'
       mutating!
       audience :seller

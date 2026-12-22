@@ -9,6 +9,11 @@ Rails.application.config.to_prepare do
       ConnectMarket::SellerTools::CreateProduct ConnectMarket::SellerTools::UpdateProduct
       ConnectMarket::SellerTools::SetProductStatus ConnectMarket::SellerTools::ListOrders
       ConnectMarket::SellerTools::GetOrder ConnectMarket::SellerTools::FulfillOrder
+      ConnectMarket::SellerTools::ListCatalogOptions ConnectMarket::SellerTools::UpdateVariant
+      ConnectMarket::SellerTools::CreatePhotoUpload ConnectMarket::SellerTools::AddPhoto
+      ConnectMarket::SellerTools::RemovePhoto
+      ConnectMarket::SellerTools::GetSite ConnectMarket::SellerTools::UpdateSite
+      ConnectMarket::SellerTools::SaveSection ConnectMarket::SellerTools::PlaceProduct
     ],
     audience: :seller
   )

@@ -79,6 +79,18 @@ en:
       seller_api_keys:
         cannot_manage_keys: API keys cannot manage API keys.
         cannot_be_used_here: API keys cannot be used here.
+      seller_sites:
+        not_found: Site not found.
+        settings_not_object: Settings must be an object with text values.
+        unknown_setting: 'unknown setting: %{key}'
+        setting_not_text: 'setting %{key} must be text'
+        setting_too_long: 'setting %{key} must be at most %{count} characters'
+        whatsapp_format: 'WhatsApp must be 10 to 15 digits, without +'
+        telegram_format: 'Telegram must be a phone number with + and 10 to 15 digits, or a username of 5 to 32 letters, digits or underscores'
+        slug_format: 'use 1 to 60 lowercase Latin letters, digits and dashes'
+      seller_product_placements:
+        marketplace_needs_staff: Only Connect Market staff can list this product on the marketplace.
+        invalid_value: '%{field} has an invalid value.'
       store_buyer_tokens:
         refused: This action is not available to connected apps.
       seller_api_key:

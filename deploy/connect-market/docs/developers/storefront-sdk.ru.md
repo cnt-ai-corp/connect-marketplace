@@ -154,6 +154,30 @@ import { verifyWebhookSignature } from '@spree/sdk/webhooks'
 
 SDK повторяет запросы при `429` и ошибках `500`, `502`, `503`, `504`. Настройка `retry` задает число повторов, задержку и список кодов. `retry: false` выключает повторы. Повторы не заменяют собственную логику: при `422` повтор ничего не исправит.
 
+## Свой сайт продавца
+
+Если у продавца есть собственный сайт, его ключ `pk_…` привязан к каналу этого сайта. Сервер отдаёт такому ключу только товары и данные этого сайта: другие магазины и каналы для него недоступны.
+
+Сайт продавца отдаёт свои тексты и контакты (название, призыв, WhatsApp, Telegram, адрес, часы работы) через расширение клиента. Расширение добавляется одной строкой:
+
+```ts
+import { createClient, defineStoreExtension } from '@spree/sdk'
+
+const site = defineStoreExtension('site', ({ request }) => ({
+  get: () => request('GET', '/connect/site'),
+}))
+
+const client = createClient({
+  baseUrl: 'https://market.cnt.me',
+  publishableKey: process.env.CONNECT_MARKET_PUBLISHABLE_KEY!,
+}).extend(site)
+
+const { data } = await client.site.get()
+console.log(data.settings.title, data.url)
+```
+
+Ответ содержит `domain`, `url`, `seller` (id и название продавца), `root_category_id` и `settings`. Тексты меняет сам продавец в панели или через AI-агента, поэтому их не нужно вписывать в код сайта. Если ключ не привязан к сайту, сервер отвечает `404`.
+
 ## Безопасность
 
 - Никогда не кладите секретный ключ `sk_…` в сайт, в браузерный код или в репозиторий.
