@@ -53,12 +53,34 @@ RSpec.describe 'Connect ID sign-in for customers' do
     expect(Spree.customer_class.last.email).to eq('cid-2@no-email.id.cnt.me')
   end
 
-  it 'keeps a phone-only customer on the address Connect ID gives them' do
-    stub_connect_id(claims: { sub: 'cid-3', email: '79161234567@phone.id.cnt.me', email_verified: true })
+  # A phone number is not an address anyone can receive mail at, so the
+  # account gets the same synthetic address as one with no email.
+  it 'gives a phone-only customer a synthetic address, not their phone number' do
+    stub_connect_id(claims: { sub: 'cid-3', email: '79161234567@cnt.me', email_verified: true })
 
     sign_in
 
-    expect(Spree.customer_class.last.email).to eq('79161234567@phone.id.cnt.me')
+    expect(Spree.customer_class.last.email).to eq('cid-3@no-email.id.cnt.me')
+  end
+
+  it 'reopens the same account for the same Connect ID subject' do
+    stub_connect_id(claims: { sub: 'cid-3', email: '79161234567@cnt.me', email_verified: true })
+    sign_in
+
+    expect { sign_in }.not_to change(Spree.customer_class, :count)
+    expect(response).to have_http_status(:ok)
+  end
+
+  it 'does not open an account linked to another subject through the same phone address' do
+    owner = create(:customer, email: '79161234567@cnt.me')
+    owner.identities.create!(provider: 'zitadel', uid: 'cid-owner', info: {})
+    stub_connect_id(claims: { sub: 'cid-new', email: '79161234567@cnt.me', email_verified: true })
+
+    expect { sign_in }.to change(Spree.customer_class, :count).by(1)
+
+    expect(response).to have_http_status(:ok)
+    expect(owner.reload.identities.pluck(:uid)).to eq(['cid-owner'])
+    expect(Spree.customer_class.find_by(email: 'cid-new@no-email.id.cnt.me').identities.pluck(:uid)).to eq(['cid-new'])
   end
 
   it 'marks Connect ID test accounts' do

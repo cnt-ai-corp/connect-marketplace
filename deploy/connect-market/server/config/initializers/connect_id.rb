@@ -29,7 +29,7 @@ Rails.application.config.after_initialize do
 
   Spree.admin_authentication_strategies.add(
     :zitadel,
-    Spree::Authentication::Strategies::OidcStrategy.configure(
+    ConnectId::StaffStrategy.configure(
       **client, redirect_uri: "#{origin}/api/v3/admin/auth/callback/zitadel"
     )
   )

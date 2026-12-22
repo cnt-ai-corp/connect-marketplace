@@ -11,6 +11,8 @@ module ConnectId
   # The redirect URI is fixed per registration and never read from the
   # request: the token endpoint requires exactly the one used to authorize.
   class CodeExchangeStrategy < Spree::Authentication::Strategies::OidcStrategy
+    prepend PhoneAddressLinking
+
     class Factory < Spree::Authentication::Strategies::OidcStrategy::Factory
       def build(params:, request_env:, user_class: nil)
         CodeExchangeStrategy.new(params: params, request_env: request_env, user_class: user_class, config: config)
@@ -59,8 +61,9 @@ module ConnectId
     # A first Connect ID sign-in by someone with no account yet. Connect ID
     # does not require an email, and an unverified one is never trusted, so
     # without a verified email the account gets a synthetic address instead.
+    # A phone-only address is a phone number, so it never becomes the email.
     def provision_user(claims)
-      email = claims['email'].presence if email_claim_trusted?(claims)
+      email = claims['email'].presence if email_claim_trusted?(claims) && !SyntheticEmail.phone_address?(claims['email'])
       email ||= SyntheticEmail.for(claims['sub'])
 
       user = user_class.transaction do
@@ -68,7 +71,7 @@ module ConnectId
           email: email,
           first_name: claims['given_name'],
           last_name: claims['family_name'],
-          metadata: SyntheticEmail.test_account?(email) ? { 'connect_id_test_account' => true } : {}
+          metadata: SyntheticEmail.test_account?(claims['email'].presence || email) ? { 'connect_id_test_account' => true } : {}
         ).tap do |created|
           created.identities.create!(provider: registry_key, uid: claims['sub'], info: identity_info(claims))
         end
