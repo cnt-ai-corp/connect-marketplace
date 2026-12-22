@@ -158,8 +158,8 @@ RSpec.describe 'Orders from a seller site' do
 
     it 'still credits the seller for an ordinary order' do
       ordinary = create(:order, store: store, seller: seller)
-      create(:line_item, order: ordinary)
-      create(:fulfillment, order: ordinary, cart: nil, status: 'fulfilled')
+      create(:line_item, order: ordinary, variant: variant)
+      create(:fulfillment, order: ordinary, cart: nil, status: 'fulfilled', stock_location: stock_location)
       ordinary.update_columns(total: 100, status: 'placed', completed_at: Time.current)
       ordinary.reload
 
