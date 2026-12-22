@@ -1,21 +1,17 @@
 require 'rails_helper'
 
 RSpec.describe 'Installments webhook', type: :request do
-  let!(:store) { create(:store, default: true) }
+  let!(:store) { create(:store, default: true).tap { |shop| create(:market, store: shop, currency: 'RUB') } }
   let(:seller) { create(:seller, :approved, store:) }
   let(:category) { create(:category, name: 'Phones') }
-  let(:product) { create(:product, store:, seller:, categories: [category]) }
+  let(:product) { create(:product, store:, seller:, categories: [category]).tap { |item| item.default_variant.set_price('RUB', BigDecimal('500')) } }
   let(:client) { FakeInstallmentsClient.new }
   let(:order) { create(:order_with_line_items, store:, currency: 'RUB', line_items_price: BigDecimal('500'), variants: [product.default_variant]) }
   let(:gateway) do
     ConnectMarket::Installments::Gateway.create!(store:, name: 'Рассрочка', active: false,
                                                  storefront_visible: true, capture_method: 'manual')
   end
-  let!(:session) do
-    ConnectMarket::Installments::Account.create!(seller:, merchant_id: 'merchant-1', status: 'approved', enabled: true)
-    ConnectMarket::Installments::CategoryCode.create!(category:, code: 'electronics')
-    gateway.create_payment_session(order: order)
-  end
+  let(:session) { gateway.create_payment_session(order: order) }
   let(:path) { "/api/v3/webhooks/payments/#{gateway.prefixed_id}" }
   let(:body) do
     { id: 'evt-1', operation_id: session.external_id, occurred_at: Time.current.iso8601 }.to_json
@@ -27,6 +23,9 @@ RSpec.describe 'Installments webhook', type: :request do
     ENV['CONNECT_STOREFRONT_URL'] = 'https://market.example'
     ConnectMarket::Installments::Client.adapter = client
     stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session) = true })
+    ConnectMarket::Installments::Account.create!(seller:, merchant_id: "merchant-#{SecureRandom.hex(6)}", status: 'approved', enabled: true)
+    ConnectMarket::Installments::CategoryCode.create!(category:, code: 'electronics')
+    session
   end
 
   after do

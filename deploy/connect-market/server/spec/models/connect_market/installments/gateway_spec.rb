@@ -1,10 +1,10 @@
 require 'rails_helper'
 
 RSpec.describe ConnectMarket::Installments::Gateway do
-  let!(:store) { create(:store, default: true) }
+  let!(:store) { create(:store, default: true).tap { |shop| create(:market, store: shop, currency: 'RUB') } }
   let(:seller) { create(:seller, :approved, store:) }
   let(:category) { create(:category, name: 'Phones') }
-  let(:product) { create(:product, store:, seller:, categories: [category]) }
+  let(:product) { create(:product, store:, seller:, categories: [category]).tap { |item| item.default_variant.set_price('RUB', BigDecimal('500')) } }
   let(:client) { FakeInstallmentsClient.new }
   let(:account) do
     ConnectMarket::Installments::Account.create!(seller:, merchant_id: 'merchant-1', status: 'approved', enabled: true)
@@ -99,6 +99,7 @@ RSpec.describe ConnectMarket::Installments::Gateway do
     it 'cancels the old operation and creates a new one after the cart changed' do
       first = gateway.create_payment_session(order: order)
       order.line_items.first.update!(quantity: 2)
+      order.reload.recalculate_totals!
 
       second = gateway.create_payment_session(order: order.reload)
 
@@ -111,6 +112,7 @@ RSpec.describe ConnectMarket::Installments::Gateway do
       gateway.create_payment_session(order: order)
       client.cancel_result = :refused
       order.line_items.first.update!(quantity: 2)
+      order.reload.recalculate_totals!
 
       expect { gateway.create_payment_session(order: order.reload) }
         .to raise_error(Spree::Core::GatewayError)
@@ -146,7 +148,7 @@ RSpec.describe ConnectMarket::Installments::Gateway do
 
     it 'refuses a partial refund' do
       expect { gateway.credit(BigDecimal('1'), session.external_id, {}) }
-        .to raise_error(Spree::Core::GatewayError, /целиком/)
+        .to raise_error(Spree::Core::GatewayError, I18n.t('connect_market.installments.errors.whole_only'))
     end
 
     it 'raises when the gateway refuses a void' do
@@ -166,6 +168,14 @@ RSpec.describe ConnectMarket::Installments::Gateway do
       client.unavailable!
 
       expect { gateway.credit(session.amount, session.external_id, {}) }.to raise_error(Spree::Core::GatewayError)
+    end
+
+    it 'raises the refused message when the gateway raises a refusal on void' do
+      allow(client).to receive(:cancel).and_raise(ConnectMarket::Installments::Client::Refused, 'key revoked')
+
+      expect { gateway.void(session.external_id) }
+        .to raise_error(Spree::Core::GatewayError, I18n.t('connect_market.installments.errors.refused'))
+      expect(session.reload.status).to eq('pending')
     end
 
     it 'answers a void locally once the contract is canceled, without asking the gateway again' do
@@ -190,10 +200,11 @@ RSpec.describe ConnectMarket::Installments::Gateway do
 
     it 'keeps a contract the gateway is still settling, and does not cancel it again' do
       order.line_items.first.update!(quantity: 2)
+      order.reload.recalculate_totals!
       client.set(first.external_id, state: 'canceling')
 
       expect { gateway.create_payment_session(order: order.reload) }
-        .to raise_error(Spree::Core::GatewayError, /Предыдущая/)
+        .to raise_error(Spree::Core::GatewayError, I18n.t('connect_market.installments.errors.busy'))
       expect(client.calls.map(&:first)).not_to include(:cancel)
     end
 
@@ -207,6 +218,7 @@ RSpec.describe ConnectMarket::Installments::Gateway do
 
     it 'does not cancel a contract the gateway has already declined' do
       order.line_items.first.update!(quantity: 2)
+      order.reload.recalculate_totals!
       client.set(first.external_id, state: 'declined')
 
       second = gateway.create_payment_session(order: order.reload)
@@ -218,14 +230,41 @@ RSpec.describe ConnectMarket::Installments::Gateway do
       client.unavailable!
 
       expect { gateway.create_payment_session(order: order.reload) }
-        .to raise_error(Spree::Core::GatewayError, /Предыдущая/)
+        .to raise_error(Spree::Core::GatewayError, I18n.t('connect_market.installments.errors.busy'))
+    end
+
+    it 'keeps the old contract open and opens no new one when the gateway refuses the cancel' do
+      order.line_items.first.update!(quantity: 2)
+      order.reload.recalculate_totals!
+      allow(client).to receive(:cancel).and_raise(ConnectMarket::Installments::Client::Refused, 'key revoked')
+
+      expect { gateway.create_payment_session(order: order.reload) }
+        .to raise_error(Spree::Core::GatewayError, I18n.t('connect_market.installments.errors.busy'))
+      expect(first.reload.status).to eq('pending')
+      expect(ConnectMarket::Installments::Operation.count).to eq(1)
+    end
+
+    it 'raises busy and changes nothing when the gateway refuses to read the contract' do
+      allow(client).to receive(:fetch).and_raise(ConnectMarket::Installments::Client::Refused, 'order not found')
+
+      expect { gateway.create_payment_session(order: order.reload) }
+        .to raise_error(Spree::Core::GatewayError, I18n.t('connect_market.installments.errors.busy'))
+      expect(first.reload.status).to eq('pending')
+    end
+
+    it 'raises unavailable and keeps the session status when the gateway refuses the read on completion' do
+      allow(client).to receive(:fetch).and_raise(ConnectMarket::Installments::Client::Refused, 'order not found')
+
+      expect { gateway.complete_payment_session(payment_session: first) }
+        .to raise_error(Spree::Core::GatewayError, I18n.t('connect_market.installments.errors.unavailable'))
+      expect(first.reload.status).to eq('pending')
     end
 
     it 'refuses with already placed when the gateway completed the contract meanwhile' do
       client.set(first.external_id, state: 'completed')
 
       expect { gateway.create_payment_session(order: order.reload) }
-        .to raise_error(Spree::Core::GatewayError, /Заказ уже оформлен/)
+        .to raise_error(Spree::Core::GatewayError, I18n.t('connect_market.installments.errors.already_placed'))
     end
   end
 

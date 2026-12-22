@@ -1,21 +1,17 @@
 require 'rails_helper'
 
 RSpec.describe ConnectMarket::Installments::Sync do
-  let!(:store) { create(:store, default: true) }
+  let!(:store) { create(:store, default: true).tap { |shop| create(:market, store: shop, currency: 'RUB') } }
   let(:seller) { create(:seller, :approved, store:) }
   let(:category) { create(:category, name: 'Phones') }
-  let(:product) { create(:product, store:, seller:, categories: [category]) }
+  let(:product) { create(:product, store:, seller:, categories: [category]).tap { |item| item.default_variant.set_price('RUB', BigDecimal('500')) } }
   let(:client) { FakeInstallmentsClient.new }
   let(:order) { create(:order_with_line_items, store:, currency: 'RUB', line_items_price: BigDecimal('500'), variants: [product.default_variant]) }
   let(:gateway) do
     ConnectMarket::Installments::Gateway.create!(store:, name: 'Рассрочка', active: false,
                                                  storefront_visible: true, capture_method: 'manual')
   end
-  let!(:session) do
-    ConnectMarket::Installments::Account.create!(seller:, merchant_id: 'merchant-1', status: 'approved', enabled: true)
-    ConnectMarket::Installments::CategoryCode.create!(category:, code: 'electronics')
-    gateway.create_payment_session(order: order)
-  end
+  let(:session) { gateway.create_payment_session(order: order) }
   let(:operation_id) { session.external_id }
   let(:hold_calls) { [] }
   let(:unwind_calls) { [] }
@@ -29,6 +25,9 @@ RSpec.describe ConnectMarket::Installments::Sync do
     stub_const('ConnectMarket::Installments::Hold', Class.new { define_singleton_method(:extend) { |session| calls << session; true } })
     unwinds = unwind_calls
     stub_const('ConnectMarket::Installments::Unwind', Class.new { define_singleton_method(:call) { |session, reason:| unwinds << [session, reason] } })
+    ConnectMarket::Installments::Account.create!(seller:, merchant_id: "merchant-#{SecureRandom.hex(6)}", status: 'approved', enabled: true)
+    ConnectMarket::Installments::CategoryCode.create!(category:, code: 'electronics')
+    session
   end
 
   after do
@@ -55,7 +54,7 @@ RSpec.describe ConnectMarket::Installments::Sync do
   end
 
   it 'fails the session when declined and releases the reservation' do
-    expect(Spree::StockReservations::Release).to receive(:call).with(owner: order).and_call_original
+    expect(Spree::StockReservation).to receive(:withdraw).and_call_original
     sync!('declined')
     expect(session.status).to eq('failed')
   end
@@ -84,7 +83,7 @@ RSpec.describe ConnectMarket::Installments::Sync do
   it 'does nothing for a session without an operation' do
     session.installment_operation&.destroy!
     expect { described_class.call(session.reload) }.not_to raise_error
-    expect(client.calls).to be_empty
+    expect(client.calls.map(&:first)).not_to include(:fetch)
   end
 
   it 'places the order once when completed is delivered twice, with one payment' do
@@ -113,7 +112,7 @@ RSpec.describe ConnectMarket::Installments::Sync do
     Spree::Payment.where(response_code: operation_id).delete_all
 
     sync!('completed')
-    expect(unwind_calls).to eq([[session, { reason: :paid_otherwise }]])
+    expect(unwind_calls).to eq([[session, :paid_otherwise]])
   end
 
   it 'keeps the operation blocked and holds the stock when the order cannot be placed' do
@@ -128,11 +127,12 @@ RSpec.describe ConnectMarket::Installments::Sync do
 
   it 'does not release the reservation of a newer contract when an old one is canceled late' do
     order.line_items.first.update!(quantity: 2)
+    order.reload.recalculate_totals!
     newer = gateway.create_payment_session(order: order.reload)
     expect(newer.id).not_to eq(session.id)
 
     client.set(operation_id, state: 'canceled')
-    expect(Spree::StockReservations::Release).not_to receive(:call)
+    expect(Spree::StockReservation).not_to receive(:withdraw)
 
     described_class.call(session.reload)
   end
@@ -155,7 +155,7 @@ RSpec.describe ConnectMarket::Installments::Sync do
 
   it 'moves a requested void to void_succeeded when the operation is canceled' do
     payment = create(:payment, order:, payment_method: gateway, response_code: operation_id,
-                               amount: session.amount, status: 'requested', requested_action: 'void')
+                               amount: session.amount, status: 'requested')
 
     sync!('canceled')
     expect(payment.reload.status).to eq('void')

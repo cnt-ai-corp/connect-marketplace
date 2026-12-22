@@ -14,9 +14,7 @@
       "state": "example-state-0123456789",
       "codeChallenge": "EuFRpQ3x3EgqAZ0JNHJFUxm4Lpbrkly09ru57Z0D2sA",
       "codeChallengeMethod": "S256",
-      "returnUrls": [
-        "https://shop.example/installment/result"
-      ],
+      "returnUrls": ["https://shop.example/installment/result"],
       "webhookUrl": "https://market.example/webhooks/installments"
     },
     "response": {

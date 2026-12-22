@@ -46,7 +46,8 @@ module ConnectMarket
         # signed, or the gateway that completed the contract, must be seen
         # before any old contract is canceled.
         open_payment_sessions(order).each { |session| synchronize(session) }
-        raise Spree::Core::GatewayError, message('already_placed') if order.completed?
+        # Read again: a placement made by Sync is not visible on this object.
+        raise Spree::Core::GatewayError, message('already_placed') if order.reload.completed?
 
         open_sessions = open_payment_sessions(order)
         reusable = open_sessions.find { |session| reusable?(session, fingerprint) }
@@ -91,7 +92,7 @@ module ConnectMarket
       def complete_payment_session(payment_session:, params: {})
         Sync.call(payment_session)
         payment_session
-      rescue Client::Unavailable
+      rescue Client::Unavailable, Client::Refused
         raise Spree::Core::GatewayError, message('unavailable')
       end
 
@@ -209,7 +210,7 @@ module ConnectMarket
 
       def synchronize(session)
         Sync.call(session)
-      rescue Client::Unavailable
+      rescue Client::Unavailable, Client::Refused
         raise Spree::Core::GatewayError, message('busy')
       end
 
@@ -238,10 +239,14 @@ module ConnectMarket
         session.cancel
       end
 
+      # The gateway's state is unknown after a failure, so nothing local is
+      # changed by the caller.
       def remote_cancel(operation, key)
         client!.cancel(operation.operation_id, idempotency_key: key)
       rescue Client::Unavailable
         :unavailable
+      rescue Client::Refused
+        :refused
       end
 
       def apply_cancel(operation, outcome, authorization)
