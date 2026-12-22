@@ -62,7 +62,7 @@ module ConnectMarket
       end
 
       def settle_requests(requests, state)
-        outcome = { 'canceled' => 'succeeded', 'completed' => 'failed' }[state]
+        outcome = { 'canceled' => 'succeeded', 'expired' => 'succeeded', 'completed' => 'failed' }[state]
         return if outcome.nil?
 
         requests.each do |kind, record|

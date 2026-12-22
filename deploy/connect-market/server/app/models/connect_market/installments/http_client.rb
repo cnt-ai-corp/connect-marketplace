@@ -19,6 +19,8 @@ module ConnectMarket
         'canceling' => 'canceling', 'canceled' => 'canceled', 'expired' => 'expired'
       }.freeze
       CANCEL_REFUSED_CODES = %w[already_fulfilled not_cancelable].freeze
+      CANCELED_STATUSES = %w[canceled expired].freeze
+      REQUEST_ID_FORMAT = /\A[A-Za-z0-9_-]{1,64}\z/
       NETWORK_ERRORS = [
         Net::OpenTimeout, Net::ReadTimeout, Net::ProtocolError, SocketError, SystemCallError,
         IOError, OpenSSL::SSL::SSLError, Timeout::Error
@@ -90,7 +92,8 @@ module ConnectMarket
                                 idempotency_key:, body: {})
         return :refused if status == 409 && CANCEL_REFUSED_CODES.include?(error_code(data))
         return :pending if status == 202
-        return (data.is_a?(Hash) && data['status'] == 'canceled' ? :canceled : :pending) if status.between?(200, 299)
+        # An expired contract is gone too, so the buyer may open a new one.
+        return (data.is_a?(Hash) && CANCELED_STATUSES.include?(data['status']) ? :canceled : :pending) if status.between?(200, 299)
 
         raise refusal(status, data)
       end
@@ -291,11 +294,18 @@ module ConnectMarket
       def refusal(status, data)
         error = data.is_a?(Hash) && data['error'].is_a?(Hash) ? data['error'] : {}
         code = error_code(data).then { |value| value.match?(/\A[a-z_]{1,64}\z/) ? value : "" }
+        request = request_part(error)
         if status == 429 || status >= 500 || status.between?(300, 399) || error['retryable'] == true
-          Client::Unavailable.new("installments gateway unavailable (#{status} #{code})")
+          Client::Unavailable.new("installments gateway unavailable (#{status} #{code}#{request})")
         else
-          Client::Refused.new("installments gateway refused (#{status} #{code})")
+          Client::Refused.new("installments gateway refused (#{status} #{code}#{request})")
         end
+      end
+
+      # The gateway's request id, for support. Only a plain id is named; any other value is left out.
+      def request_part(error)
+        id = error['requestId']
+        id.is_a?(String) && id.match?(REQUEST_ID_FORMAT) ? ", request #{id}" : ''
       end
 
       def escape(value)

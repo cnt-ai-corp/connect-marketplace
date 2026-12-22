@@ -108,6 +108,21 @@ RSpec.describe ConnectMarket::Installments::Gateway do
       expect(client.calls.map(&:first)).to include(:cancel)
     end
 
+    it 'closes the old contract and opens a new one when the gateway answers that the old one had expired' do
+      first = gateway.create_payment_session(order: order)
+      # The gateway's answer to the cancel, as HttpClient reads an expired contract.
+      client.cancel_result = :canceled
+      order.line_items.first.update!(quantity: 2)
+      order.reload.recalculate_totals!
+
+      second = gateway.create_payment_session(order: order.reload)
+
+      expect(second.id).not_to eq(first.id)
+      expect(second.installment_operation.state).to eq('open')
+      expect(first.reload.installment_operation.state).to eq('canceled')
+      expect(first.reload.status).to eq('canceled')
+    end
+
     it 'creates nothing when the old operation cannot be canceled' do
       gateway.create_payment_session(order: order)
       client.cancel_result = :refused

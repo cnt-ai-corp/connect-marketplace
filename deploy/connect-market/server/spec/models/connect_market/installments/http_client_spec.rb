@@ -233,6 +233,20 @@ RSpec.describe ConnectMarket::Installments::HttpClient do
       expect(client.cancel('or_1', idempotency_key: 'c-3')).to eq(:pending)
     end
 
+    it 'returns canceled on 200 with status expired, since an expired contract is no contract' do
+      stub_request(:post, cancel_url).to_return(status: 200, body: order_json.merge(status: 'expired').to_json)
+
+      expect(client.cancel('or_1', idempotency_key: 'c-expired')).to eq(:canceled)
+    end
+
+    it 'returns pending on 200 with a status it does not know, and on a 200 body it cannot read' do
+      stub_request(:post, cancel_url).to_return(status: 200, body: order_json.merge(status: 'unheard_of').to_json)
+      expect(client.cancel('or_1', idempotency_key: 'c-unknown')).to eq(:pending)
+
+      stub_request(:post, cancel_url).to_return(status: 200, body: 'not json at all')
+      expect(client.cancel('or_1', idempotency_key: 'c-unreadable')).to eq(:pending)
+    end
+
     it 'returns refused for already_fulfilled and not_cancelable' do
       %w[already_fulfilled not_cancelable].each do |code|
         stub_request(:post, cancel_url).to_return(status: 409, body: { error: { code: code } }.to_json)
@@ -247,6 +261,37 @@ RSpec.describe ConnectMarket::Installments::HttpClient do
 
       stub_request(:post, cancel_url).to_return(status: 500, body: '')
       expect { client.cancel('or_1', idempotency_key: 'c-5') }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
+    end
+  end
+
+  describe 'the request id of a refusal' do
+    let(:plain_message) { 'installments gateway refused (422 program_not_available)' }
+
+    def refusal_message(error)
+      stub_request(:post, orders_url).to_return(status: 422, body: {
+        error: { code: 'program_not_available', retryable: false }.merge(error)
+      }.to_json)
+      client.create(request_params, idempotency_key: SecureRandom.uuid)
+      nil
+    rescue ConnectMarket::Installments::Client::Refused => refused
+      refused.message
+    end
+
+    it 'names the request id after the code' do
+      expect(refusal_message(requestId: 'req-example-0001'))
+        .to eq('installments gateway refused (422 program_not_available, request req-example-0001)')
+    end
+
+    it 'says nothing about a request when the gateway sends no request id' do
+      expect(refusal_message({})).to eq(plain_message)
+    end
+
+    it 'leaves out a request id that is not a plain identifier, and the gateway\'s own message' do
+      ['req example', "req\nexample", 'r' * 200, 12_345].each do |bad_id|
+        expect(refusal_message(requestId: bad_id)).to eq(plain_message)
+      end
+      expect(refusal_message(message: 'секретный текст шлюза', requestId: 'req-1'))
+        .not_to include('секретный текст шлюза')
     end
   end
 

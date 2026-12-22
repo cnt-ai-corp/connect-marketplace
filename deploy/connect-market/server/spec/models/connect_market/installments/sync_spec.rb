@@ -153,6 +153,30 @@ RSpec.describe ConnectMarket::Installments::Sync do
     expect(session.status).to eq('completed')
   end
 
+  it 'moves a requested void to void_succeeded when the contract has expired' do
+    payment = create(:payment, order:, payment_method: gateway, response_code: operation_id,
+                               amount: session.amount, status: 'requested')
+
+    sync!('expired')
+    expect(payment.reload.status).to eq('void')
+  end
+
+  it 'changes nothing when an expired contract is synced again' do
+    payment = create(:payment, order:, payment_method: gateway, response_code: operation_id,
+                               amount: session.amount, status: 'requested')
+    calls = 0
+    allow(Spree::Payments::HandleModificationWebhook).to receive(:call).and_wrap_original do |original, **arguments|
+      calls += 1
+      original.call(**arguments)
+    end
+
+    sync!('expired')
+    sync!('expired')
+
+    expect(calls).to eq(1)
+    expect(payment.reload.status).to eq('void')
+  end
+
   it 'moves a requested void to void_succeeded when the operation is canceled' do
     payment = create(:payment, order:, payment_method: gateway, response_code: operation_id,
                                amount: session.amount, status: 'requested')

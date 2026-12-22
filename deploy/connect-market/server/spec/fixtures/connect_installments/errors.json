@@ -5,7 +5,8 @@
       "error": {
         "code": "bad_request",
         "message": "Неизвестная категория: items[0].category",
-        "retryable": false
+        "retryable": false,
+        "requestId": "req-example-0001"
       }
     }
   },
@@ -15,7 +16,8 @@
       "error": {
         "code": "unauthorized",
         "message": "Ключ недействителен",
-        "retryable": false
+        "retryable": false,
+        "requestId": "req-example-0001"
       }
     }
   },
@@ -25,7 +27,8 @@
       "error": {
         "code": "not_found",
         "message": "Не найдено",
-        "retryable": false
+        "retryable": false,
+        "requestId": "req-example-0001"
       }
     }
   },
@@ -35,7 +38,8 @@
       "error": {
         "code": "idempotency_conflict",
         "message": "Ключ уже использован с другим запросом",
-        "retryable": false
+        "retryable": false,
+        "requestId": "req-example-0001"
       }
     }
   },
@@ -45,7 +49,8 @@
       "error": {
         "code": "already_fulfilled",
         "message": "Товар уже отмечен выданным",
-        "retryable": false
+        "retryable": false,
+        "requestId": "req-example-0001"
       }
     }
   },
@@ -55,7 +60,8 @@
       "error": {
         "code": "not_cancelable",
         "message": "Заказ сейчас нельзя отменить",
-        "retryable": false
+        "retryable": false,
+        "requestId": "req-example-0001"
       }
     }
   },
@@ -65,7 +71,8 @@
       "error": {
         "code": "invalid_state",
         "message": "Действие недоступно в текущем статусе",
-        "retryable": false
+        "retryable": false,
+        "requestId": "req-example-0001"
       }
     }
   },
@@ -75,7 +82,8 @@
       "error": {
         "code": "program_not_available",
         "message": "Программа недоступна",
-        "retryable": false
+        "retryable": false,
+        "requestId": "req-example-0001"
       }
     }
   },
@@ -85,7 +93,8 @@
       "error": {
         "code": "return_url_not_allowed",
         "message": "Адрес возврата не записан в подключении",
-        "retryable": false
+        "retryable": false,
+        "requestId": "req-example-0001"
       }
     }
   },
@@ -95,7 +104,8 @@
       "error": {
         "code": "rate_limited",
         "message": "Слишком много запросов",
-        "retryable": true
+        "retryable": true,
+        "requestId": "req-example-0001"
       }
     }
   },
@@ -105,7 +115,8 @@
       "error": {
         "code": "unavailable",
         "message": "Повторите запрос позже",
-        "retryable": true
+        "retryable": true,
+        "requestId": "req-example-0001"
       }
     }
   }
