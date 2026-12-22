@@ -5,13 +5,17 @@ module ConnectMarket
     class SyncJob < ApplicationJob
       queue_as :default
 
-      retry_on Client::Unavailable, wait: :polynomially_longer, attempts: 5
+      # ReconcileJob asks again every minute, so an outage leaves no failed job.
+      retry_on Client::Unavailable, wait: :polynomially_longer, attempts: 5 do |_job, _error|
+      end
       discard_on ActiveRecord::RecordNotFound
 
       def perform(payment_session_id)
         session = Spree::PaymentSession.find(payment_session_id)
         Spree::Current.store = session.store
         Sync.call(session)
+      rescue Client::Refused
+        session.installment_operation&.gateway_refused!(source: 'connect_market.installments.sync')
       end
     end
   end

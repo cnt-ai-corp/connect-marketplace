@@ -65,6 +65,8 @@ module ConnectMarket
       rescue Client::Unavailable
         # The gateway is down: the next run asks again, and nothing is reported.
         nil
+      rescue Client::Refused
+        operation.reload.gateway_refused!(source: 'connect_market.installments.reconcile')
       rescue StandardError => error
         Rails.error.report(error, handled: true, context: { operation_id: operation.operation_id },
                                   source: 'connect_market.installments.reconcile')

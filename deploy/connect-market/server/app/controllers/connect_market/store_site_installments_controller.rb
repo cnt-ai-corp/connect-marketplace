@@ -95,6 +95,11 @@ module ConnectMarket
       ConnectMarket::Installments::Sync.call(session)
     rescue ConnectMarket::Installments::Client::Unavailable
       nil
+    rescue ConnectMarket::Installments::Client::Refused
+      # Marked as checked, so polling does not ask the refusing gateway again.
+      operation.update!(last_checked_at: Time.current)
+      operation.gateway_refused!(source: 'connect_market.installments.status')
+      nil
     rescue ConnectMarket::Installments::Client::Error => error
       # The buyer keeps the last known state. The report carries no buyer data.
       Rails.error.report(error.class.new('Installment status could not be read'), handled: true,

@@ -80,6 +80,11 @@ RSpec.describe ConnectMarket::Installments::Sync do
     expect { described_class.call(session) }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
   end
 
+  it 'still raises Refused, for the callers that answer the buyer themselves' do
+    client.refuse_fetch!
+    expect { described_class.call(session) }.to raise_error(ConnectMarket::Installments::Client::Refused)
+  end
+
   it 'does nothing for a session without an operation' do
     session.installment_operation&.destroy!
     expect { described_class.call(session.reload) }.not_to raise_error

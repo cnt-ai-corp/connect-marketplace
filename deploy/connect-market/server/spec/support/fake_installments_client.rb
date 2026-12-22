@@ -61,9 +61,16 @@ class FakeInstallmentsClient < ConnectMarket::Installments::Client
     )
   end
 
+  # Makes every read refuse for good, as after a revoked key.
+  def refuse_fetch!(refused = true)
+    @refuse_fetch = refused
+  end
+
   def fetch(operation_id)
     guard!
     @calls << [:fetch, operation_id]
+    raise Refused, 'installments gateway refused (401 unauthorized)' if @refuse_fetch
+
     @operations.fetch(operation_id)
   end
 

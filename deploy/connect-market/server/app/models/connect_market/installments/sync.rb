@@ -24,7 +24,9 @@ module ConnectMarket
         client = Client.current || raise(Client::Unavailable, 'Installments gateway is not described')
         remote = client.fetch(operation.operation_id)
 
-        operation.update!(state: self.class.known_state(remote.state), last_checked_at: Time.current)
+        # The gateway answers again, so a refusal recorded earlier no longer applies.
+        operation.update!(state: self.class.known_state(remote.state), last_checked_at: Time.current,
+                          attention: operation.attention == 'gateway_refused' ? nil : operation.attention)
         @amount_mismatch = amount_mismatch?(remote)
         report_amount_mismatch(operation) if @amount_mismatch
 

@@ -27,6 +27,16 @@ module ConnectMarket
         nil
       end
 
+      # The gateway refused to show this contract for good. Staff hear about it
+      # once; an earlier problem on the contract is kept, as it is the first cause.
+      def gateway_refused!(source:)
+        return unless attention.nil?
+
+        update!(attention: 'gateway_refused')
+        Rails.error.report(Client::Error.new('Installments gateway refused to show the contract'),
+                           handled: true, context: { operation_id: }, source:)
+      end
+
       private
 
       def use_seller_connection

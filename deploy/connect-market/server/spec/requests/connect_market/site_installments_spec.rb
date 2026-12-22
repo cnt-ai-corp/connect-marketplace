@@ -256,7 +256,7 @@ RSpec.describe 'Installments from a seller site' do
       refused = ConnectMarket::Installments::Client::Refused.new('key revoked for +79000000000')
       allow(ConnectMarket::Installments::Sync).to receive(:call).and_raise(refused)
       expect(Rails.error).to receive(:report).with(
-        kind_of(ConnectMarket::Installments::Client::Refused), hash_including(handled: true)
+        kind_of(ConnectMarket::Installments::Client::Error), hash_including(handled: true)
       ) do |reported, **|
         expect(reported.message).not_to include('79000000000')
       end
@@ -265,6 +265,26 @@ RSpec.describe 'Installments from a seller site' do
 
       expect(response).to have_http_status(:ok)
       expect(JSON.parse(response.body)['data']['status']).to eq('waiting')
+    end
+
+    it 'reads the gateway once for two polls after a refusal, and reports the refusal once' do
+      start_installment
+      token = token_from_response
+      client.calls.clear
+      client.refuse_fetch!
+      expect(Rails.error).to receive(:report).once.with(
+        kind_of(ConnectMarket::Installments::Client::Error), hash_including(handled: true)
+      )
+
+      get_status(token)
+      first = JSON.parse(response.body)['data']
+      get_status(token)
+      second = JSON.parse(response.body)['data']
+
+      expect(response).to have_http_status(:ok)
+      expect(second).to eq(first)
+      expect(second['status']).to eq('waiting')
+      expect(client.calls.count { |call| call.first == :fetch }).to eq(1)
     end
 
     it 'places the order for the seller, with the contact in its note, once the contract is paid' do

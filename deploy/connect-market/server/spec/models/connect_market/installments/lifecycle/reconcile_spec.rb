@@ -54,6 +54,68 @@ RSpec.describe ConnectMarket::Installments::ReconcileJob do
     expect(request.reload.token).to eq('token-1')
   end
 
+  it 'reports a refused contract once over three runs and leaves the contract as it was' do
+    session = open_contract
+    operation = operation_of(session)
+    client.refuse_fetch!
+    expect(Rails.error).to receive(:report).once.with(
+      kind_of(ConnectMarket::Installments::Client::Error),
+      hash_including(handled: true, source: 'connect_market.installments.reconcile')
+    )
+
+    3.times { described_class.perform_now }
+
+    expect(operation.reload.attention).to eq('gateway_refused')
+    expect(operation.state).to eq('open')
+    expect(order.reload.completed?).to be(false)
+  end
+
+  it 'carries the second contract when the gateway refuses the first' do
+    first = open_contract
+    second_order = create(:order_with_line_items, store:, currency: 'RUB', line_items_price: BigDecimal('500'),
+                                                  variants: [product.default_variant])
+    second = open_contract(second_order)
+    first_id = operation_of(first).operation_id
+    allow(client).to receive(:fetch).and_wrap_original do |original, operation_id|
+      raise ConnectMarket::Installments::Client::Refused, 'refused' if operation_id == first_id
+
+      original.call(operation_id)
+    end
+    client.set(operation_of(second).operation_id, state: 'completed')
+
+    described_class.perform_now
+
+    expect(second_order.reload.completed?).to be(true)
+    expect(operation_of(first).reload.attention).to eq('gateway_refused')
+  end
+
+  it 'places the order and clears the refusal once the gateway answers again' do
+    session = open_contract
+    operation = operation_of(session)
+    client.refuse_fetch!
+    described_class.perform_now
+    expect(operation.reload.attention).to eq('gateway_refused')
+
+    client.refuse_fetch!(false)
+    client.set(operation.operation_id, state: 'completed')
+    described_class.perform_now
+
+    expect(order.reload.completed?).to be(true)
+    expect(operation.reload.attention).to be_nil
+  end
+
+  it 'keeps an earlier problem on the contract and reports nothing new on a refusal' do
+    session = open_contract
+    operation = operation_of(session)
+    operation.update!(attention: 'amount_mismatch')
+    client.refuse_fetch!
+    expect(Rails.error).not_to receive(:report)
+
+    described_class.perform_now
+
+    expect(operation.reload.attention).to eq('amount_mismatch')
+  end
+
   it 'keeps a placed order and its contract' do
     session = open_contract
     operation = operation_of(session)
