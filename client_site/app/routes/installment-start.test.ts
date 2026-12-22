@@ -1,0 +1,186 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { action } from '~/routes/installment-start'
+
+type Args = Parameters<typeof action>[0]
+
+const KEY = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed'
+const TOKEN = 'Ab3_'.repeat(11)
+const PREVIEW = 'p'.repeat(24)
+const REDIRECT = 'https://gateway.test/pay/abc'
+const BODY = {
+  key: KEY,
+  items: [{ variant_id: 'var_1', quantity: 2 }],
+  contact: {
+    name: 'Анна Петрова',
+    phone: '+7 (999) 000-00-00',
+    address: 'Москва, Тверская 1',
+    comment: '',
+  },
+  consent: true,
+}
+
+let nextAddress = 1
+
+function post(body: unknown, headers: Record<string, string> = {}): Args {
+  nextAddress += 1
+  const request = new Request('https://movlaev.test/installment/start', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'sec-fetch-site': 'same-origin',
+      'x-forwarded-for': `203.0.113.${nextAddress}`,
+      ...headers,
+    },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+  return { request, params: {}, context: {} } as unknown as Args
+}
+
+function marketplace(response: () => Response) {
+  const fetchMock = vi.fn(async () => response())
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+const created = (redirectUrl = REDIRECT) =>
+  new Response(
+    JSON.stringify({
+      data: { token: TOKEN, redirect_url: redirectUrl, total: '100.00', currency: 'RUB' },
+    }),
+    {
+      status: 201,
+      headers: { 'content-type': 'application/json' },
+    },
+  )
+
+describe('POST /installment/start', () => {
+  beforeEach(() => {
+    vi.stubEnv('MARKET_API_URL', 'https://market.test')
+    vi.stubEnv('MARKET_PUBLISHABLE_KEY', 'pk_test')
+    vi.stubEnv('MARKET_SELLER_ID', 'sel_test')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('sends only the key, lines and contact to the marketplace', async () => {
+    const fetchMock = marketplace(created)
+    const response = await action(
+      post({ ...BODY, items: [{ variant_id: 'var_1', quantity: 2, price: 1 }] }),
+    )
+    expect(response.status).toBe(200)
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://market.test/api/v3/store/connect/installments')
+    expect(JSON.parse(String(init.body))).toEqual({
+      key: KEY,
+      items: [{ variant_id: 'var_1', quantity: 2 }],
+      contact: {
+        name: 'Анна Петрова',
+        phone: '+79990000000',
+        address: 'Москва, Тверская 1',
+        comment: '',
+      },
+    })
+  })
+
+  it('answers with the redirect only, and puts the token in an HttpOnly cookie', async () => {
+    marketplace(created)
+    const response = await action(post(BODY))
+    const text = await response.text()
+
+    expect(JSON.parse(text)).toEqual({ redirectUrl: REDIRECT })
+    expect(text).not.toContain(TOKEN)
+    expect(response.headers.get('location')).toBeNull()
+    expect(response.headers.get('set-cookie')).toBe(
+      `installment=${TOKEN}; HttpOnly; Secure; SameSite=Lax; Path=/installment; Max-Age=86400`,
+    )
+    expect(response.headers.get('cache-control')).toBe('no-store')
+  })
+
+  it('answers 403 for a request from another site without calling the marketplace', async () => {
+    const fetchMock = marketplace(created)
+    const response = await action(post(BODY, { 'sec-fetch-site': 'cross-site' }))
+    expect(response.status).toBe(403)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('answers 400 when the content type is not JSON', async () => {
+    marketplace(created)
+    expect((await action(post(BODY, { 'content-type': 'text/plain' }))).status).toBe(400)
+  })
+
+  it.each([
+    ['a phone with too few digits', { ...BODY, contact: { ...BODY.contact, phone: '12345' } }],
+    ['a missing consent', { ...BODY, consent: false }],
+    ['a key that is not a UUID', { ...BODY, key: 'not-a-uuid' }],
+    ['no lines', { ...BODY, items: [] }],
+    ['a short address', { ...BODY, contact: { ...BODY.contact, address: 'Мск' } }],
+  ])('answers 400 for %s and makes no marketplace call', async (_, body) => {
+    const fetchMock = marketplace(created)
+    expect((await action(post(body))).status).toBe(400)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('answers 502 and sets no cookie when the redirect is not https', async () => {
+    marketplace(() => created('http://gateway.test/pay'))
+    const response = await action(post(BODY))
+    expect(response.status).toBe(502)
+    expect(response.headers.get('set-cookie')).toBeNull()
+  })
+
+  it('answers 422 and sets no cookie when the marketplace refuses', async () => {
+    marketplace(
+      () =>
+        new Response(JSON.stringify({ error: { code: 'insufficient_stock', message: 'no' } }), {
+          status: 422,
+          headers: { 'content-type': 'application/json' },
+        }),
+    )
+    const response = await action(post(BODY))
+    expect(response.status).toBe(422)
+    expect(response.headers.get('set-cookie')).toBeNull()
+    expect(await response.text()).not.toContain('insufficient_stock')
+  })
+
+  it('answers 503 when the marketplace cannot be reached', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('fetch failed')
+      }),
+    )
+    expect((await action(post(BODY))).status).toBe(503)
+  })
+
+  it('logs no name, phone or address', async () => {
+    const errorLog = vi.spyOn(console, 'error')
+    marketplace(
+      () =>
+        new Response(JSON.stringify({ error: { code: 'bad', message: 'x' } }), {
+          status: 422,
+          headers: { 'content-type': 'application/json' },
+        }),
+    )
+    await action(post(BODY))
+    const logged = JSON.stringify(errorLog.mock.calls)
+    expect(logged).not.toContain('Анна')
+    expect(logged).not.toContain('999')
+    expect(logged).not.toContain('Тверская')
+  })
+
+  it('sends the test buyer code to the marketplace when the cookie is set', async () => {
+    const fetchMock = marketplace(created)
+    await action(post(BODY, { cookie: `installment_preview=${PREVIEW}` }))
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(new Headers(init.headers).get('X-Connect-Installments-Preview')).toBe(PREVIEW)
+  })
+
+  it('answers 405 to GET', async () => {
+    const { loader } = await import('~/routes/installment-start')
+    expect(loader().status).toBe(405)
+  })
+})

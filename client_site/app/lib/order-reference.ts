@@ -24,7 +24,8 @@ function randomCode(): string {
   return `M-${code}`
 }
 
-function composition(lines: CartLine[]): string {
+// Which lines and quantities a cart holds; the same composition means the same order.
+export function composition(lines: CartLine[]): string {
   return lines
     .map((line) => `${line.variantId}:${line.quantity}`)
     .sort()

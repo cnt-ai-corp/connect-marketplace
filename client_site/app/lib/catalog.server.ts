@@ -30,13 +30,14 @@ export function marketEnv(): MarketEnv {
   return { apiUrl, publishableKey, sellerId }
 }
 
-export function storeClient(market: MarketEnv) {
+export function storeClient(market: MarketEnv, fetchImpl?: typeof fetch) {
   return createClient({
     baseUrl: market.apiUrl,
     publishableKey: market.publishableKey,
     locale: 'ru',
     currency: 'RUB',
     country: 'RU',
+    ...(fetchImpl ? { fetch: fetchImpl } : {}),
   })
 }
 

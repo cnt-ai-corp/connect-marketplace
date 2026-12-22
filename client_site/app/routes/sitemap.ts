@@ -20,6 +20,7 @@ export async function loader() {
   const pages = [
     '/',
     '/catalog',
+    '/privacy',
     ...catalog.categories.map((category) => `/catalog/${category.slug}`),
   ]
   const urls = pages

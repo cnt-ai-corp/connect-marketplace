@@ -1,0 +1,49 @@
+import type { InstallmentState, InstallmentStatus } from '~/lib/installment.server'
+
+// What the result page knows: a state from the marketplace, «checking» while it cannot be reached, or null for no purchase in this browser.
+export type ResultView = InstallmentState | { status: 'checking'; order_number: null } | null
+
+export interface Copy {
+  title: string
+  text: string
+}
+
+const COPY: Record<InstallmentStatus, (state: InstallmentState) => Copy> = {
+  waiting: () => ({
+    title: 'Ждём подпись договора',
+    text: 'Завершите оформление в открытом окне. Эта страница обновится сама.',
+  }),
+  finishing: () => ({
+    title: 'Договор подписан, оформление завершается',
+    text: 'Это занимает немного времени. Страница обновится сама.',
+  }),
+  completed: (state) => ({
+    title: 'Заказ оформлен в рассрочку',
+    text: state.order_number
+      ? `Номер заказа: ${state.order_number}. Продавец свяжется с вами по доставке.`
+      : 'Продавец свяжется с вами по доставке.',
+  }),
+  declined: () => ({
+    title: 'Рассрочка не оформлена',
+    text: 'Корзина сохранена. Выберите другой способ.',
+  }),
+  checking: () => ({
+    title: 'Оформление проверяется',
+    text: 'Продавец свяжется с вами.',
+  }),
+}
+
+export const NOT_FOUND_COPY: Copy = {
+  title: 'Не нашли оформление в этом браузере',
+  text: 'Напишите продавцу, он поможет найти заказ.',
+}
+
+export function resultCopy(view: ResultView): Copy {
+  if (view === null) return NOT_FOUND_COPY
+  return COPY[view.status](view as InstallmentState)
+}
+
+// Once a purchase is completed or declined, the page stops polling and the attempt key is no longer needed.
+export function isFinished(view: ResultView): boolean {
+  return view !== null && (view.status === 'completed' || view.status === 'declined')
+}

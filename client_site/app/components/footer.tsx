@@ -47,8 +47,11 @@ export function Footer() {
           </div>
         )}
       </div>
-      <p className="mx-auto max-w-[1280px] px-4 pb-10 font-mono text-xs uppercase tracking-[0.12em] text-muted lg:px-8">
-        © {new Date().getFullYear()} MOVLAEV
+      <p className="mx-auto flex max-w-[1280px] flex-wrap gap-x-6 gap-y-2 px-4 pb-10 font-mono text-xs uppercase tracking-[0.12em] text-muted lg:px-8">
+        <span>© {new Date().getFullYear()} MOVLAEV</span>
+        <Link to="/privacy" className="hover:text-ink">
+          Политика конфиденциальности
+        </Link>
       </p>
     </footer>
   )

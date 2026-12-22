@@ -1,9 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import type { MetaDescriptor } from 'react-router'
-import { Link, useRouteLoaderData } from 'react-router'
+import { data, Link, useLoaderData, useRouteLoaderData } from 'react-router'
+import { InstallmentLink } from '~/components/installment-link'
 import { TelegramIcon, WhatsAppIcon } from '~/components/messenger-icons'
 import { useCart } from '~/lib/cart'
 import { formatPrice } from '~/lib/format'
+import { installmentAvailable, readPreviewCode } from '~/lib/installment.server'
 import { buildOrderMessage, telegramLink, telegramOrder, whatsappLink } from '~/lib/order-message'
 import { orderReference } from '~/lib/order-reference'
 import { pageMeta } from '~/lib/seo'
@@ -13,6 +15,14 @@ import type { Route } from './+types/cart'
 type RootData = Awaited<ReturnType<typeof rootLoader>>
 
 const noopSubscribe = () => () => {}
+
+// A test buyer's page is never stored by a cache, so the shared cache cannot show it to others.
+export async function loader({ request }: { request: Request }) {
+  const preview = readPreviewCode(request)
+  const installment = await installmentAvailable(preview)
+  if (!preview) return { installment }
+  return data({ installment }, { headers: { 'Cache-Control': 'private, no-store' } })
+}
 
 export function meta({ matches }: Route.MetaArgs): MetaDescriptor[] {
   const root = matches.find((match) => match?.id === 'root')?.loaderData as RootData | undefined
@@ -29,6 +39,7 @@ function variantLabel(size: string, color: string): string {
 }
 
 export default function Cart() {
+  const { installment } = useLoaderData<typeof loader>()
   const root = useRouteLoaderData<RootData>('root')
   const config = root?.config ?? { siteUrl: '', ownerWhatsapp: '', ownerTelegram: '' }
   const cart = useCart()
@@ -162,6 +173,7 @@ export default function Cart() {
           </div>
 
           <div className="mt-6 flex flex-col gap-3">
+            <InstallmentLink available={installment} />
             <a
               href={whatsapp}
               target="_blank"
