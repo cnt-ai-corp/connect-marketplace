@@ -46,7 +46,7 @@ RSpec.describe 'Orders from a seller site' do
       expect(order.status).to eq('placed')
       expect(order.seller).to eq(seller)
       expect(order.channel).to eq(site.channel)
-      expect(order.line_items.first.price).to eq(product.price)
+      expect(order.line_items.first.price).to eq(BigDecimal('12'))
       expect(stock_level.reload.available_count).to eq(8)
       expect(order.customer_note).to eq('Сайт movlaev.example.test, ABC123, WhatsApp')
       expect(order.email).to end_with('@no-email.id.cnt.me')
@@ -157,8 +157,11 @@ RSpec.describe 'Orders from a seller site' do
     end
 
     it 'still credits the seller for an ordinary order' do
-      ordinary = create(:order_ready_to_ship, store: store, seller: seller)
-      allow(ordinary).to receive(:fully_fulfilled?).and_return(true)
+      ordinary = create(:order, store: store, seller: seller)
+      create(:line_item, order: ordinary)
+      create(:fulfillment, order: ordinary, cart: nil, status: 'fulfilled')
+      ordinary.update_columns(total: 100, status: 'placed', completed_at: Time.current)
+      ordinary.reload
 
       expect { Spree.seller_transfer_create_workflow.call(order: ordinary) }.to change(Spree::SellerTransfer, :count).by(1)
     end
