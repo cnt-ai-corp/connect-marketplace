@@ -38,8 +38,9 @@ export interface InstallmentStart {
 const PROGRAMS_TIMEOUT_MS = 4_000
 
 // `pending` means the marketplace is still creating the request for this key: the browser asks again.
+// `status` is the marketplace's state of the contract; null when an older marketplace does not send it.
 export type StartResult =
-  | { kind: 'started'; token: string; redirectUrl: string }
+  | { kind: 'started'; token: string; redirectUrl: string; status: string | null }
   | { kind: 'pending' }
 
 interface AvailabilityResponse {
@@ -47,7 +48,7 @@ interface AvailabilityResponse {
 }
 
 interface StartResponse {
-  data?: { token: string; redirect_url: string }
+  data?: { token: string; redirect_url: string; status?: string | null }
 }
 
 interface ProgramsResponse {
@@ -126,7 +127,12 @@ export async function startInstallment(
     replaces: input.replaces,
   })
   if (!response?.data) return { kind: 'pending' }
-  return { kind: 'started', token: response.data.token, redirectUrl: response.data.redirect_url }
+  return {
+    kind: 'started',
+    token: response.data.token,
+    redirectUrl: response.data.redirect_url,
+    status: response.data.status ?? null,
+  }
 }
 
 // The programmes for these lines, as the marketplace sent them: the browser turns them into the view.

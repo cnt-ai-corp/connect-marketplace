@@ -118,7 +118,8 @@ module ConnectMarket
         token: installment.token,
         redirect_url: installment.operation&.payment_session&.external_data&.[]('redirect_url'),
         total: total,
-        currency: currency
+        currency: currency,
+        status: status_of(installment.operation)
       }
     end
 
@@ -126,7 +127,7 @@ module ConnectMarket
       operation = installment.operation
       order = installment.order
       total, currency = total_of(installment)
-      status = operation ? STATUSES.fetch(operation.state, 'checking') : 'waiting'
+      status = status_of(operation)
       {
         status: status,
         order_number: status == 'completed' && order&.completed? ? order.number : nil,
@@ -136,6 +137,10 @@ module ConnectMarket
         continue_url: continue_url(operation),
         summary: operation&.summary
       }
+    end
+
+    def status_of(operation)
+      operation ? STATUSES.fetch(operation.state, 'checking') : 'waiting'
     end
 
     # The buyer may go back to the contract only while it is open and in time.

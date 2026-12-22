@@ -56,6 +56,19 @@ describe('startOnce', () => {
     const { fetcher } = fetcherOf(() => reply(status))
     expect(await startOnce(BODY, fetcher)).toEqual({ kind: 'refused', status })
   })
+
+  it('is a redirect to the result page for a 200 with exactly that path', async () => {
+    const { fetcher } = fetcherOf(() => reply(200, { redirectUrl: '/installment/result' }))
+    expect(await startOnce(BODY, fetcher)).toEqual({ kind: 'redirect', url: '/installment/result' })
+  })
+
+  it.each(['/other', '//evil.example', '/installment/result/extra'])(
+    'is unknown for the relative address %s',
+    async (address) => {
+      const { fetcher } = fetcherOf(() => reply(200, { redirectUrl: address }))
+      expect(await startOnce(BODY, fetcher)).toEqual({ kind: 'unknown' })
+    },
+  )
 })
 
 describe('startUntilKnown', () => {

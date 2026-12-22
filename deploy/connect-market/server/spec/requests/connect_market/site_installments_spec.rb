@@ -80,7 +80,8 @@ RSpec.describe 'Installments from a seller site' do
 
       expect(response).to have_http_status(:created)
       data = JSON.parse(response.body)['data']
-      expect(data.keys).to match_array(%w[token redirect_url total currency])
+      expect(data.keys).to match_array(%w[token redirect_url total currency status])
+      expect(data['status']).to eq('waiting')
       expect(data['redirect_url']).to start_with('https://gateway.test/')
       expect(data['currency']).to eq('RUB')
 
@@ -361,7 +362,7 @@ RSpec.describe 'Installments from a seller site' do
       expect(creates).to eq(1)
     end
 
-    %w[expired declined canceled completed].each do |state|
+    %w[expired declined canceled].each do |state|
       it "opens the new contract without a cancel request when the earlier one is #{state}" do
         old = start_first
         client.set(old.operation.operation_id, state: state)
@@ -459,6 +460,129 @@ RSpec.describe 'Installments from a seller site' do
       start_installment(body(key: k, replaces: [k]))
       expect(response).to have_http_status(:unprocessable_content)
       expect_nothing_left
+    end
+  end
+
+  describe 'a contract that was paid before the buyer saw the result' do
+    let(:old_key) { SecureRandom.uuid }
+
+    def kind(name)
+      { program: name, title: name, subtitle: '', example: { plan_title: '3', down_payment: 0, markup: 0, total_amount: 1000, schedule: [] } }
+    end
+
+    def creates
+      client.calls.count { |call| call.first == :create }
+    end
+
+    def pay_first(**overrides)
+      start_installment(body(key: old_key, **overrides))
+      old = installment_for(token_from_response)
+      client.set(old.operation.operation_id, state: 'completed')
+      get_status(old.token)
+      old
+    end
+
+    def start_replacing(**overrides)
+      start_installment(body(replaces: [old_key], **overrides))
+    end
+
+    before { client.programs_result = [kind('bnpl'), kind('murabaha')] }
+
+    it 'gives back the paid contract for the same cart, with its token and status completed, and opens nothing' do
+      old = pay_first
+      client.calls.clear
+
+      start_replacing
+
+      expect(response).to have_http_status(:created)
+      data = JSON.parse(response.body)['data']
+      expect(data['token']).to eq(old.token)
+      expect(data['status']).to eq('completed')
+      expect(creates).to eq(0)
+      expect(client.calls.map(&:first)).not_to include(:cancel)
+      expect(ConnectMarket::Installments::SiteRequest.count).to eq(1)
+      expect(ConnectMarket::Installments::Operation.count).to eq(1)
+      expect(Spree::Order.where(channel: site.channel).count).to eq(1)
+    end
+
+    it 'opens a new contract when the paid one was for another quantity' do
+      old = pay_first
+      client.calls.clear
+
+      start_replacing(items: [{ variant_id: variant.prefixed_id, quantity: 2 }])
+
+      expect(response).to have_http_status(:created)
+      expect(token_from_response).not_to eq(old.token)
+      expect(creates).to eq(1)
+    end
+
+    it 'opens a new contract when the paid one was for another kind' do
+      old = pay_first(program: 'bnpl')
+      client.calls.clear
+
+      start_replacing(program: 'murabaha')
+
+      expect(response).to have_http_status(:created)
+      expect(token_from_response).not_to eq(old.token)
+      expect(creates).to eq(1)
+    end
+
+    it 'opens a new contract for the same cart when the paid one is not in replaces' do
+      pay_first
+      start_installment
+
+      expect(response).to have_http_status(:created)
+      expect(creates).to eq(2)
+      expect(Spree::Order.where(channel: site.channel).count).to eq(2)
+    end
+
+    it 'gives an old tab the paid contract for the same key, with no second order' do
+      old = pay_first
+      client.calls.clear
+
+      start_installment(body(key: old_key))
+
+      expect(response).to have_http_status(:created)
+      data = JSON.parse(response.body)['data']
+      expect(data['token']).to eq(old.token)
+      expect(data['status']).to eq('completed')
+      expect(creates).to eq(0)
+      expect(Spree::Order.where(channel: site.channel).count).to eq(1)
+    end
+
+    it 'gives two buyers with the same cart and different keys their own contracts' do
+      start_installment
+      first_token = token_from_response
+      start_installment(body(contact: contact.merge(phone: '+7 (911) 222-22-22')))
+
+      expect(token_from_response).not_to eq(first_token)
+      expect(ConnectMarket::Installments::Operation.count).to eq(2)
+      expect(Spree::Order.where(channel: site.channel).count).to eq(2)
+    end
+
+    it 'gives back the paid contract when the phone limit is used up, not 422' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      old = pay_first
+      4.times do
+        start_installment
+        expect(response).to have_http_status(:created)
+      end
+
+      start_replacing
+
+      expect(response).to have_http_status(:created)
+      expect(token_from_response).to eq(old.token)
+    end
+
+    it 'answers 503 and opens nothing when the gateway cannot be read for the paid contract' do
+      pay_first
+      allow(client).to receive(:fetch).and_raise(ConnectMarket::Installments::Client::Unavailable, 'gateway is down')
+
+      start_replacing
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect(creates).to eq(1)
+      expect(ConnectMarket::Installments::SiteRequest.count).to eq(1)
     end
   end
 

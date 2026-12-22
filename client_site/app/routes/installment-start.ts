@@ -92,11 +92,13 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 
   if (started.kind === 'pending') return json({ error: 'pending' }, 202)
-  if (!isSecureUrl(started.redirectUrl) || !isInstallmentToken(started.token)) {
-    return json({ error: 'bad_redirect' }, 502)
-  }
+  if (!isInstallmentToken(started.token)) return json({ error: 'bad_redirect' }, 502)
 
-  return json({ redirectUrl: started.redirectUrl }, 200, {
-    'Set-Cookie': installmentCookie(started.token),
-  })
+  const cookie = { 'Set-Cookie': installmentCookie(started.token) }
+  // A contract already paid has no payment page to go to: the result page reads it from the cookie.
+  if (started.status === 'completed')
+    return json({ redirectUrl: '/installment/result' }, 200, cookie)
+  if (!isSecureUrl(started.redirectUrl)) return json({ error: 'bad_redirect' }, 502)
+
+  return json({ redirectUrl: started.redirectUrl }, 200, cookie)
 }

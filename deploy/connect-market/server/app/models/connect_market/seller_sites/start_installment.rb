@@ -54,10 +54,12 @@ module ConnectMarket
         @preview_code = preview_code
         @program = program
         @replaces = replaces.nil? ? [] : replaces
+        @synced = []
       end
 
       # @return [Outcome] state is :created, :existing (the key already has a
-      #   contract) or :pending (another request is still placing this key)
+      #   contract, or an earlier paid contract in replaces is for this same cart)
+      #   or :pending (another request is still placing this key)
       def call
         raise Error, message(:key_invalid) unless key.is_a?(String) && KEY_FORMAT.match?(key) && valid_replaces?
         raise Error, message(:unavailable) unless self.class.open_for_site?(site: site, preview_code: preview_code)
@@ -73,8 +75,12 @@ module ConnectMarket
           discard(taken, strict: true)
         end
 
+        earlier = replaced_contracts
+        paid = paid_replaced(earlier, lines)
+        return Outcome.new(state: :existing, request: paid) if paid
+
         guard_phone_limit!(details[:phone])
-        return Outcome.new(state: :pending, request: nil) if close_replaced_contracts!
+        return Outcome.new(state: :pending, request: nil) if close_replaced_contracts!(earlier)
 
         start(lines, details)
       end
@@ -83,8 +89,40 @@ module ConnectMarket
 
       attr_reader :site, :key, :items, :contact, :preview_code, :program, :replaces
 
+      # The gateway is read at most once per contract in one start.
+      def sync!(operation)
+        return if @synced.include?(operation.id)
+
+        begin
+          Installments::Sync.call(operation.payment_session)
+        rescue Installments::Client::Unavailable, Installments::Client::Refused
+          raise Unavailable, message(:unavailable)
+        end
+        @synced << operation.id
+      end
+
+      def replaced_contracts
+        replaces.filter_map { |old_key| Installments::SiteRequest.find_by(seller_site: site, key: old_key) }
+      end
+
+      # A paid contract for this cart comes back as it is. The buyer may not have seen its result yet, so
+      # nothing is canceled or opened for it. Another cart, or another kind when one is asked, is skipped.
+      def paid_replaced(earlier_requests, lines)
+        wanted = cart_lines(lines)
+        earlier_requests.each do |earlier|
+          operation = earlier.operation
+          next if operation.nil? || operation.payment_session.nil?
+          next unless cart_of(earlier.order) == wanted
+          next if program.present? && operation.program != program
+
+          sync!(operation)
+          return earlier if operation.reload.state == 'completed'
+        end
+        nil
+      end
+
       def same_contract(taken, lines, details)
-        wanted = lines.map { |line| [line[:variant_id], line[:quantity]] }.sort
+        wanted = cart_lines(lines)
         raise Error, message(:key_reused) unless cart_of(taken.order) == wanted
         # A retry may leave the kind out; a different kind is a new contract.
         raise Error, message(:key_reused) if program.present? && taken.operation.program != program
@@ -103,11 +141,8 @@ module ConnectMarket
 
       # Returns true while an earlier request of this buyer is still being
       # placed: the new contract waits for it.
-      def close_replaced_contracts!
-        replaces.each do |old_key|
-          earlier = Installments::SiteRequest.find_by(seller_site: site, key: old_key)
-          next if earlier.nil?
-
+      def close_replaced_contracts!(earlier_requests)
+        earlier_requests.each do |earlier|
           return true if close_replaced!(earlier)
         end
         false
@@ -132,11 +167,7 @@ module ConnectMarket
         # day later. Nothing is open then, so there is nothing to read or cancel.
         return if operation.payment_session.nil?
 
-        begin
-          Installments::Sync.call(operation.payment_session)
-        rescue Installments::Client::Unavailable, Installments::Client::Refused
-          raise Unavailable, message(:unavailable)
-        end
+        sync!(operation)
 
         case operation.reload.state
         when 'signed', 'review' then raise Error, message(:previous_in_progress)
@@ -162,6 +193,10 @@ module ConnectMarket
         return [] if order.nil?
 
         order.line_items.map { |item| [item.variant&.prefixed_id, item.quantity] }.sort
+      end
+
+      def cart_lines(lines)
+        lines.map { |line| [line[:variant_id], line[:quantity]] }.sort
       end
 
       def start(lines, details)

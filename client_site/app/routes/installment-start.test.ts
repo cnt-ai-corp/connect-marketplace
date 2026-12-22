@@ -170,6 +170,54 @@ describe('POST /installment/start', () => {
     expect(response.headers.get('set-cookie')).toBeNull()
   })
 
+  it('answers the result page with the cookie when the contract is already completed', async () => {
+    marketplace(
+      () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              token: TOKEN,
+              redirect_url: REDIRECT,
+              total: '100.00',
+              currency: 'RUB',
+              status: 'completed',
+            },
+          }),
+          { status: 201, headers: { 'content-type': 'application/json' } },
+        ),
+    )
+    const response = await action(post(BODY))
+    const text = await response.text()
+
+    expect(response.status).toBe(200)
+    expect(JSON.parse(text)).toEqual({ redirectUrl: '/installment/result' })
+    expect(text).not.toContain(TOKEN)
+    expect(response.headers.get('set-cookie')).toBe(
+      `installment=${TOKEN}; HttpOnly; Secure; SameSite=Lax; Path=/installment; Max-Age=86400`,
+    )
+  })
+
+  it('answers 502 and sets no cookie for a completed contract with a bad token', async () => {
+    marketplace(
+      () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              token: 'short',
+              redirect_url: REDIRECT,
+              total: '100.00',
+              currency: 'RUB',
+              status: 'completed',
+            },
+          }),
+          { status: 201, headers: { 'content-type': 'application/json' } },
+        ),
+    )
+    const response = await action(post(BODY))
+    expect(response.status).toBe(502)
+    expect(response.headers.get('set-cookie')).toBeNull()
+  })
+
   it('answers 422 and sets no cookie when the marketplace refuses', async () => {
     marketplace(
       () =>

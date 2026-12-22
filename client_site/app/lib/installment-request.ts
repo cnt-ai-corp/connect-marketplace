@@ -46,8 +46,11 @@ export async function loadPrograms(
   }
 }
 
-// One try. Only a 200 with an https address is a redirect; a refusal is final. Anything else is unknown:
-// the contract may exist, so the caller must not treat it as a failure.
+// The only relative address a start may answer with: a contract already paid opens the result page.
+const RESULT_PATH = '/installment/result'
+
+// One try. Only a 200 with an https address or the result page is a redirect; a refusal is final. Anything else is
+// unknown: the contract may exist, so the caller must not treat it as a failure.
 export async function startOnce(body: string, fetcher: Fetcher = fetch): Promise<StartOutcome> {
   const timeout = timeoutSignal(START_TIMEOUT_MS)
   try {
@@ -63,7 +66,7 @@ export async function startOnce(body: string, fetcher: Fetcher = fetch): Promise
     }
     if (status !== 200) return { kind: 'unknown' }
     const data = (await response.json()) as { redirectUrl?: unknown } | null
-    const url = httpsUrl(data?.redirectUrl)
+    const url = data?.redirectUrl === RESULT_PATH ? RESULT_PATH : httpsUrl(data?.redirectUrl)
     return url ? { kind: 'redirect', url } : { kind: 'unknown' }
   } catch {
     return { kind: 'unknown' }
