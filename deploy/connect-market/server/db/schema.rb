@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -54,6 +54,57 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "connect_installment_accounts", force: :cascade do |t|
+    t.bigint "seller_id", null: false
+    t.string "merchant_id"
+    t.string "status", default: "none", null: false
+    t.boolean "enabled", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["merchant_id"], name: "index_connect_installment_accounts_on_merchant_id", unique: true
+    t.index ["seller_id"], name: "index_connect_installment_accounts_on_seller_id", unique: true
+  end
+
+  create_table "connect_installment_categories", force: :cascade do |t|
+    t.bigint "category_id", null: false
+    t.string "code", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category_id"], name: "index_connect_installment_categories_on_category_id", unique: true
+  end
+
+  create_table "connect_installment_operations", force: :cascade do |t|
+    t.bigint "payment_session_id"
+    t.bigint "seller_id", null: false
+    t.string "operation_id", null: false
+    t.string "fingerprint", null: false
+    t.string "state", default: "open", null: false
+    t.datetime "last_checked_at"
+    t.datetime "cancel_requested_at"
+    t.datetime "handed_over_at"
+    t.datetime "handover_confirmed_at"
+    t.datetime "blocked_at"
+    t.string "attention"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["operation_id"], name: "index_connect_installment_operations_on_operation_id", unique: true
+    t.index ["payment_session_id"], name: "index_connect_installment_operations_on_payment_session_id", unique: true
+  end
+
+  create_table "connect_installment_requests", force: :cascade do |t|
+    t.bigint "seller_site_id", null: false
+    t.string "key", null: false
+    t.string "token", null: false
+    t.bigint "order_id"
+    t.bigint "connect_installment_operation_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_connect_installment_requests_on_order_id"
+    t.index ["seller_site_id", "key"], name: "index_connect_installment_requests_on_seller_site_id_and_key", unique: true
+    t.index ["token"], name: "index_connect_installment_requests_on_token", unique: true
+    t.index ["connect_installment_operation_id"], name: "index_installment_requests_on_operation_id"
   end
 
   create_table "connect_seller_api_keys", force: :cascade do |t|
@@ -4202,6 +4253,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "connect_installment_accounts", "spree_sellers", column: "seller_id"
+  add_foreign_key "connect_installment_categories", "spree_categories", column: "category_id"
+  add_foreign_key "connect_installment_operations", "spree_payment_sessions", column: "payment_session_id", on_delete: :nullify
+  add_foreign_key "connect_installment_requests", "connect_seller_sites", column: "seller_site_id"
   add_foreign_key "connect_seller_api_keys", "spree_admin_users", column: "revoked_by_id"
   add_foreign_key "connect_seller_api_keys", "spree_admin_users", column: "user_id"
   add_foreign_key "connect_seller_api_keys", "spree_sellers", column: "seller_id"
