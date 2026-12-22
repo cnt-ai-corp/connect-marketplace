@@ -123,6 +123,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_110000) do
     t.datetime "updated_at", null: false
     t.bigint "installment_connection_id"
     t.string "program"
+    t.bigint "down_payment_minor"
+    t.string "down_payment_state"
+    t.datetime "down_payment_expires_at"
+    t.datetime "down_payment_claimed_at"
+    t.string "down_payment_seller_url"
     t.index ["installment_connection_id"], name: "index_installment_operations_on_connection_id"
     t.index ["operation_id"], name: "index_connect_installment_operations_on_operation_id", unique: true
     t.index ["payment_session_id"], name: "index_connect_installment_operations_on_payment_session_id", unique: true

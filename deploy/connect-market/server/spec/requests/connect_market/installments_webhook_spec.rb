@@ -22,7 +22,7 @@ RSpec.describe 'Installments webhook', type: :request do
     ConnectMarket::Installments::Audience.mode = 'live'
     ENV['CONNECT_STOREFRONT_URL'] = 'https://market.example'
     ConnectMarket::Installments::Client.adapter = client
-    stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session) = true })
+    stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session, **) = true })
     ConnectMarket::Installments::Account.create!(seller:, merchant_id: "merchant-#{SecureRandom.hex(6)}", status: 'approved', enabled: true)
     ConnectMarket::Installments::CategoryCode.create!(category:, code: 'electronics')
     session

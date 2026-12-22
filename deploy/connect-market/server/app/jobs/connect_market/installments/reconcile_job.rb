@@ -93,7 +93,9 @@ module ConnectMarket
           return if operation.attention == 'cancel_refused'
 
           Unwind.call(session, reason: :retry)
-        elsif blocked_too_long?(operation) || (owner && Fingerprint.for(owner) != operation.fingerprint)
+        # The buyer may already have paid the seller the down payment, so a changed cart is not undone then.
+        elsif blocked_too_long?(operation) ||
+              (owner && !operation.down_payment_in_progress? && Fingerprint.for(owner) != operation.fingerprint)
           Unwind.call(session, reason: blocked_too_long?(operation) ? :blocked : :changed)
         end
       end
@@ -103,7 +105,9 @@ module ConnectMarket
       end
 
       def flag_problems(operation, seen)
-        if operation.state == 'signed' && operation.created_at < SIGNED_FOR.ago && operation.attention.nil?
+        # A down payment may be due days after signing, so its own deadline is the start.
+        signed_since = (operation.waiting_for_down_payment? && operation.down_payment_expires_at) || operation.created_at
+        if operation.state == 'signed' && signed_since < SIGNED_FOR.ago && operation.attention.nil?
           operation.update!(attention: 'processing_too_long')
         end
         report_old_problem(operation, seen)

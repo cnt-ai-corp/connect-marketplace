@@ -23,7 +23,7 @@ RSpec.describe ConnectMarket::Installments::Gateway do
     ENV['CONNECT_STOREFRONT_URL'] = 'https://market.example'
     ConnectMarket::Installments::Client.adapter = client
     ConnectMarket::Installments::CategoryCode.create!(category:, code: 'electronics')
-    stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session) = true })
+    stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session, **) = true })
     account
   end
 

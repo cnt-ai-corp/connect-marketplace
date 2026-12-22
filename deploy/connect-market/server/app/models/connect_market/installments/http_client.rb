@@ -236,7 +236,8 @@ module ConnectMarket
           url: data.fetch('pageUrl'), expires_at: Time.iso8601(data.fetch('expiresAt')),
           amount_minor: Integer(data.fetch('amount')), currency: data.fetch('currency'),
           cancelable: cancelable['allowed'] == true, reason: cancelable['reason'],
-          qr_url: qr_url_from(data['qrUrl']), awaiting_customer: data['awaitingCustomer'] == true
+          qr_url: qr_url_from(data['qrUrl']), awaiting_customer: data['awaitingCustomer'] == true,
+          down_payment: down_payment_from(data['downPayment'])
         )
       rescue KeyError, ArgumentError, TypeError
         raise Client::Unavailable, 'installments gateway sent an unreadable order', cause: nil
@@ -244,6 +245,19 @@ module ConnectMarket
 
       def qr_url_from(value)
         value.is_a?(String) && value.start_with?('https://') ? value : nil
+      end
+
+      def down_payment_from(value)
+        return nil unless value.is_a?(Hash)
+
+        state = value['state'].to_s
+        Client::DownPayment.new(
+          amount_minor: whole(value.fetch('amount')),
+          state: Client::DOWN_PAYMENT_STATES.include?(state) ? state : 'awaiting',
+          expires_at: value['expiresAt'] && Time.iso8601(value['expiresAt']),
+          claimed_at: value['customerMarkedAt'] && Time.iso8601(value['customerMarkedAt']),
+          seller_url: qr_url_from(value['sellerUrl'])
+        )
       end
 
       # Unknown kinds and unreadable entries are dropped one by one, so one

@@ -26,8 +26,9 @@ module ConnectMarket
 
         # The gateway answers again, so a refusal recorded earlier no longer applies.
         operation.update!(state: self.class.known_state(remote.state), last_checked_at: Time.current,
-                          attention: operation.attention == 'gateway_refused' ? nil : operation.attention)
-        qr_data = QrCode.apply(@session.external_data, remote)
+                          attention: operation.attention == 'gateway_refused' ? nil : operation.attention,
+                          **DownPayment.attributes_for(remote))
+        qr_data = DownPayment.apply(QrCode.apply(@session.external_data, remote), remote)
         @session.update!(external_data: qr_data) unless qr_data == @session.external_data
         @amount_mismatch = amount_mismatch?(remote)
         report_amount_mismatch(operation) if @amount_mismatch
@@ -36,7 +37,8 @@ module ConnectMarket
         when 'signed', 'review'
           # Only a pending session moves on: a completed one must not go back.
           @session.process if @session.can_process?
-          Hold.extend(@session)
+          Hold.extend(@session, deadline: operation.waiting_for_down_payment? ? operation.down_payment_expires_at : nil,
+                                waiting: operation.waiting_for_down_payment?)
         when 'completed' then place_order(operation)
         when 'declined'
           @session.fail if @session.can_fail?

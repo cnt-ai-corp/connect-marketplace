@@ -30,7 +30,7 @@ RSpec.describe 'Installments from a seller site' do
     ConnectMarket::Installments::Audience.mode = 'live'
     ConnectMarket::Installments::Client.adapter = client
     unless example.metadata[:real_hold]
-      stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session) = true })
+      stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session, **) = true })
     end
     site.channel.add_products([product.id])
     stock_level.adjust_count_on_hand(10)
@@ -197,7 +197,7 @@ RSpec.describe 'Installments from a seller site' do
     end
 
     it 'refuses when the stock hold fails, leaving nothing behind' do
-      stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session) = false })
+      stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session, **) = false })
 
       start_installment
 
@@ -624,7 +624,7 @@ RSpec.describe 'Installments from a seller site' do
       expect(response).to have_http_status(:ok)
       data = JSON.parse(response.body)['data']
       expect(data.keys).to match_array(%w[status order_number total currency program continue_url summary
-                                          expired awaiting_customer qr_url returned])
+                                          expired awaiting_customer qr_url returned down_payment])
       expect(data['status']).to eq('waiting')
       expect(data['order_number']).to be_nil
       expect(response.body).not_to include('Анна', '79000000000', 'Ленина')
@@ -947,6 +947,79 @@ RSpec.describe 'Installments from a seller site' do
       start_installment(headers: { 'X-Connect-Installments-Preview' => 'k' * 24 })
       expect(response).to have_http_status(:created)
       expect(installment_for(token_from_response).test_buyer).to be(true)
+    end
+  end
+
+  describe 'the down payment on the site' do
+    def signed_with(state: 'awaiting', seller_url: nil, claimed: nil, awaiting_customer: false)
+      start_installment(body(program: 'bnpl'))
+      installment = installment_for(token_from_response)
+      down = ConnectMarket::Installments::Client::DownPayment.new(
+        amount_minor: 250_000, state:, expires_at: 3.days.from_now, claimed_at: claimed, seller_url:
+      )
+      client.set(installment.operation.operation_id, state: 'signed', down_payment: down, awaiting_customer:)
+      installment
+    end
+
+    def status_data(installment)
+      get_status(installment.token)
+      JSON.parse(response.body)['data']
+    end
+
+    it 'shows the amount, state and deadline of the down payment' do
+      data = status_data(signed_with(claimed: 1.hour.ago))
+
+      expect(data['down_payment']).to include('amount' => 250_000, 'state' => 'awaiting')
+      expect(data['down_payment']['expires_at']).to be_present
+      expect(data['down_payment']['claimed_at']).to be_present
+    end
+
+    it 'shows a not received down payment as still waiting' do
+      data = status_data(signed_with(state: 'not_received'))
+
+      expect(data['status']).to eq('finishing')
+      expect(data['down_payment']).to include('state' => 'not_received')
+    end
+
+    it 'keeps the continue link after the session has expired while the down payment waits' do
+      installment = signed_with(awaiting_customer: true)
+      installment.operation.payment_session.update!(expires_at: 1.minute.ago)
+      data = status_data(installment)
+
+      expect(data['continue_url']).to start_with('https://gateway.test/')
+    end
+
+    it 'keeps the continue link after the session has expired without the waiting flag' do
+      installment = signed_with
+      installment.operation.payment_session.update!(expires_at: 1.minute.ago)
+      data = status_data(installment)
+
+      expect(data['continue_url']).to start_with('https://gateway.test/')
+    end
+
+    it 'shows no continue link after the session has expired once the down payment is received' do
+      installment = signed_with(state: 'received')
+      installment.operation.payment_session.update!(expires_at: 1.minute.ago)
+      data = status_data(installment)
+
+      expect(data['continue_url']).to be_nil
+    end
+
+    it 'never shows the seller link to the buyer' do
+      installment = signed_with(seller_url: 'https://seller.example.test/d/1')
+      data = status_data(installment)
+
+      expect(response.body).not_to include('seller.example.test')
+      expect(installment.operation.payment_session.external_data.to_s).not_to include('seller.example.test')
+      expect(data['down_payment']).to be_present
+    end
+
+    it 'shows no down payment once the contract is completed' do
+      installment = signed_with
+      client.set(installment.operation.operation_id, state: 'completed')
+      data = status_data(installment)
+
+      expect(data['down_payment']).to be_nil
     end
   end
 end

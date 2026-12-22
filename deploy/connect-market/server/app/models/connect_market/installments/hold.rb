@@ -5,8 +5,10 @@ module ConnectMarket
     # have been sold since, so the stock is checked again first.
     module Hold
       GRACE = 15.minutes
+      # The gateway may take longer than usual to answer about a down payment, so the goods stay held longer.
+      WAITING_GRACE = 2.hours
 
-      def self.extend(session)
+      def self.extend(session, waiting: false, deadline: nil)
         owner = session.owner
         return false if owner.nil?
 
@@ -20,7 +22,11 @@ module ConnectMarket
           return false unless stock_supplied?(owner)
         end
 
-        floor = [Time.current, session.expires_at].compact.max + GRACE
+        floor = if waiting
+                  [Time.current, session.expires_at, deadline].compact.max + WAITING_GRACE
+                else
+                  [Time.current, session.expires_at].compact.max + GRACE
+                end
         holds.each { |hold| hold.update!(expires_at: [hold.expires_at, floor].max) }
         true
       end

@@ -32,7 +32,7 @@ RSpec.describe 'Installment of a marketplace order' do
     ENV['CONNECT_STOREFRONT_URL'] = 'https://market.example'
     ConnectMarket::Installments::Client.adapter = client
     ConnectMarket::Installments::CategoryCode.create!(category:, code: 'electronics')
-    stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session) = true })
+    stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session, **) = true })
   end
 
   after do

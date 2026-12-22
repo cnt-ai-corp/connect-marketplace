@@ -9,10 +9,17 @@ module ConnectMarket
       class Refused < Error; end # final refusal
       class SignatureError < Error; end
 
-      # The QR link and the waiting flag are optional: a gateway that does not send them still works.
+      # The QR link, the waiting flag and the down payment are optional: a gateway that does not send them still works.
+      # The down payment is the first instalment the buyer pays the seller directly, before the order exists.
+      # The seller's page link is optional and is never shown to the buyer.
+      DownPayment = Data.define(:amount_minor, :state, :expires_at, :claimed_at, :seller_url) do
+        def initialize(seller_url: nil, **) = super
+      end
+      DOWN_PAYMENT_STATES = %w[not_requested awaiting not_received received canceled].freeze
+
       Operation = Data.define(:id, :state, :url, :expires_at, :amount_minor, :currency, :cancelable, :reason,
-                              :qr_url, :awaiting_customer) do
-        def initialize(qr_url: nil, awaiting_customer: false, **) = super
+                              :qr_url, :awaiting_customer, :down_payment) do
+        def initialize(qr_url: nil, awaiting_customer: false, down_payment: nil, **) = super
       end
       Event = Data.define(:id, :operation_id, :occurred_at)
       STATES = %w[open signed completed canceling declined expired canceled review returning returned].freeze

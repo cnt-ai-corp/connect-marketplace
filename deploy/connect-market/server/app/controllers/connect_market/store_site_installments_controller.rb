@@ -140,8 +140,19 @@ module ConnectMarket
         expired: operation&.state == 'expired',
         awaiting_customer: awaiting_customer?(operation),
         qr_url: qr_url(operation),
-        returned: operation&.state == 'returned'
+        returned: operation&.state == 'returned',
+        down_payment: down_payment_payload(operation)
       }
+    end
+
+    def down_payment_payload(operation)
+      return nil unless operation&.waiting_for_down_payment?
+
+      ConnectMarket::Installments::DownPayment.payload(
+        amount_minor: operation.down_payment_minor, state: operation.down_payment_state,
+        expires_at: operation.down_payment_expires_at,
+        claimed_at: operation.down_payment_claimed_at
+      )
     end
 
     def status_of(operation)
@@ -154,9 +165,12 @@ module ConnectMarket
     end
 
     # The buyer may go back to the contract only while it is open, or waits for the buyer, and in time.
+    # A waiting down payment keeps the link for as long as it waits, even after the session has expired: the buyer still has to pay the seller.
     def continue_url(operation)
       session = operation&.payment_session
-      return nil unless session && (operation.state == 'open' || awaiting_customer?(operation)) && !session.expired?
+      return nil unless session
+      return nil unless operation.waiting_for_down_payment? ||
+                        ((operation.state == 'open' || awaiting_customer?(operation)) && !session.expired?)
 
       url = session.external_data&.[]('redirect_url')
       url if url.is_a?(String) && url.start_with?('https://')

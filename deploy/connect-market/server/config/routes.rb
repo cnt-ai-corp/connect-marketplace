@@ -37,6 +37,7 @@ Rails.application.routes.draw do
     get 'installments/callback', to: 'seller_installment_connections#callback'
     delete 'installments/connection', to: 'seller_installment_connections#destroy'
     get 'installments', to: 'seller_installments#show'
+    get 'installments/down_payments', to: 'seller_down_payments#index'
     patch 'installments', to: 'seller_installments#update'
   end
 

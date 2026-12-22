@@ -22,7 +22,7 @@ RSpec.describe ConnectMarket::Installments::Sync do
     ENV['CONNECT_STOREFRONT_URL'] = 'https://market.example'
     ConnectMarket::Installments::Client.adapter = client
     calls = hold_calls
-    stub_const('ConnectMarket::Installments::Hold', Class.new { define_singleton_method(:extend) { |session| calls << session; true } })
+    stub_const('ConnectMarket::Installments::Hold', Class.new { define_singleton_method(:extend) { |session, **| calls << session; true } })
     unwinds = unwind_calls
     stub_const('ConnectMarket::Installments::Unwind', Class.new { define_singleton_method(:call) { |session, reason:| unwinds << [session, reason] } })
     ConnectMarket::Installments::Account.create!(seller:, merchant_id: "merchant-#{SecureRandom.hex(6)}", status: 'approved', enabled: true)

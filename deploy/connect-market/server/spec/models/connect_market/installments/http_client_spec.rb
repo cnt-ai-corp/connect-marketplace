@@ -217,6 +217,51 @@ RSpec.describe ConnectMarket::Installments::HttpClient do
     end
   end
 
+  describe 'the down payment' do
+    def create_with(extra)
+      stub_request(:post, orders_url).to_return(status: 201, body: order_json.merge(extra).to_json)
+      client.create(request_params, idempotency_key: "down-#{extra.hash}")
+    end
+
+    let(:full) do
+      { status: 'signed', downPayment: { amount: 250_000, state: 'awaiting', expiresAt: '2027-01-10T10:00:00Z',
+                                         customerMarkedAt: '2027-01-09T12:00:00Z', sellerUrl: 'https://seller.example.test/d/1' } }
+    end
+
+    it 'reads every field of the down payment' do
+      down = create_with(full).down_payment
+
+      expect(down.amount_minor).to eq(250_000)
+      expect(down.state).to eq('awaiting')
+      expect(down.expires_at).to eq(Time.iso8601('2027-01-10T10:00:00Z'))
+      expect(down.claimed_at).to eq(Time.iso8601('2027-01-09T12:00:00Z'))
+      expect(down.seller_url).to eq('https://seller.example.test/d/1')
+    end
+
+    it 'leaves the buyer mark empty when the gateway does not send it' do
+      down = create_with(downPayment: { amount: 250_000, state: 'awaiting', expiresAt: '2027-01-10T10:00:00Z' }).down_payment
+
+      expect(down.claimed_at).to be_nil
+    end
+
+    it 'reads no down payment when the field is absent' do
+      expect(create_with({}).down_payment).to be_nil
+    end
+
+    it 'refuses a fractional down payment amount as unavailable' do
+      expect { create_with(full.deep_merge(downPayment: { amount: 2500.5 })) }.to raise_error(described_class::Unavailable)
+    end
+
+    it 'keeps a not received state and reads an unknown state as awaiting' do
+      expect(create_with(full.deep_merge(downPayment: { state: 'not_received' })).down_payment.state).to eq('not_received')
+      expect(create_with(full.deep_merge(downPayment: { state: 'something_new' })).down_payment.state).to eq('awaiting')
+    end
+
+    it 'drops a seller link that is not https text' do
+      expect(create_with(full.deep_merge(downPayment: { sellerUrl: 'http://seller.example.test/d/1' })).down_payment.seller_url).to be_nil
+    end
+  end
+
   describe 'a purchase number that is already in use' do
     let(:prior_json) { order_json.merge(orderId: 'or_prior', status: 'open') }
     let(:cancel_url) { "#{base}/v1/merchant/orders/or_prior/cancel" }

@@ -17,6 +17,19 @@ module ConnectMarket
 
       before_create :use_seller_connection
 
+      # Not received is still waiting: the seller said so, and the contract stays open.
+      WAITING_DOWN_PAYMENT_STATES = %w[awaiting not_received].freeze
+
+      scope :waiting_for_down_payment, -> { where(state: 'signed', down_payment_state: WAITING_DOWN_PAYMENT_STATES) }
+
+      # The buyer has signed, but the first payment to the seller is not yet confirmed.
+      def waiting_for_down_payment?
+        state == 'signed' && WAITING_DOWN_PAYMENT_STATES.include?(down_payment_state)
+      end
+
+      # The seller may already hold the buyer's money, also after a "received" answer that has not yet completed the contract.
+      def down_payment_in_progress? = state == 'signed' && (WAITING_DOWN_PAYMENT_STATES + %w[received]).include?(down_payment_state)
+
       # Read live from the gateway for a completed contract and never stored
       # here. Nil when the contract is not completed or the gateway cannot answer now.
       def summary
