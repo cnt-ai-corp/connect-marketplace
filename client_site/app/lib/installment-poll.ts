@@ -7,9 +7,13 @@ const FAST_UNTIL_MS = 120_000
 const SLOW_UNTIL_MS = 600_000
 const FAST_DELAY_MS = 5_000
 const SLOW_DELAY_MS = 15_000
+const DOWN_PAYMENT_DELAY_MS = 60_000
+const DOWN_PAYMENT_UNTIL_MS = 3_600_000
 
 // The wait before the next status check, from the time since the page opened. null means stop checking automatically.
-export function nextPollDelay(elapsedMs: number): number | null {
+// While the down payment is awaited, the check comes every minute for an hour, then stops.
+export function nextPollDelay(elapsedMs: number, waitsForDownPayment = false): number | null {
+  if (waitsForDownPayment) return elapsedMs < DOWN_PAYMENT_UNTIL_MS ? DOWN_PAYMENT_DELAY_MS : null
   if (elapsedMs < FAST_UNTIL_MS) return FAST_DELAY_MS
   if (elapsedMs < SLOW_UNTIL_MS) return SLOW_DELAY_MS
   return null

@@ -113,8 +113,13 @@ describe('cookies and links', () => {
   it('sets the purchase cookie with every required attribute', async () => {
     const mod = await fresh()
     expect(mod.installmentCookie(TOKEN)).toBe(
-      `installment=${TOKEN}; HttpOnly; Secure; SameSite=Lax; Path=/installment; Max-Age=86400`,
+      `installment=${TOKEN}; HttpOnly; Secure; SameSite=Lax; Path=/installment; Max-Age=1209600`,
     )
+  })
+
+  it('keeps the purchase cookie for 14 days, so a down payment can wait up to 10', async () => {
+    const mod = await fresh()
+    expect(mod.installmentCookie(TOKEN)).toContain('Max-Age=1209600')
   })
 })
 

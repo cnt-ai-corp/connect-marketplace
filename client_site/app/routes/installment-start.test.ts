@@ -167,7 +167,7 @@ describe('POST /installment/start', () => {
     expect(text).not.toContain(TOKEN)
     expect(response.headers.get('location')).toBeNull()
     expect(response.headers.get('set-cookie')).toBe(
-      `installment=${TOKEN}; HttpOnly; Secure; SameSite=Lax; Path=/installment; Max-Age=86400`,
+      `installment=${TOKEN}; HttpOnly; Secure; SameSite=Lax; Path=/installment; Max-Age=1209600`,
     )
     expect(response.headers.get('cache-control')).toBe('no-store')
   })
@@ -226,7 +226,7 @@ describe('POST /installment/start', () => {
     expect(JSON.parse(text)).toEqual({ redirectUrl: '/installment/result' })
     expect(text).not.toContain(TOKEN)
     expect(response.headers.get('set-cookie')).toBe(
-      `installment=${TOKEN}; HttpOnly; Secure; SameSite=Lax; Path=/installment; Max-Age=86400`,
+      `installment=${TOKEN}; HttpOnly; Secure; SameSite=Lax; Path=/installment; Max-Age=1209600`,
     )
   })
 

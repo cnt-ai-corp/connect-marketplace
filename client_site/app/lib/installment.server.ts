@@ -7,16 +7,25 @@ import { createSwrCache } from '~/lib/swr-cache.server'
 
 export const INSTALLMENT_COOKIE = 'installment'
 export const INSTALLMENT_COOKIE_PATH = '/installment'
-const INSTALLMENT_COOKIE_MAX_AGE = 86_400
+// A down payment may wait up to 10 days, so the purchase cookie lives 14 days.
+const INSTALLMENT_COOKIE_MAX_AGE = 1_209_600
 // A random token of 32 bytes in urlsafe base64 is 43 characters.
 const TOKEN = /^[A-Za-z0-9_-]{20,100}$/
 
 export const PREVIEW_COOKIE = 'installment_preview'
 export const PREVIEW_HEADER = 'X-Connect-Installments-Preview'
 const PREVIEW_CODE = /^[A-Za-z0-9_-]{20,200}$/
-const PREVIEW_COOKIE_MAX_AGE = 86_400
+// A down payment may wait up to 10 days, so the preview cookie lives 14 days too.
+const PREVIEW_COOKIE_MAX_AGE = 1_209_600
 
 export type InstallmentStatus = 'waiting' | 'finishing' | 'completed' | 'declined' | 'checking'
+
+export interface DownPayment {
+  amount: number
+  expires_at: string | null
+  claimed_at: string | null
+  state?: string
+}
 
 export interface InstallmentState {
   status: InstallmentStatus
@@ -29,6 +38,7 @@ export interface InstallmentState {
   awaiting_customer?: boolean
   qr_url?: string | null
   returned?: boolean
+  down_payment?: DownPayment | null
 }
 
 export interface InstallmentStart {
@@ -60,6 +70,16 @@ interface ProgramsResponse {
   data: unknown
 }
 
+interface CalculatorResponse {
+  data: unknown
+}
+
+// What the marketplace sent for the lines; the browser checks each option before it shows one.
+export interface Calculator {
+  validUntil: string | null
+  options: unknown[]
+}
+
 interface StatusResponse {
   data: InstallmentState
 }
@@ -70,6 +90,8 @@ const installmentStore = defineStoreExtension('connectInstallments', ({ request 
     request<StartResponse | undefined>('POST', '/connect/installments', { body }),
   programs: (body: { items: CartItemInput[] }) =>
     request<ProgramsResponse>('POST', '/connect/installments/programs', { body }),
+  calculator: (body: { items: CartItemInput[] }) =>
+    request<CalculatorResponse>('POST', '/connect/installments/calculator', { body }),
   status: (token: string) =>
     request<StatusResponse>('GET', `/connect/installments/${encodeURIComponent(token)}`),
 }))
@@ -171,6 +193,40 @@ export async function installmentPrograms(
   }
 }
 
+// Same rules as installmentPrograms: 4 seconds, and null means the calculator cannot be read now.
+const CALCULATOR_TIMEOUT_MS = 4_000
+
+export async function installmentCalculator(
+  items: CartItemInput[],
+  previewCode: string | null = null,
+): Promise<Calculator | null> {
+  const call = (async (): Promise<Calculator | null> => {
+    const response = await clientFor(previewCode)
+      .extend(installmentStore)
+      .connectInstallments.calculator({ items })
+    const data = response.data as { valid_until?: unknown; options?: unknown } | null
+    if (!data || !Array.isArray(data.options)) return null
+    return {
+      validUntil: typeof data.valid_until === 'string' ? data.valid_until : null,
+      options: data.options,
+    }
+  })().catch((error: unknown) => {
+    console.error('Installment calculator could not be loaded', {
+      status: field(error, 'status') ?? 'network',
+    })
+    return null
+  })
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), CALCULATOR_TIMEOUT_MS)
+  })
+  try {
+    return await Promise.race([call, timeout])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 // Copies only the fields this site shows; a field the marketplace adds later never reaches the browser.
 // qr_url is copied because the result page draws the code from it; it never goes into an address, a log or storage.
 function stateFrom(data: InstallmentState): InstallmentState {
@@ -185,6 +241,7 @@ function stateFrom(data: InstallmentState): InstallmentState {
     awaiting_customer,
     qr_url,
     returned,
+    down_payment,
   } = data
   return {
     status,
@@ -197,7 +254,14 @@ function stateFrom(data: InstallmentState): InstallmentState {
     awaiting_customer,
     qr_url,
     returned,
+    down_payment: down_payment ? stateOfDownPayment(down_payment) : down_payment,
   }
+}
+
+// Copies the down payment's fields only; the state is kept as sent, and the card reads an unknown one as «awaiting».
+function stateOfDownPayment(value: DownPayment): DownPayment {
+  const { amount, expires_at, claimed_at, state } = value
+  return { amount, expires_at, claimed_at, state }
 }
 
 // null for an unknown token. Other failures throw.

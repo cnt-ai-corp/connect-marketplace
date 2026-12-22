@@ -71,6 +71,20 @@ export function resultCopy(view: ResultView): Copy {
   return COPY[known](state)
 }
 
+// The contract is signed and the marketplace waits for the first payment: the buyer hands it to the seller.
+export function waitsForDownPayment(view: ResultView): boolean {
+  if (view === null) return false
+  const state = view as InstallmentState
+  const down = state.down_payment
+  return (
+    state.status === 'finishing' &&
+    typeof down === 'object' &&
+    down !== null &&
+    Number.isInteger(down.amount) &&
+    down.amount > 0
+  )
+}
+
 // Once a purchase is completed or declined, the page stops polling and the attempt key is no longer needed.
 export function isFinished(view: ResultView): boolean {
   return view !== null && (view.status === 'completed' || view.status === 'declined')

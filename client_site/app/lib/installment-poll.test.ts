@@ -21,6 +21,19 @@ describe('nextPollDelay', () => {
   })
 })
 
+describe('nextPollDelay while a down payment is awaited', () => {
+  it('checks every 60 seconds, then stops after an hour', () => {
+    expect(nextPollDelay(0, true)).toBe(60_000)
+    expect(nextPollDelay(3_599_999, true)).toBe(60_000)
+    expect(nextPollDelay(3_600_000, true)).toBeNull()
+  })
+
+  it('keeps the old values without the flag', () => {
+    expect(nextPollDelay(0, false)).toBe(5_000)
+    expect(nextPollDelay(3_600_000, false)).toBeNull()
+  })
+})
+
 describe('readStatus', () => {
   it('is the view for a 200', async () => {
     const view = { status: 'waiting', order_number: null }

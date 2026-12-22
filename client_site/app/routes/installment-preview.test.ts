@@ -17,7 +17,7 @@ describe('GET /installment/preview', () => {
     expect(response.status).toBe(303)
     expect(response.headers.get('location')).toBe('/cart')
     expect(response.headers.get('set-cookie')).toBe(
-      `installment_preview=${CODE}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400`,
+      `installment_preview=${CODE}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=1209600`,
     )
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(response.headers.get('referrer-policy')).toBe('no-referrer')

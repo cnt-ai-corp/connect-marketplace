@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { data, Link } from 'react-router'
+import { InstallmentCalculator } from '~/components/installment-calculator'
 import { VariantPicker } from '~/components/variant-picker'
 import { useCart } from '~/lib/cart'
 import { getCatalog } from '~/lib/catalog.server'
 import { getSiteConfig } from '~/lib/config.server'
 import { formatPrice } from '~/lib/format'
+import { installmentAvailable, readPreviewCode } from '~/lib/installment.server'
 import { breadcrumbJsonLd, pageMeta, productJsonLd } from '~/lib/seo'
 import type { CatalogProduct, CatalogVariant } from '~/lib/types'
 import type { Route } from './+types/product'
 
 const RELATED_LIMIT = 4
 const ADDED_MS = 2000
+// Same wait as the cart: a slow installment check counts as not available.
+const INSTALLMENT_WAIT_MS = 1500
 
-export async function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params, request }: Route.LoaderArgs) {
   const catalog = await getCatalog()
   const product = catalog.products.find((item) => item.slug === params.slug)
   if (!product) throw data(null, { status: 404 })
@@ -23,7 +27,24 @@ export async function loader({ params }: Route.LoaderArgs) {
         .slice(0, RELATED_LIMIT)
     : []
 
-  return { product, related, siteUrl: getSiteConfig().siteUrl }
+  // A test buyer's page is never stored by a cache, so the shared cache cannot show it to others.
+  const preview = readPreviewCode(request)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const installment = await Promise.race([
+    installmentAvailable(preview),
+    new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(false), INSTALLMENT_WAIT_MS)
+    }),
+  ]).finally(() => clearTimeout(timer))
+  const page = { product, related, siteUrl: getSiteConfig().siteUrl, installment }
+  if (!preview) return page
+  return data(page, { headers: { 'Cache-Control': 'private, no-store' } })
+}
+
+// Route headers come from the loader's headers only when this export passes them on.
+export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
+  const cacheControl = loaderHeaders.get('Cache-Control')
+  return cacheControl ? { 'Cache-Control': cacheControl } : {}
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
@@ -58,7 +79,15 @@ function sizeOf(variants: CatalogVariant[]): string[] {
   return [...new Set(variants.map((variant) => variant.size).filter(Boolean))]
 }
 
-function ProductView({ product, related }: { product: CatalogProduct; related: CatalogProduct[] }) {
+function ProductView({
+  product,
+  related,
+  installment,
+}: {
+  product: CatalogProduct
+  related: CatalogProduct[]
+  installment: boolean
+}) {
   const { variants } = product
   const sizes = sizeOf(variants)
   const needsSize = sizes.length > 0
@@ -78,6 +107,7 @@ function ProductView({ product, related }: { product: CatalogProduct; related: C
 
   const colorInStock = variants.some((variant) => variant.color === color && variant.inStock)
   const selected = variants.find((variant) => variant.color === color && variant.size === size)
+  const calcVariant = selected ?? variants.find((variant) => variant.inStock)
   const unavailable = !product.inStock || !colorInStock
   const price = selected?.priceMinor ?? product.priceMinor
 
@@ -188,6 +218,12 @@ function ProductView({ product, related }: { product: CatalogProduct; related: C
           />
         </div>
 
+        {/* The calculator asks about the chosen variant, or the first one in stock, for one piece. */}
+        <InstallmentCalculator
+          items={calcVariant ? [{ variant_id: calcVariant.id, quantity: 1 }] : []}
+          enabled={installment && calcVariant !== undefined}
+        />
+
         <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 border-line border-t bg-paper/95 px-4 py-3 backdrop-blur-md lg:static lg:mt-8 lg:flex-col lg:items-stretch lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
           <div className="flex flex-col lg:hidden">
             <span className="text-lg font-semibold">{formatPrice(price)}</span>
@@ -260,6 +296,8 @@ function ProductView({ product, related }: { product: CatalogProduct; related: C
 }
 
 export default function Product({ loaderData }: Route.ComponentProps) {
-  const { product, related } = loaderData
-  return <ProductView key={product.id} product={product} related={related} />
+  const { product, related, installment } = loaderData
+  return (
+    <ProductView key={product.id} product={product} related={related} installment={installment} />
+  )
 }

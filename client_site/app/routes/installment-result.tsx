@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { MetaDescriptor } from 'react-router'
 import { useLoaderData, useRouteLoaderData } from 'react-router'
 import { ChatLinks } from '~/components/chat-links'
+import { DownPaymentCard } from '~/components/installments/down-payment-card'
 import { ResultCard } from '~/components/installments/result-card'
 import { useCart } from '~/lib/cart'
 import {
@@ -15,7 +16,12 @@ import {
   readInstallmentToken,
   readPreviewCode,
 } from '~/lib/installment.server'
-import { isFinished, type ResultView, resultCopy } from '~/lib/installment-copy'
+import {
+  isFinished,
+  type ResultView,
+  resultCopy,
+  waitsForDownPayment,
+} from '~/lib/installment-copy'
 import { forgetAttempt } from '~/lib/installment-key'
 import { nextPollDelay, readStatus } from '~/lib/installment-poll'
 import { httpsUrl, toSummary } from '~/lib/installment-view'
@@ -59,7 +65,7 @@ export function meta({ matches }: Route.MetaArgs): MetaDescriptor[] {
 
 // The code is drawn only while the buyer must sign on the phone. The block and the notice below both read this.
 function qrAddress(view: ResultView): string | null {
-  if (view === null) return null
+  if (view === null || waitsForDownPayment(view)) return null
   const state = view as InstallmentState
   const signing =
     state.status === 'waiting' || (state.status === 'finishing' && state.awaiting_customer === true)
@@ -96,6 +102,18 @@ function outcome(view: ResultView, siteUrl: string, live: Live): ReactNode {
   }
 
   const state = view as InstallmentState
+  if (waitsForDownPayment(view) && state.down_payment) {
+    const { amount, expires_at, claimed_at, state: paymentState } = state.down_payment
+    return (
+      <DownPaymentCard
+        amount={amount}
+        expiresAt={expires_at}
+        claimedAt={claimed_at}
+        state={paymentState}
+        continueHref={httpsUrl(state.continue_url)}
+      />
+    )
+  }
   const qrUrl = qrAddress(view)
   if (qrUrl) {
     return (
@@ -187,21 +205,26 @@ export default function InstallmentResultPage() {
   const [slow, setSlow] = useState(false)
   const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null)
   const openedAt = useRef(Date.now())
+  // The schedule counts from the page opening, or from the moment the down payment wait starts or ends.
+  const phase = useRef({ since: openedAt.current, waiting: false })
   const checkNow = useRef<() => void>(() => {})
   const active = view !== null && !isFinished(view)
+  const waiting = waitsForDownPayment(view)
   const showQr = qrAddress(view) !== null
 
   // Checks the cookie-based status every 5 seconds for two minutes, then every 15 seconds for eight more, then stops.
+  // While the down payment is awaited: every minute for an hour, then stops.
   // A check is also made when the tab becomes visible again and when the buyer presses the button.
   useEffect(() => {
     if (!active) return
     let stopped = false
     let inFlight = false
     let timer: ReturnType<typeof setTimeout> | undefined
+    if (phase.current.waiting !== waiting) phase.current = { since: Date.now(), waiting }
 
     const schedule = () => {
       clearTimeout(timer)
-      const delay = nextPollDelay(Date.now() - openedAt.current)
+      const delay = nextPollDelay(Date.now() - phase.current.since, waiting)
       if (delay !== null) timer = setTimeout(check, delay)
     }
 
@@ -238,7 +261,7 @@ export default function InstallmentResultPage() {
       clearTimeout(slowTimer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [active])
+  }, [active, waiting])
 
   // The cart is cleared only once the installment is completed, and once per order number.
   useEffect(() => {
@@ -261,7 +284,7 @@ export default function InstallmentResultPage() {
         {/* With the code on screen, the block shows «Нет связи» itself, so only a slow check gets a notice. */}
         {active && (showQr ? !failed && slow : slow || failed) && (
           <div className="mt-6 text-center text-sm text-muted">
-            {!showQr && (
+            {!showQr && !waiting && (
               <p>{failed ? 'Не удалось обновить статус.' : 'Оформление ещё проверяется.'}</p>
             )}
             {lastCheckedAt && (

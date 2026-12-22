@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { MetaDescriptor } from 'react-router'
 import { data, Link, useLoaderData, useRouteLoaderData } from 'react-router'
+import { InstallmentCalculator } from '~/components/installment-calculator'
 import { InstallmentLink } from '~/components/installment-link'
 import { TelegramIcon, WhatsAppIcon } from '~/components/messenger-icons'
 import { useCart } from '~/lib/cart'
@@ -184,6 +185,16 @@ export default function Cart() {
               <span>{formatPrice(cart.totalMinor)}</span>
             </p>
           </div>
+
+          {installment && (
+            <InstallmentCalculator
+              items={cart.lines.map((line) => ({
+                variant_id: line.variantId,
+                quantity: line.quantity,
+              }))}
+              enabled
+            />
+          )}
 
           <div className="mt-6 flex flex-col gap-3">
             <InstallmentLink available={installment} />
