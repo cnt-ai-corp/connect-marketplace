@@ -18,7 +18,7 @@
 - Одно действие: сайт зовёт тот же вызов API, что и раньше. Инструмента MCP нет: договор подписывает сам покупатель.
 - Ссылка: адрес договора приходит от сервера. QR на этой странице не показывается.
 - Четыре состояния связи: хорошая → переход; слабая → автоповтор; нет связи у покупателя → автоповтор, затем кнопка; нет связи у сервера → то же.
-- Повтор безопасен: все повторы идут с тем же `key` и тем же телом.
+- Повтор безопасен: все повторы идут с тем же `key` и тем же телом. Новая покупка называет прежние ключи в `replaces`, и сервер открывает договор только после подтверждённой отмены прежних.
 - Секретов в адресах нет: токен остаётся в cookie.
 
 ## Зона ответственности
@@ -28,6 +28,7 @@
 - `client_site/app/routes/installment-programs.ts` и `installment-programs.test.ts`
 - `client_site/app/lib/installment.server.ts` и `installment.server.test.ts`
 - `client_site/app/lib/installment-key.ts` и `installment-key.test.ts`
+- `client_site/app/routes/installment-start.ts` и `installment-start.test.ts`
 - новые `client_site/app/lib/installment-request.ts`, `installment-request.test.ts`, `installment-poll.ts`, `installment-poll.test.ts`
 
 Нужен другой файл → стоп, сообщить.
@@ -35,11 +36,14 @@
 ## Шаги
 1. `installment.server.ts`: `installmentPrograms` возвращает `Promise<unknown[] | null>`. `null`: сеть, тайм-аут 4 с, 429, 5xx, ответ без массива `data`. `[]`: пустой массив от сервера или ошибка со статусом 400–499, кроме 429.
 2. `installment-programs.ts`: при `null` ответ `Response.json({ error: 'unavailable' }, { status: 503, headers: NO-STORE })`, где заголовок тот же `Cache-Control: no-store`. Исправить комментарий над `loader`.
-3. `installment-key.ts`: ключ общий для всех вкладок и живёт 30 минут, как открытый договор.
-   - Хранилище по умолчанию у `attemptKey` и `forgetAttempt` — `window.localStorage` вместо `window.sessionStorage`.
-   - В `Attempt` добавить `at: number`. Сигнатура: `attemptKey(composition, storage = window.localStorage, now = Date.now())`. Сохранённый ключ годится, если `composition` совпадает и `now - at < 30 * 60 * 1000`. Запись без `at` не годится. `at` при повторном использовании не обновлять.
-   - Переменная модуля `memory: Attempt | null`: `attemptKey` пишет в неё всегда. Если чтение хранилища бросило исключение, а `memory` годится по тем же правилам, вернуть её ключ. `forgetAttempt` обнуляет `memory`.
-   - Обращение к `window.localStorage` может само бросить исключение, когда хранилище закрыто. Поэтому брать его внутри `try`, а не в значении параметра по умолчанию: параметр сделать `storage?: Storage`.
+3. `installment-key.ts`: одна покупка на все вкладки. Изменённая корзина не оставляет прежний договор открытым.
+   - Запись: `interface Attempt { key: string; composition: string; at: number; replaces: string[] }`. Хранилище — `window.localStorage` вместо `window.sessionStorage`. Обращение к `window.localStorage` может само бросить исключение, поэтому брать его внутри `try`; параметр сделать `storage?: Storage`.
+   - `currentAttempt(composition: string, storage?: Storage, now = Date.now()): { key: string; replaces: string[] }` заменяет `attemptKey`. Сохранённая запись годится, если `composition` совпадает и `now - at < 30 * 60 * 1000`: вернуть её `key` и `replaces`, `at` не обновлять. Иначе создать новый ключ, а в `replaces` записать прежние `replaces` и прежний `key` (без повторов, не больше 10 последних). Запись старого вида без `at` или `replaces` не годится, но её `key`, если это строка, попадает в `replaces`.
+   - `settleAttempt(key: string, storage?: Storage)`: если сохранённый `key` совпадает, записать `replaces: []`. Вызывается, когда договор открыт: сервер уже подтвердил отмену прежних.
+   - `forgetAttempt` удаляет запись, как сейчас.
+   - Переменная модуля `memory: Attempt | null` хранит последнюю запись и используется, только если хранилище бросает исключение. `forgetAttempt` обнуляет `memory`.
+   - `installment-start.ts`: принять необязательное поле `replaces` — массив не длиннее 10, каждый элемент проходит `UUID`; иначе 400. Нет поля → `[]`. Передать его в `startInstallment`. В `installment.server.ts` добавить `replaces: string[]` в `InstallmentStart` и в тело запроса к маркетплейсу.
+   - `installment.tsx`: тело запроса содержит `key` и `replaces` из `currentAttempt`. Перед `window.location.assign(url)` вызвать `settleAttempt(key)`.
 4. `installment-request.ts`:
    - `loadPrograms(items, fetcher = fetch): Promise<ProgramView[] | null>`. POST `/installment/programs`, `signal: AbortSignal.timeout(15_000)`. Не 2xx, исключение или `programs` не массив → `null`. Иначе `toPrograms(...)`.
    - `type StartOutcome = { kind: 'redirect'; url: string } | { kind: 'refused'; status: 400 | 403 | 422 } | { kind: 'unknown' }`.
@@ -63,7 +67,8 @@
 ## Тесты — написать
 1. `installmentPrograms`: 503, обрыв, тайм-аут 4 с, 429 → `null`; 422 и пустой массив → `[]`.
 2. Маршрут программ: `null` → 503, `[]` → 200 и пустой список.
-3. `attemptKey`: два вызова с одним хранилищем (как две вкладки) дают один ключ; через 30 минут — новый; старая запись без `at` — новый. С хранилищем, которое бросает: два вызова с тем же составом дают один ключ, с другим — другой, после `forgetAttempt` — новый.
+3. `currentAttempt`: две вкладки (два вызова с одним хранилищем) → один ключ; закрытая вкладка (новый вызов с тем же хранилищем) → тот же ключ; изменённый состав → новый ключ и прежний в `replaces`; два изменения подряд без `settleAttempt` → оба прежних в `replaces`; после `settleAttempt` список пуст; через 30 минут → новый ключ и прежний в `replaces`; старая запись → её ключ в `replaces`; хранилище бросает → ключ держится в памяти; после `forgetAttempt` → новый ключ и пустой `replaces`.
+   Маршрут старта: `replaces` доходит до маркетплейса; не UUID или больше 10 → 400; без поля уходит пустой список.
 4. `startOnce`: 200 с https → `redirect`; 200 с `http:` или без адреса → `unknown`; 202, 429, 502, 503, исключение → `unknown`; 400, 403, 422 → `refused`.
 5. `startUntilKnown` на поддельных таймерах: 202, затем 200 → `redirect`, тело обоих запросов одинаковое, пауза 10 с; вечные 503 → `unknown`, не больше 12 вызовов; 422 после 503 → `refused`; `abort` во время паузы → новых вызовов нет.
 6. `loadPrograms`: 503, исключение, не массив → `null`; пустой массив → `[]`.
