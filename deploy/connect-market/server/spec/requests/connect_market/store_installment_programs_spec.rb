@@ -63,4 +63,26 @@ RSpec.describe 'Installment kinds for a cart' do
 
     expect(JSON.parse(response.body)['data']).to eq([])
   end
+
+  it 'answers 503 with a retry code when the gateway is down, and lists again once it is back' do
+    client.unavailable!
+    programs_for(cart.prefixed_id, 'x-spree-token' => cart.token)
+
+    expect(response).to have_http_status(:service_unavailable)
+    expect(JSON.parse(response.body)['error']['code']).to eq('gateway_error')
+
+    ConnectMarket::Installments::Client.adapter = FakeInstallmentsClient.new
+    programs_for(cart.prefixed_id, 'x-spree-token' => cart.token)
+
+    expect(response).to have_http_status(:ok)
+    expect(JSON.parse(response.body)['data'].map { |row| row['program'] }).to eq(%w[bnpl])
+  end
+
+  it 'answers an empty list when the gateway refuses for good' do
+    allow(client).to receive(:programs).and_raise(ConnectMarket::Installments::Client::Refused, 'refused')
+    programs_for(cart.prefixed_id, 'x-spree-token' => cart.token)
+
+    expect(response).to have_http_status(:ok)
+    expect(JSON.parse(response.body)['data']).to eq([])
+  end
 end

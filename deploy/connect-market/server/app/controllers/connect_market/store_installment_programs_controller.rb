@@ -12,6 +12,10 @@ module ConnectMarket
       render json: { data: Installments::Programs.call(cart) }
     rescue Spree::Storefront::AccessDenied
       raise ActiveRecord::RecordNotFound
+    rescue ConnectMarket::Installments::Client::Unavailable
+      render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:gateway_error],
+                   message: I18n.t('connect_market.errors.site_installments.unavailable'),
+                   status: :service_unavailable)
     end
   end
 end

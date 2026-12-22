@@ -66,6 +66,10 @@ module ConnectMarket
     rescue ConnectMarket::SellerSites::PlaceOrder::Error => e
       render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:resource_invalid], message: e.message,
                    status: :unprocessable_content)
+    rescue ConnectMarket::Installments::Client::Unavailable
+      render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:gateway_error],
+                   message: I18n.t('connect_market.errors.site_installments.unavailable'),
+                   status: :service_unavailable)
     end
 
     private

@@ -348,11 +348,18 @@ RSpec.describe 'Installments from a seller site' do
       expect(JSON.parse(response.body)['data']).to eq([])
     end
 
-    it 'answers an empty list when the gateway cannot be reached' do
+    it 'answers 503 with a retry code when the gateway cannot be reached, and lists again once it is back' do
       client.unavailable!
       programs
 
-      expect(JSON.parse(response.body)['data']).to eq([])
+      expect(response).to have_http_status(:service_unavailable)
+      expect(JSON.parse(response.body)['error']['code']).to eq('gateway_error')
+
+      ConnectMarket::Installments::Client.adapter = FakeInstallmentsClient.new
+      programs
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)['data'].map { |row| row['program'] }).to eq(%w[bnpl])
     end
 
     it 'refuses a product that is not sold on this site' do

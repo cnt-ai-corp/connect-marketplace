@@ -47,12 +47,18 @@ RSpec.describe ConnectMarket::Installments::Programs do
       expect(described_class.call(order.reload)).to eq([])
     end
 
-    it 'lists nothing when the gateway is down, and does not keep that answer' do
+    it 'raises when the gateway is down, and does not keep that answer' do
       client.unavailable!
-      expect(described_class.call(order)).to eq([])
+      expect { described_class.call(order) }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
 
       ConnectMarket::Installments::Client.adapter = FakeInstallmentsClient.new
       expect(described_class.call(order).map { |row| row[:program] }).to eq(%w[bnpl])
+    end
+
+    it 'lists nothing when the gateway refuses for good' do
+      allow(client).to receive(:programs).and_raise(ConnectMarket::Installments::Client::Refused, 'refused')
+
+      expect(described_class.call(order)).to eq([])
     end
 
     it 'keeps a successful answer for a minute, so many views ask the gateway once' do
@@ -78,6 +84,29 @@ RSpec.describe ConnectMarket::Installments::Programs do
       expect(described_class.for_site(account: ConnectMarket::Installments::Account.find_by(seller:),
                                       lines: [{ variant_id: product.default_variant.prefixed_id, quantity: 1 }])).to eq([])
       expect(client.program_calls).to be_empty
+    end
+
+    it 'raises when the gateway is down, so the site can say so' do
+      client.unavailable!
+
+      expect do
+        described_class.for_site(account: ConnectMarket::Installments::Account.find_by(seller:),
+                                 lines: [{ variant_id: product.default_variant.prefixed_id, quantity: 1 }])
+      end.to raise_error(ConnectMarket::Installments::Client::Unavailable)
+    end
+
+    it 'lists nothing when the gateway refuses for good' do
+      allow(client).to receive(:programs).and_raise(ConnectMarket::Installments::Client::Refused, 'refused')
+
+      expect(described_class.for_site(account: ConnectMarket::Installments::Account.find_by(seller:),
+                                      lines: [{ variant_id: product.default_variant.prefixed_id, quantity: 1 }])).to eq([])
+    end
+
+    it 'lists nothing when no gateway is described' do
+      ConnectMarket::Installments::Client.adapter = nil
+
+      expect(described_class.for_site(account: ConnectMarket::Installments::Account.find_by(seller:),
+                                      lines: [{ variant_id: product.default_variant.prefixed_id, quantity: 1 }])).to eq([])
     end
   end
 end
