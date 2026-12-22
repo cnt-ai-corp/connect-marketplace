@@ -53,8 +53,10 @@ module ConnectMarket
 
       def requested_records
         payments = Spree::Payment.where(payment_method_id: @session.payment_method_id, response_code: @session.external_id)
+        # requested_action is computed from the capture events, not stored, so
+        # it is read per payment rather than filtered in the query.
         {
-          void: payments.where(status: 'requested', requested_action: 'void').first,
+          void: payments.where(status: 'requested').to_a.find { |payment| payment.requested_action == 'void' },
           refund: Spree::Refund.where(payment_id: payments.select(:id), status: 'requested').where.not(transaction_id: nil).first
         }
       end
