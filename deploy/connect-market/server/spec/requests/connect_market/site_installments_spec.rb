@@ -25,11 +25,13 @@ RSpec.describe 'Installments from a seller site' do
   end
   let!(:coding) { ConnectMarket::Installments::CategoryCode.create!(category: category, code: 'electronics') }
 
-  before do
+  before do |example|
     @audience_mode = ConnectMarket::Installments::Audience.mode
     ConnectMarket::Installments::Audience.mode = 'live'
     ConnectMarket::Installments::Client.adapter = client
-    stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session) = true })
+    unless example.metadata[:real_hold]
+      stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session) = true })
+    end
     site.channel.add_products([product.id])
     stock_level.adjust_count_on_hand(10)
   end
@@ -115,6 +117,48 @@ RSpec.describe 'Installments from a seller site' do
       expect(response).to have_http_status(:unprocessable_content)
     end
 
+    it 'takes the new phone into the order note on a retry with the same key, keeping one contract' do
+      payload = body
+      start_installment(payload)
+      token = token_from_response
+      order = installment_for(token).order
+
+      start_installment(payload.merge(contact: contact.merge(phone: '+7 (911) 111-11-11')))
+
+      expect(response).to have_http_status(:created)
+      expect(token_from_response).to eq(token)
+      expect(order.reload.customer_note).to include('Телефон: +79111111111')
+      expect(ConnectMarket::Installments::Operation.count).to eq(1)
+      expect(Spree::Order.where(channel: site.channel).count).to eq(1)
+    end
+
+    it 'keeps the note of a contract that is already placed when the key comes back with another phone' do
+      payload = body
+      start_installment(payload)
+      installment = installment_for(token_from_response)
+      client.set(installment.operation.operation_id, state: 'completed')
+      get_status(installment.token)
+      note = installment.reload.order.customer_note
+
+      start_installment(payload.merge(contact: contact.merge(phone: '+7 (911) 111-11-11')))
+
+      expect(response).to have_http_status(:created)
+      expect(installment.reload.order.customer_note).to eq(note)
+    end
+
+    it 'refuses a used key for another cart and leaves the note as it was' do
+      payload = body
+      start_installment(payload)
+      order = installment_for(token_from_response).order
+      note = order.reload.customer_note
+
+      start_installment(payload.merge(items: [{ variant_id: variant.prefixed_id, quantity: 2 }],
+                                      contact: contact.merge(phone: '+7 (911) 111-11-11')))
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(order.reload.customer_note).to eq(note)
+    end
+
     it 'answers 202 with an empty body while a request for the key is younger than two minutes and has no contract' do
       payload = body
       ConnectMarket::Installments::SiteRequest.create!(seller_site: site, key: payload[:key], token: SecureRandom.urlsafe_base64(32))
@@ -156,6 +200,18 @@ RSpec.describe 'Installments from a seller site' do
       start_installment
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect_nothing_left
+    end
+
+    it 'refuses an installment the gateway has refused for good, leaving nothing behind' do
+      client.create_refusal = ConnectMarket::Installments::Client::Refused.new('refused')
+
+      start_installment
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body)['error']['message']).to eq(
+        I18n.t('connect_market.errors.site_installments.unavailable_for_order')
+      )
       expect_nothing_left
     end
 
@@ -232,6 +288,177 @@ RSpec.describe 'Installments from a seller site' do
         start_installment(headers: { 'X-Connect-Installments-Preview' => 'k' * 24 })
         expect(response).to have_http_status(:created)
       end
+    end
+  end
+
+  describe 'replacing an earlier installment with replaces' do
+    let(:old_key) { SecureRandom.uuid }
+
+    def start_first
+      start_installment(body(key: old_key))
+      installment_for(token_from_response)
+    end
+
+    def start_replacing(**overrides)
+      start_installment(body(replaces: [old_key], **overrides))
+    end
+
+    def creates
+      client.calls.count { |call| call.first == :create }
+    end
+
+    it 'cancels the open contract at the gateway before it opens the new one' do
+      old = start_first
+      client.calls.clear
+
+      start_replacing
+
+      expect(response).to have_http_status(:created)
+      kinds = client.calls.map(&:first)
+      expect(kinds.index(:cancel)).to be < kinds.index(:create)
+      expect(old.operation.reload.state).to eq('canceled')
+      expect(old.reload.token).to be_present
+    end
+
+    it 'does not open the new contract while the cancel is unconfirmed, and opens it on a retry' do
+      old = start_first
+      allow(client).to receive(:cancel).and_raise(ConnectMarket::Installments::Client::Unavailable, 'gateway is down')
+
+      start_replacing
+      expect(response).to have_http_status(:service_unavailable)
+      expect(creates).to eq(1)
+      expect(ConnectMarket::Installments::SiteRequest.count).to eq(1)
+
+      allow(client).to receive(:cancel).and_call_original
+      start_replacing
+      expect(response).to have_http_status(:created)
+      expect(old.operation.reload.state).to eq('canceled')
+    end
+
+    it 'does not open the new contract while the earlier one is canceling, and opens it once it is open again' do
+      old = start_first
+      client.set(old.operation.operation_id, state: 'canceling')
+
+      start_replacing
+      expect(response).to have_http_status(:service_unavailable)
+      expect(creates).to eq(1)
+
+      client.set(old.operation.operation_id, state: 'open')
+      start_replacing
+      expect(response).to have_http_status(:created)
+    end
+
+    it 'refuses the new contract when the earlier one is signed, with the new text, and opens nothing' do
+      old = start_first
+      client.set(old.operation.operation_id, state: 'signed')
+
+      start_replacing
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body)['error']['message']).to eq(
+        I18n.t('connect_market.errors.site_installments.previous_in_progress')
+      )
+      expect(creates).to eq(1)
+    end
+
+    %w[expired declined canceled completed].each do |state|
+      it "opens the new contract without a cancel request when the earlier one is #{state}" do
+        old = start_first
+        client.set(old.operation.operation_id, state: state)
+        client.calls.clear
+
+        start_replacing
+
+        expect(response).to have_http_status(:created)
+        expect(client.calls.map(&:first)).not_to include(:cancel)
+      end
+    end
+
+    it 'answers 202 and opens nothing while the earlier request is still being placed' do
+      prior = SecureRandom.uuid
+      ConnectMarket::Installments::SiteRequest.create!(seller_site: site, key: prior, token: SecureRandom.urlsafe_base64(32))
+
+      start_installment(body(replaces: [prior]))
+
+      expect(response).to have_http_status(:accepted)
+      expect(ConnectMarket::Installments::SiteRequest.count).to eq(1)
+      expect(client.calls).to be_empty
+    end
+
+    it 'skips a key that belongs to another site and leaves that contract alone' do
+      other_seller = create(:seller, :approved, store: store, name: 'Other')
+      other_site = ConnectMarket::SellerSites::Provision.call(seller: other_seller, domain: 'other.example.test', code: 'other')
+      foreign_key = SecureRandom.uuid
+      foreign = ConnectMarket::Installments::Operation.create!(operation_id: 'fake-foreign', fingerprint: 'f',
+                                                               state: 'open', seller: other_seller)
+      ConnectMarket::Installments::SiteRequest.create!(seller_site: other_site, key: foreign_key,
+                                                       token: SecureRandom.urlsafe_base64(32), operation: foreign)
+
+      start_installment(body(replaces: [foreign_key]))
+
+      expect(response).to have_http_status(:created)
+      expect(client.calls.map(&:first) & %i[cancel fetch]).to be_empty
+      expect(foreign.reload.state).to eq('open')
+    end
+
+    it 'opens the new contract when the earlier one was expired a day ago and its draft has been removed' do
+      old = start_first
+      client.set(old.operation.operation_id, state: 'expired')
+      get_status(old.token)
+      old.operation.update_columns(updated_at: 2.days.ago)
+      ConnectMarket::Installments::ReconcileJob.perform_now
+      expect(old.operation.reload.payment_session).to be_nil
+      client.calls.clear
+
+      start_replacing
+
+      expect(response).to have_http_status(:created)
+      expect(client.calls.map(&:first)).not_to include(:cancel)
+    end
+
+    it 'does not cancel the earlier contract when the new one is over the phone limit' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      old = start_first
+      4.times do
+        start_installment
+        expect(response).to have_http_status(:created)
+      end
+      client.calls.clear
+
+      start_replacing
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body)['error']['message']).to eq(
+        I18n.t('connect_market.errors.site_installments.phone_limit')
+      )
+      expect(client.calls.map(&:first)).not_to include(:cancel)
+      expect(old.operation.reload.state).to eq('open')
+    end
+
+    it 'opens the new contract at once when the earlier one held the last unit of stock', real_hold: true do
+      stock_level.adjust_count_on_hand(-9)
+      old = start_first
+
+      start_replacing
+
+      expect(response).to have_http_status(:created)
+      expect(old.operation.reload.state).to eq('canceled')
+    end
+
+    it 'refuses replaces that is not a list of keys, or has more than ten, or names the key itself' do
+      invalid = [
+        'not-a-list', { 'a' => '1' }, ['not-a-uuid'], Array.new(11) { SecureRandom.uuid }
+      ]
+
+      invalid.each do |bad|
+        start_installment(body(replaces: bad))
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+      k = SecureRandom.uuid
+      start_installment(body(key: k, replaces: [k]))
+      expect(response).to have_http_status(:unprocessable_content)
+      expect_nothing_left
     end
   end
 

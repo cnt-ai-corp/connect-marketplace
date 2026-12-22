@@ -13,3 +13,4 @@ en:
         not_placed: 'The installment could not be placed'
         no_shipment: 'Nothing in the order can be shipped'
         phone_limit: 'Too many installments were started with this phone in the last hour. Try again later'
+        previous_in_progress: 'The previous installment is already signed and being processed. Wait for its result.'

@@ -28,7 +28,7 @@ module ConnectMarket
 
       outcome = ConnectMarket::SellerSites::StartInstallment.call(
         site: site, key: params[:key], items: order_items, contact: contact_params, preview_code: preview_code,
-        program: params[:program]
+        program: params[:program], replaces: params[:replaces]
       )
       # An empty body: the storefront reads a missing data key as "try again".
       return render json: {}, status: :accepted if outcome.state == :pending

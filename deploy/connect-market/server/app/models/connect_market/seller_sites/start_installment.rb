@@ -17,6 +17,7 @@ module ConnectMarket
       PHONE_LIMIT = 5
       PHONE_WINDOW = 1.hour
       CLAIM_TTL = 2.minutes
+      MAX_REPLACES = 10
 
       # Whether this site may offer installments at all: the gateway is
       # described, the seller's account is usable, and the mode lets this buyer in.
@@ -45,19 +46,20 @@ module ConnectMarket
         new(**options).call
       end
 
-      def initialize(site:, key:, items:, contact:, preview_code: nil, program: nil)
+      def initialize(site:, key:, items:, contact:, preview_code: nil, program: nil, replaces: [])
         @site = site
         @key = key
         @items = items
         @contact = contact
         @preview_code = preview_code
         @program = program
+        @replaces = replaces.nil? ? [] : replaces
       end
 
       # @return [Outcome] state is :created, :existing (the key already has a
       #   contract) or :pending (another request is still placing this key)
       def call
-        raise Error, message(:key_invalid) unless key.is_a?(String) && KEY_FORMAT.match?(key)
+        raise Error, message(:key_invalid) unless key.is_a?(String) && KEY_FORMAT.match?(key) && valid_replaces?
         raise Error, message(:unavailable) unless self.class.open_for_site?(site: site, preview_code: preview_code)
         raise Error, message(:unavailable_for_order) unless program.nil? || program.is_a?(String)
 
@@ -65,27 +67,95 @@ module ConnectMarket
         details = contact_details
         taken = Installments::SiteRequest.find_by(seller_site: site, key: key)
         if taken
-          return same_contract(taken, lines) if taken.operation.present?
+          return same_contract(taken, lines, details) if taken.operation.present?
           return Outcome.new(state: :pending, request: nil) if taken.created_at > CLAIM_TTL.ago
 
           discard(taken, strict: true)
         end
 
         guard_phone_limit!(details[:phone])
+        return Outcome.new(state: :pending, request: nil) if close_replaced_contracts!
+
         start(lines, details)
       end
 
       private
 
-      attr_reader :site, :key, :items, :contact, :preview_code, :program
+      attr_reader :site, :key, :items, :contact, :preview_code, :program, :replaces
 
-      def same_contract(taken, lines)
+      def same_contract(taken, lines, details)
         wanted = lines.map { |line| [line[:variant_id], line[:quantity]] }.sort
         raise Error, message(:key_reused) unless cart_of(taken.order) == wanted
         # A retry may leave the kind out; a different kind is a new contract.
         raise Error, message(:key_reused) if program.present? && taken.operation.program != program
 
+        order = taken.order
+        note = customer_note(details)
+        order.update!(customer_note: note) if order && !order.completed? && order.customer_note != note
+
         Outcome.new(state: :existing, request: taken)
+      end
+
+      def valid_replaces?
+        replaces.is_a?(Array) && replaces.size <= MAX_REPLACES &&
+          replaces.all? { |old| old.is_a?(String) && KEY_FORMAT.match?(old) && old != key }
+      end
+
+      # Returns true while an earlier request of this buyer is still being
+      # placed: the new contract waits for it.
+      def close_replaced_contracts!
+        replaces.each do |old_key|
+          earlier = Installments::SiteRequest.find_by(seller_site: site, key: old_key)
+          next if earlier.nil?
+
+          return true if close_replaced!(earlier)
+        end
+        false
+      end
+
+      def close_replaced!(earlier)
+        if earlier.operation.nil?
+          return true if earlier.created_at > CLAIM_TTL.ago
+
+          discard(earlier, strict: true)
+          return false
+        end
+
+        cancel_replaced!(earlier.operation)
+        false
+      end
+
+      # The earlier contract is canceled at the gateway before the new one
+      # opens. Its request stays, so its token still shows the buyer a status.
+      def cancel_replaced!(operation)
+        # The draft of a contract that was declined, expired or canceled is removed a
+        # day later. Nothing is open then, so there is nothing to read or cancel.
+        return if operation.payment_session.nil?
+
+        begin
+          Installments::Sync.call(operation.payment_session)
+        rescue Installments::Client::Unavailable, Installments::Client::Refused
+          raise Unavailable, message(:unavailable)
+        end
+
+        case operation.reload.state
+        when 'signed', 'review' then raise Error, message(:previous_in_progress)
+        when 'canceling' then raise Unavailable, message(:unavailable)
+        when 'open' then cancel_open!(operation)
+        end
+      end
+
+      def cancel_open!(operation)
+        begin
+          gateway_for_site.cancel_payment_session(payment_session: operation.payment_session)
+        rescue Spree::Core::GatewayError
+          raise Unavailable, message(:unavailable)
+        end
+
+        raise Unavailable, message(:unavailable) unless operation.reload.state == 'canceled'
+
+        # The gateway has let go of the contract, so its held goods are free for the new one.
+        Spree::StockReservations::Release.call(owner: operation.payment_session.owner)
       end
 
       def cart_of(order)
@@ -128,6 +198,7 @@ module ConnectMarket
       def create_session(gateway, order)
         gateway.create_payment_session(order: order, external_data: { program: program })
       rescue Spree::Core::GatewayError => error
+        raise Error, message(:unavailable_for_order) if error.cause.is_a?(Installments::Client::Refused)
         raise Unavailable, message(:unavailable) if error.cause.is_a?(Installments::Client::Error)
 
         raise Error, error.message
@@ -157,10 +228,14 @@ module ConnectMarket
           channel_id: site.channel.prefixed_id,
           email: ConnectId::SyntheticEmail.for("installment-#{SecureRandom.uuid}"),
           items: lines,
-          customer_note: "Сайт #{site.domain}, рассрочка. Имя: #{details[:name]}. Телефон: #{details[:phone]}. " \
-                         "Адрес: #{details[:address]}. Комментарий: #{details[:comment] || '—'}",
+          customer_note: customer_note(details),
           metadata: { 'source' => 'seller_site_installment' }
         }
+      end
+
+      def customer_note(details)
+        "Сайт #{site.domain}, рассрочка. Имя: #{details[:name]}. Телефон: #{details[:phone]}. " \
+          "Адрес: #{details[:address]}. Комментарий: #{details[:comment] || '—'}"
       end
 
       def gateway_for_site

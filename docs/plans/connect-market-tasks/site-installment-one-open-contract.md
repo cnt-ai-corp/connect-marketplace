@@ -1,5 +1,5 @@
 # ТЗ: одна открытая рассрочка на покупку, отказ шлюза и новые контакты
-Статус: в работе
+Статус: принято
 Исполнитель: implementer (haiku)
 
 ## Цель
@@ -20,13 +20,14 @@
 3. `same_contract(taken, lines, details)`: после обеих проверок `key_reused`, если `taken.order` есть, не `completed?` и `taken.order.customer_note != customer_note(details)`, вызвать `taken.order.update!(customer_note: customer_note(details))`. Вызов в `call` поправить.
 
 4. Замена прежней покупки. `StartInstallment` принимает `replaces: []`, контроллер передаёт `params[:replaces]`. Проверка: `nil` → `[]`; иначе массив не длиннее 10 из строк по `KEY_FORMAT`, без самого `key`, иначе `Error, message(:key_invalid)`.
-5. В `call` после блока `if taken` и до `guard_phone_limit!` для каждого ключа из `replaces` найти `SiteRequest` этого же `seller_site`. Не найден → пропустить. Иначе:
+5. В `call` после блока `if taken` и после `guard_phone_limit!` для каждого ключа из `replaces` найти `SiteRequest` этого же `seller_site`. Не найден → пропустить. Иначе:
    - нет `operation`: если `created_at > CLAIM_TTL.ago` → вернуть `Outcome.new(state: :pending, request: nil)`; старше → `discard(request, strict: true)`;
    - `operation` есть: сначала `Installments::Sync.call(operation.payment_session)`, при `Client::Unavailable` или `Client::Refused` → `Unavailable, message(:unavailable)`. Затем по `operation.reload.state`:
      `declined`, `expired`, `canceled`, `completed` → пропустить;
      `signed`, `review` → `Error, message(:previous_in_progress)`;
      `canceling` → `Unavailable, message(:unavailable)`;
      `open` → `gateway_for_site.cancel_payment_session(payment_session: operation.payment_session)`. `Spree::Core::GatewayError` → `Unavailable, message(:unavailable)`. После вызова `operation.reload.state` обязан быть `canceled`, иначе `Unavailable`.
+   Если у прежней `operation` нет `payment_session` (черновик удалён через сутки) → пропустить. После подтверждённой отмены снять резерв товара прежнего черновика.
    Новый договор открывается, только когда все прежние прошли эту проверку. Запись прежнего `SiteRequest` не удалять: по её токену покупатель видит статус.
 6. Текст `previous_in_progress`: ru «Предыдущая рассрочка уже подписана и оформляется. Дождитесь её результата.», en «The previous installment is already signed and being processed. Wait for its result.» Во все языки, где есть соседние ключи `site_installments`.
 
