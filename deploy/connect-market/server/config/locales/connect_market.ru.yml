@@ -203,6 +203,16 @@ ru:
         whatsapp_format: 'WhatsApp: от 10 до 15 цифр, без знака +'
         telegram_format: 'Telegram: номер с + и от 10 до 15 цифр или имя пользователя из 5–32 латинских букв, цифр и знаков _'
         slug_format: 'от 1 до 60 строчных латинских букв, цифр и дефисов'
+      site_orders:
+        reference_invalid: 'код заказа: от 6 до 20 заглавных латинских букв, цифр или дефисов'
+        messenger_invalid: 'мессенджер: whatsapp или telegram'
+        items_invalid: 'в заказе должно быть от 1 до 50 позиций'
+        quantity_invalid: 'количество: целое число от 1 до 99'
+        duplicate_variant: 'один и тот же товар указан дважды'
+        variant_unavailable: 'товар недоступен на этом сайте'
+        no_shipment: 'в заказе нет ничего для отправки'
+        not_placed: 'заказ не удалось оформить'
+        paid_directly: 'этот заказ оплачивается продавцу напрямую, поэтому маркетплейс не начисляет продавцу деньги по нему'
       seller_product_placements:
         marketplace_needs_staff: Выставить товар на маркетплейсе может только команда Connect Market.
         invalid_value: 'поле %{field} имеет недопустимое значение'

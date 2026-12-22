@@ -18,6 +18,7 @@ module ConnectMarket
     belongs_to :seller, class_name: 'Spree::Seller'
     belongs_to :channel, class_name: 'Spree::Channel'
     belongs_to :root_category, class_name: 'Spree::Category'
+    has_many :site_orders, class_name: 'ConnectMarket::SiteOrder', dependent: :restrict_with_exception
 
     scope :active, -> { where(active: true) }
 

@@ -60,6 +60,7 @@ Rails.application.routes.draw do
     get 'agent_apps', to: 'buyer_agent_apps#index'
     delete 'agent_apps/:id', to: 'buyer_agent_apps#destroy'
     get 'site', to: 'store_sites#show'
+    post 'orders', to: 'store_site_orders#create'
   end
 
   # With Connect ID as the only way in, every self-service password door is

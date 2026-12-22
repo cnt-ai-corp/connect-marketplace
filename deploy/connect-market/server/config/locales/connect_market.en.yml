@@ -88,6 +88,16 @@ en:
         whatsapp_format: 'WhatsApp must be 10 to 15 digits, without +'
         telegram_format: 'Telegram must be a phone number with + and 10 to 15 digits, or a username of 5 to 32 letters, digits or underscores'
         slug_format: 'use 1 to 60 lowercase Latin letters, digits and dashes'
+      site_orders:
+        reference_invalid: 'the order code must be 6 to 20 capital Latin letters, digits or dashes'
+        messenger_invalid: 'the messenger must be whatsapp or telegram'
+        items_invalid: 'the order needs from 1 to 50 items'
+        quantity_invalid: 'each quantity must be a whole number from 1 to 99'
+        duplicate_variant: 'the same product is listed twice'
+        variant_unavailable: 'a product is not available on this site'
+        no_shipment: 'nothing in the order can be shipped'
+        not_placed: 'the order could not be placed'
+        paid_directly: 'this order is paid to the seller directly, so it is not credited through the marketplace'
       seller_product_placements:
         marketplace_needs_staff: Only Connect Market staff can list this product on the marketplace.
         invalid_value: '%{field} has an invalid value.'

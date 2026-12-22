@@ -190,6 +190,21 @@ RSpec.describe 'Seller MCP endpoint', type: :request do
       expect(result['orders']).to eq([])
     end
 
+    it 'lists the order fields a seller needs, with the code from a site order' do
+      key = create_key
+      order = create(:completed_order_with_totals, store: store, seller: seller, customer_note: 'Сайт movlaev.example.test, ABC123, WhatsApp')
+
+      result = call_tool(key_headers(key), 'list_orders')
+
+      expect(result['orders'].first).to include(
+        'id' => order.prefixed_id, 'number' => order.number, 'status' => 'placed',
+        'customer_note' => 'Сайт movlaev.example.test, ABC123, WhatsApp'
+      )
+      expect(result['orders'].first['total']).to be_a(String)
+      expect(result['orders'].first.keys).to include('payment_status', 'fulfillment_status', 'completed_at')
+      expect(result['orders'].first).not_to have_key('state')
+    end
+
     context 'with variants and photos' do
       let(:key) { create_key(scopes: %w[write_products read_products read_stock]) }
       let(:headers) { key_headers(key) }
