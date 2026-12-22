@@ -1,5 +1,5 @@
 # ТЗ installments-5: рассрочка на сайте MOVLAEV
-Статус: в работе
+Статус: принято
 Исполнитель: haiku
 Зона: только `client_site/**`. API описан в `installments-4-site-api.md`, менять его нельзя.
 
