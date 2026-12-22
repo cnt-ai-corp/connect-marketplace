@@ -1,0 +1,143 @@
+module ConnectMarket
+  # Installment contracts a buyer starts on a seller's website. The buyer goes
+  # to the installment partner, and the status is read back here by the token
+  # only. Nothing about the buyer is ever sent back.
+  class StoreSiteInstallmentsController < Spree::Api::V3::Store::BaseController
+    PREVIEW_HEADER = 'X-Connect-Installments-Preview'.freeze
+    STATUSES = {
+      'open' => 'waiting', 'signed' => 'finishing', 'completed' => 'completed',
+      'declined' => 'declined', 'expired' => 'declined', 'canceled' => 'declined',
+      'canceling' => 'checking', 'review' => 'checking'
+    }.freeze
+    LIVE_STATES = %w[open signed review canceling].freeze
+    REFRESH_AFTER = 5.seconds
+
+    rate_limit to: 60, within: 1.minute, name: 'connect_site_installments', only: :create,
+               by: -> { current_api_key&.id || request.remote_ip }, store: Rails.cache,
+               with: -> { render_rate_limited(limit: 60) }
+
+    before_action { response.headers['Cache-Control'] = 'no-store' }
+
+    def create
+      site = current_site
+      return render_not_found unless site
+
+      outcome = ConnectMarket::SellerSites::StartInstallment.call(
+        site: site, key: params[:key], items: order_items, contact: contact_params, preview_code: preview_code
+      )
+      # An empty body: the storefront reads a missing data key as "try again".
+      return render json: {}, status: :accepted if outcome.state == :pending
+
+      render json: { data: start_payload(outcome.request) }, status: :created
+    rescue ConnectMarket::SellerSites::StartInstallment::Unavailable => e
+      render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:gateway_error], message: e.message,
+                   status: :service_unavailable)
+    rescue ConnectMarket::SellerSites::PlaceOrder::Error, ConnectMarket::SellerSites::StartInstallment::Error => e
+      render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:resource_invalid], message: e.message,
+                   status: :unprocessable_content)
+    end
+
+    def show
+      installment = installment_request
+      return render_not_found unless installment
+
+      refresh(installment)
+      render json: { data: state_payload(installment.reload) }
+    end
+
+    def availability
+      site = current_site
+      return render_not_found unless site
+
+      render json: { data: { available: ConnectMarket::SellerSites::StartInstallment.open_for_site?(site: site, preview_code: preview_code) } }
+    end
+
+    private
+
+    def current_site
+      channel = current_api_key&.channel
+      channel && ConnectMarket::SellerSite.for_channel(channel)
+    end
+
+    def installment_request
+      site = current_site
+      site && ConnectMarket::Installments::SiteRequest.find_by(seller_site: site, token: params[:token])
+    end
+
+    def preview_code
+      request.headers[PREVIEW_HEADER]
+    end
+
+    # Reads the gateway for a contract still open, at most once per
+    # REFRESH_AFTER, so many buyers polling do not each call the gateway.
+    def refresh(installment)
+      operation = installment.operation
+      session = operation&.payment_session
+      return unless session && LIVE_STATES.include?(operation.state)
+      return if operation.last_checked_at && operation.last_checked_at > REFRESH_AFTER.ago
+
+      ConnectMarket::Installments::Sync.call(session)
+    rescue ConnectMarket::Installments::Client::Unavailable
+      nil
+    end
+
+    def start_payload(installment)
+      total, currency = total_of(installment)
+      {
+        token: installment.token,
+        redirect_url: installment.operation&.payment_session&.external_data&.[]('redirect_url'),
+        total: total,
+        currency: currency
+      }
+    end
+
+    def state_payload(installment)
+      operation = installment.operation
+      order = installment.order
+      total, currency = total_of(installment)
+      status = operation ? STATUSES.fetch(operation.state, 'checking') : 'waiting'
+      {
+        status: status,
+        order_number: status == 'completed' && order&.completed? ? order.number : nil,
+        total: total,
+        currency: currency
+      }
+    end
+
+    # The order while it exists, then the payment session: a declined draft
+    # is removed, and its contract still answers.
+    def total_of(installment)
+      order = installment.order
+      session = installment.operation&.payment_session
+      amount, currency = order ? [order.total, order.currency] : [session&.amount, session&.currency]
+      [amount && Spree::Money::Rounding.format(amount, currency), currency]
+    end
+
+    # Only variant_id and quantity reach the order. A row's price is never read.
+    def order_items
+      rows = params[:items]
+      return rows unless rows.is_a?(Array)
+
+      rows.map do |row|
+        next row unless row.is_a?(ActionController::Parameters)
+
+        { variant_id: row[:variant_id], quantity: row[:quantity] }
+      end
+    end
+
+    def contact_params
+      contact = params[:contact]
+      return {} unless contact.respond_to?(:permit)
+
+      contact.permit(:name, :phone, :address, :comment).to_h.symbolize_keys
+    end
+
+    def render_not_found
+      render_error(
+        code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:record_not_found],
+        message: I18n.t('connect_market.errors.seller_sites.not_found'),
+        status: :not_found
+      )
+    end
+  end
+end

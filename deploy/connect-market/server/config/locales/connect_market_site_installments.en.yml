@@ -1,0 +1,15 @@
+en:
+  connect_market:
+    errors:
+      site_installments:
+        key_invalid: 'The attempt key is not recognised. Reload the page and try again'
+        key_reused: 'This key was already used for another cart. Start the installment again'
+        name_invalid: 'name: from 2 to 100 characters'
+        phone_invalid: 'phone: from 10 to 15 digits, a plus sign at the start is allowed'
+        address_invalid: 'address: from 5 to 300 characters'
+        comment_invalid: 'comment: up to 500 characters'
+        unavailable: 'Installments are not available right now. Try again later'
+        unavailable_for_order: 'Installments are not available for this order'
+        not_placed: 'The installment could not be placed'
+        no_shipment: 'Nothing in the order can be shipped'
+        phone_limit: 'Too many installments were started with this phone in the last hour. Try again later'

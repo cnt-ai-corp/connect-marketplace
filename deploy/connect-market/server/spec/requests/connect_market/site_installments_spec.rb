@@ -1,0 +1,304 @@
+require 'rails_helper'
+require 'spree/api/testing_support/v3/base'
+
+RSpec.describe 'Installments from a seller site' do
+  let!(:store) { create(:store, default: true, default_currency: 'RUB', supported_currencies: 'RUB') }
+  let(:seller) { create(:seller, :approved, store: store, name: 'MOVLAEV') }
+  let(:seller_user) { create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user) } }
+  let(:seller_token) { Spree::Api::V3::TestingSupport.generate_jwt(seller_user, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_SELLER) }
+  let(:seller_headers) { { 'Authorization' => "Bearer #{seller_token}", 'X-Spree-Seller-Id' => seller.prefixed_id } }
+  let(:site) { ConnectMarket::SellerSites::Provision.call(seller: seller, domain: 'movlaev.example.test', code: 'movlaev') }
+  let(:key) { create(:api_key, :publishable, store: store, channel: site.channel) }
+  let!(:stock_location) { create(:stock_location, seller: seller, default: true, backorderable_default: false) }
+  let(:category) { create(:category, name: 'Phones') }
+  let(:product) { create(:product, store: store, seller: seller, price: 1000, currency: 'RUB', categories: [category]) }
+  let(:variant) { product.default_variant }
+  let(:stock_level) { stock_location.stock_level_or_create(variant) }
+  let(:client) { FakeInstallmentsClient.new }
+  let(:contact) { { name: 'Анна Смирнова', phone: '+7 (900) 000-00-00', address: 'Москва, ул. Ленина, 1', comment: '' } }
+  let!(:gateway) do
+    ConnectMarket::Installments::Gateway.create!(store: store, name: 'Рассрочка', active: false,
+                                                 storefront_visible: true, capture_method: 'manual')
+  end
+  let!(:account) do
+    ConnectMarket::Installments::Account.create!(seller: seller, merchant_id: 'merchant-1', status: 'approved', enabled: true)
+  end
+  let!(:coding) { ConnectMarket::Installments::CategoryCode.create!(category: category, code: 'electronics') }
+
+  before do
+    @audience_mode = ConnectMarket::Installments::Audience.mode
+    ConnectMarket::Installments::Audience.mode = 'live'
+    ConnectMarket::Installments::Client.adapter = client
+    stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session) = true })
+    site.channel.add_products([product.id])
+    stock_level.adjust_count_on_hand(10)
+  end
+
+  after do
+    ConnectMarket::Installments::Client.adapter = nil
+    ConnectMarket::Installments::Audience.mode = @audience_mode
+    ENV.delete('CONNECT_INSTALLMENTS_TEST_CODE')
+  end
+
+  def body(**overrides)
+    { key: SecureRandom.uuid, items: [{ variant_id: variant.prefixed_id, quantity: 1 }], contact: contact }.merge(overrides)
+  end
+
+  def store_headers(api_key, extra = {})
+    { 'x-spree-api-key' => api_key.token }.merge(extra)
+  end
+
+  def start_installment(payload = body, api_key: key, headers: {})
+    post '/api/v3/store/connect/installments', params: payload.to_json,
+                                               headers: store_headers(api_key, { 'Content-Type' => 'application/json' }.merge(headers))
+  end
+
+  def get_status(token, api_key: key)
+    get "/api/v3/store/connect/installments/#{token}", headers: store_headers(api_key)
+  end
+
+  def token_from_response
+    JSON.parse(response.body).dig('data', 'token')
+  end
+
+  def installment_for(token)
+    ConnectMarket::Installments::SiteRequest.find_by!(token: token)
+  end
+
+  def expect_nothing_left
+    expect(ConnectMarket::Installments::SiteRequest.count).to eq(0)
+    expect(ConnectMarket::Installments::Operation.count).to eq(0)
+    expect(Spree::PaymentSession.count).to eq(0)
+    expect(Spree::Order.where(channel: site.channel).count).to eq(0)
+  end
+
+  describe 'POST /api/v3/store/connect/installments' do
+    it 'starts a contract and keeps the draft out of the seller\'s orders until it is paid' do
+      start_installment(body(contact: contact.merge(name: "Анна\u0007 Смирнова")))
+
+      expect(response).to have_http_status(:created)
+      data = JSON.parse(response.body)['data']
+      expect(data.keys).to match_array(%w[token redirect_url total currency])
+      expect(data['redirect_url']).to start_with('https://gateway.test/')
+      expect(data['currency']).to eq('RUB')
+
+      order = installment_for(data['token']).order
+      expect(order.completed?).to be(false)
+      get '/api/v3/seller/orders', headers: seller_headers
+      expect(JSON.parse(response.body)['data'].map { |row| row['id'] }).not_to include(order.prefixed_id)
+      expect(order.line_items.first.price).to eq(BigDecimal('1000'))
+      expect(order.customer_note).to eq(
+        'Сайт movlaev.example.test, рассрочка. Имя: Анна Смирнова. Телефон: +79000000000. ' \
+        'Адрес: Москва, ул. Ленина, 1. Комментарий: —'
+      )
+    end
+
+    it 'gives the same contract back for the same key and cart' do
+      payload = body
+      start_installment(payload)
+      first = JSON.parse(response.body)['data']
+
+      start_installment(payload)
+
+      expect(response).to have_http_status(:created)
+      expect(JSON.parse(response.body)['data']).to eq(first)
+      expect(ConnectMarket::Installments::Operation.count).to eq(1)
+      expect(client.calls.count { |call| call.first == :create }).to eq(1)
+    end
+
+    it 'refuses a used key for another cart' do
+      payload = body
+      start_installment(payload)
+
+      start_installment(payload.merge(items: [{ variant_id: variant.prefixed_id, quantity: 2 }]))
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'answers 202 with an empty body while a request for the key is younger than two minutes and has no contract' do
+      payload = body
+      ConnectMarket::Installments::SiteRequest.create!(seller_site: site, key: payload[:key], token: SecureRandom.urlsafe_base64(32))
+
+      start_installment(payload)
+
+      expect(response).to have_http_status(:accepted)
+      expect(JSON.parse(response.body)).to eq({})
+    end
+
+    it 'takes the price from the database, not from a price sent with the line' do
+      start_installment(body(items: [{ variant_id: variant.prefixed_id, quantity: 1, price: '0.01' }]))
+
+      expect(response).to have_http_status(:created)
+      expect(installment_for(token_from_response).order.line_items.first.price).to eq(BigDecimal('1000'))
+    end
+
+    it 'refuses a product of another seller, a bad phone and a bad name, leaving nothing behind' do
+      other_seller = create(:seller, :approved, store: store, name: 'Other')
+      foreign = create(:product, store: store, seller: other_seller, price: 1000, currency: 'RUB')
+      site.channel.add_products([foreign.id])
+
+      start_installment(body(items: [{ variant_id: foreign.default_variant.prefixed_id, quantity: 1 }]))
+      expect(response).to have_http_status(:unprocessable_content)
+      expect_nothing_left
+
+      start_installment(body(contact: contact.merge(phone: '12345')))
+      expect(response).to have_http_status(:unprocessable_content)
+      expect_nothing_left
+
+      start_installment(body(contact: contact.merge(name: 'А')))
+      expect(response).to have_http_status(:unprocessable_content)
+      expect_nothing_left
+    end
+
+    it 'refuses when the stock hold fails, leaving nothing behind' do
+      stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session) = false })
+
+      start_installment
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect_nothing_left
+    end
+
+    it 'answers 503 when the gateway is down, leaving nothing behind' do
+      client.unavailable!
+
+      start_installment
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect_nothing_left
+    end
+
+    it 'refuses a sixth installment for one phone within an hour' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+
+      5.times do
+        start_installment
+        expect(response).to have_http_status(:created)
+      end
+      start_installment
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'refuses a site without installments' do
+      account.update!(enabled: false)
+
+      start_installment
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect_nothing_left
+    end
+
+    it 'does not change the contract when a WhatsApp order with the same products is placed' do
+      start_installment
+      installment = installment_for(token_from_response)
+      draft = installment.order
+      operation = installment.operation
+
+      post '/api/v3/store/connect/orders',
+           params: { reference: 'ABC123', messenger: 'whatsapp', items: [{ variant_id: variant.prefixed_id, quantity: 1 }] }.to_json,
+           headers: store_headers(key, { 'Content-Type' => 'application/json' })
+
+      expect(response).to have_http_status(:created)
+      expect(operation.reload.state).to eq('open')
+      expect(installment.reload.order).to eq(draft)
+      expect(draft.reload.completed?).to be(false)
+    end
+
+    context 'when the site is in test mode' do
+      before do
+        ConnectMarket::Installments::Audience.mode = 'test'
+        ENV['CONNECT_INSTALLMENTS_TEST_CODE'] = 'k' * 24
+      end
+
+      it 'refuses a buyer without the code and starts one with it' do
+        start_installment
+        expect(response).to have_http_status(:unprocessable_content)
+        expect_nothing_left
+
+        start_installment(headers: { 'X-Connect-Installments-Preview' => 'k' * 24 })
+        expect(response).to have_http_status(:created)
+      end
+    end
+  end
+
+  describe 'GET /api/v3/store/connect/installments/:token' do
+    it 'shows the status by token and nothing about the buyer' do
+      start_installment
+      token = token_from_response
+
+      get_status(token)
+
+      expect(response).to have_http_status(:ok)
+      data = JSON.parse(response.body)['data']
+      expect(data.keys).to match_array(%w[status order_number total currency])
+      expect(data['status']).to eq('waiting')
+      expect(data['order_number']).to be_nil
+      expect(response.body).not_to include('Анна', '79000000000', 'Ленина')
+    end
+
+    it 'places the order for the seller, with the contact in its note, once the contract is paid' do
+      start_installment
+      token = token_from_response
+      installment = installment_for(token)
+      client.set(installment.operation.operation_id, state: 'completed')
+
+      get_status(token)
+
+      data = JSON.parse(response.body)['data']
+      order = installment.reload.order
+      expect(data['status']).to eq('completed')
+      expect(order.completed?).to be(true)
+      expect(order.seller).to eq(seller)
+      expect(data['order_number']).to eq(order.number)
+      expect(order.customer_note).to include('Анна Смирнова', '+79000000000')
+
+      get '/api/v3/seller/orders', headers: seller_headers
+      listed = JSON.parse(response.body)['data'].find { |row| row['id'] == order.prefixed_id }
+      expect(listed['customer_note']).to include('Анна Смирнова', '+79000000000')
+    end
+
+    it 'answers a foreign token and an unknown one with the same 404' do
+      start_installment
+      token = token_from_response
+      other_seller = create(:seller, :approved, store: store, name: 'Other')
+      other_site = ConnectMarket::SellerSites::Provision.call(seller: other_seller, domain: 'other.example.test', code: 'other')
+      other_key = create(:api_key, :publishable, store: store, channel: other_site.channel)
+
+      get_status(token, api_key: other_key)
+      foreign_body = response.body
+      get_status(SecureRandom.urlsafe_base64(32), api_key: key)
+
+      expect(response).to have_http_status(:not_found)
+      expect(foreign_body).to eq(response.body)
+      expect(response.status).to eq(404)
+    end
+  end
+
+  describe 'GET and POST /api/v3/store/connect/installments/availability' do
+    it 'is available on a live site and not on a site with the account switched off' do
+      get '/api/v3/store/connect/installments/availability', headers: store_headers(key)
+      expect(JSON.parse(response.body)).to eq('data' => { 'available' => true })
+      expect(response.headers['Cache-Control']).to include('no-store')
+
+      account.update!(enabled: false)
+      get '/api/v3/store/connect/installments/availability', headers: store_headers(key)
+      expect(JSON.parse(response.body)).to eq('data' => { 'available' => false })
+    end
+
+    it 'is available in test mode only with the code, and a test buyer\'s request is flagged on start' do
+      ConnectMarket::Installments::Audience.mode = 'test'
+      ENV['CONNECT_INSTALLMENTS_TEST_CODE'] = 'k' * 24
+
+      get '/api/v3/store/connect/installments/availability', headers: store_headers(key)
+      expect(JSON.parse(response.body)).to eq('data' => { 'available' => false })
+
+      get '/api/v3/store/connect/installments/availability', headers: store_headers(key, 'X-Connect-Installments-Preview' => 'k' * 24)
+      expect(JSON.parse(response.body)).to eq('data' => { 'available' => true })
+
+      start_installment(headers: { 'X-Connect-Installments-Preview' => 'k' * 24 })
+      expect(response).to have_http_status(:created)
+      expect(installment_for(token_from_response).test_buyer).to be(true)
+    end
+  end
+end

@@ -1,0 +1,219 @@
+module ConnectMarket
+  module SellerSites
+    # Starts an installment contract for a buyer on a seller's website. The
+    # browser sends one key per attempt: the same key and cart give back the
+    # same contract, and a key whose request is still being placed is :pending.
+    class StartInstallment
+      class Error < StandardError; end
+
+      # The gateway could not be reached, so the outcome is unknown and the
+      # browser may try again.
+      class Unavailable < Error; end
+
+      Outcome = Data.define(:state, :request)
+
+      KEY_FORMAT = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
+      PHONE_FORMAT = /\A\+?\d{10,15}\z/
+      PHONE_LIMIT = 5
+      PHONE_WINDOW = 1.hour
+      CLAIM_TTL = 2.minutes
+
+      # Whether this site may offer installments at all: the gateway is
+      # described, the seller's account is usable, and the mode lets this buyer in.
+      def self.open_for_site?(site:, preview_code: nil)
+        return false if Installments::Client.current.nil?
+        return false unless Installments::Account.find_by(seller: site.seller)&.usable?
+
+        case Installments::Audience.current_mode
+        when 'live' then true
+        when 'test' then Installments::Audience.preview_code?(preview_code)
+        else false
+        end
+      end
+
+      def self.call(**options)
+        new(**options).call
+      end
+
+      def initialize(site:, key:, items:, contact:, preview_code: nil)
+        @site = site
+        @key = key
+        @items = items
+        @contact = contact
+        @preview_code = preview_code
+      end
+
+      # @return [Outcome] state is :created, :existing (the key already has a
+      #   contract) or :pending (another request is still placing this key)
+      def call
+        raise Error, message(:key_invalid) unless key.is_a?(String) && KEY_FORMAT.match?(key)
+        raise Error, message(:unavailable) unless self.class.open_for_site?(site: site, preview_code: preview_code)
+
+        lines = SellerSites::SiteLines.call(site: site, items: items)
+        details = contact_details
+        taken = Installments::SiteRequest.find_by(seller_site: site, key: key)
+        if taken
+          return same_contract(taken, lines) if taken.operation.present?
+          return Outcome.new(state: :pending, request: nil) if taken.created_at > CLAIM_TTL.ago
+
+          discard(taken, strict: true)
+        end
+
+        guard_phone_limit!(details[:phone])
+        start(lines, details)
+      end
+
+      private
+
+      attr_reader :site, :key, :items, :contact, :preview_code
+
+      def same_contract(taken, lines)
+        wanted = lines.map { |line| [line[:variant_id], line[:quantity]] }.sort
+        raise Error, message(:key_reused) unless cart_of(taken.order) == wanted
+
+        Outcome.new(state: :existing, request: taken)
+      end
+
+      def cart_of(order)
+        return [] if order.nil?
+
+        order.line_items.map { |item| [item.variant&.prefixed_id, item.quantity] }.sort
+      end
+
+      def start(lines, details)
+        request = begin
+          Installments::SiteRequest.create!(seller_site: site, key: key, token: SecureRandom.urlsafe_base64(32),
+                                            test_buyer: test_buyer?)
+        rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
+          return Outcome.new(state: :pending, request: nil)
+        end
+
+        begin
+          open_contract(request, lines, details)
+        rescue StandardError
+          discard(request)
+          raise
+        end
+
+        count_phone!(details[:phone])
+        Outcome.new(state: :created, request: request)
+      end
+
+      # The test flag is written with the request, before the contract is
+      # opened, because the gateway decides who may open it from that flag.
+      def open_contract(request, lines, details)
+        order = create_draft(request, lines, details)
+        raise Error, message(:unavailable_for_order) unless Installments::Availability.call(order).ok?
+
+        session = create_session(gateway_for_site, order)
+        request.update!(operation: session.installment_operation)
+      end
+
+      # Only the gateway's own answer is classified: a gateway that cannot be
+      # reached is 503, every other failure of opening the contract is 422.
+      def create_session(gateway, order)
+        gateway.create_payment_session(order: order)
+      rescue Spree::Core::GatewayError => error
+        raise Unavailable, message(:unavailable) if error.cause.is_a?(Installments::Client::Error)
+
+        raise Error, error.message
+      rescue StandardError => error
+        Rails.error.report(error, handled: true, source: 'connect_market.installments.start')
+        raise Error, message(:not_placed)
+      end
+
+      # Placed by the same workflow as a seller-site order, but not completed:
+      # the seller sees it only after the contract is signed and paid.
+      def create_draft(request, lines, details)
+        result = Spree.order_create_workflow.call(store: site.seller.store, params: order_params(lines, details))
+        raise Error, result.error.presence || message(:not_placed) unless result.success?
+
+        draft = result.value
+        request.update!(order: draft)
+        draft.rebuild_fulfillments!
+        draft.save!
+        draft.recalculate_totals!
+        raise Error, message(:no_shipment) if draft.fulfillments.empty?
+
+        draft
+      end
+
+      def order_params(lines, details)
+        {
+          channel_id: site.channel.prefixed_id,
+          email: ConnectId::SyntheticEmail.for("installment-#{SecureRandom.uuid}"),
+          items: lines,
+          customer_note: "Сайт #{site.domain}, рассрочка. Имя: #{details[:name]}. Телефон: #{details[:phone]}. " \
+                         "Адрес: #{details[:address]}. Комментарий: #{details[:comment] || '—'}",
+          metadata: { 'source' => 'seller_site_installment' }
+        }
+      end
+
+      def gateway_for_site
+        Installments::Gateway.find_by(store: site.seller.store) || raise(Unavailable, message(:unavailable))
+      end
+
+      # The draft goes first, with its sessions, then the request that points
+      # at it. A placed order is never removed. A failure here must not hide
+      # the one that started it, unless the caller needs the cleanup to hold.
+      def discard(request, strict: false)
+        order = request.order
+        if order && !order.completed?
+          order.payment_sessions.destroy_all
+          order.destroy!
+        end
+        request.destroy!
+      rescue StandardError => e
+        raise if strict
+
+        Rails.error.report(e, handled: true, source: 'connect_market.installments.start')
+      end
+
+      def test_buyer?
+        Installments::Audience.preview_code?(preview_code)
+      end
+
+      def contact_details
+        name = text(:name)
+        raise Error, message(:name_invalid) unless name&.length&.between?(2, 100)
+
+        phone = text(:phone)&.delete(' ()-')
+        raise Error, message(:phone_invalid) unless phone&.match?(PHONE_FORMAT)
+
+        address = text(:address)
+        raise Error, message(:address_invalid) unless address&.length&.between?(5, 300)
+
+        comment = text(:comment)
+        raise Error, message(:comment_invalid) if comment && comment.length > 500
+
+        { name: name, phone: phone, address: address, comment: comment.presence }
+      end
+
+      # Control characters are removed, then the value is checked.
+      def text(field)
+        value = contact[field]
+        value.is_a?(String) ? value.gsub(/[[:cntrl:]]/, '').strip : nil
+      end
+
+      # Raw counters: the value is a plain integer in every cache store, so
+      # increment works in each of them. The number itself never goes into
+      # the cache, only its digest.
+      def guard_phone_limit!(phone)
+        raise Error, message(:phone_limit) if Rails.cache.read(phone_cache_key(phone), raw: true).to_i >= PHONE_LIMIT
+      end
+
+      def count_phone!(phone)
+        Rails.cache.write(phone_cache_key(phone), 0, expires_in: PHONE_WINDOW, unless_exist: true, raw: true)
+        Rails.cache.increment(phone_cache_key(phone))
+      end
+
+      def phone_cache_key(phone)
+        "connect_market:installments:phone:#{Digest::SHA256.hexdigest(phone)}"
+      end
+
+      def message(key)
+        I18n.t("connect_market.errors.site_installments.#{key}")
+      end
+    end
+  end
+end
