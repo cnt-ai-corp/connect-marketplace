@@ -20,7 +20,7 @@ describe('resultCopy', () => {
 
   it.each([
     ['waiting', 'Ждём подпись договора'],
-    ['finishing', 'Договор подписан, оформление завершается'],
+    ['finishing', 'Оформление проверяется'],
     ['declined', 'Рассрочка не оформлена'],
     ['checking', 'Оформление проверяется'],
   ] as const)('shows the title for %s', (status, title) => {
@@ -31,6 +31,19 @@ describe('resultCopy', () => {
     const copy = resultCopy(state('completed', 'R-1042'))
     expect(copy.title).toBe('Заказ оформлен в рассрочку')
     expect(copy.text).toContain('R-1042')
+  })
+
+  it('shows a status it does not know as «checking», not as an error', () => {
+    const unknown = {
+      status: 'reviewing' as never,
+      order_number: null,
+      total: null,
+      currency: null,
+    }
+    expect(resultCopy(unknown)).toEqual(resultCopy(state('checking')))
+    expect(resultCopy({ ...unknown, status: 'toString' as never })).toEqual(
+      resultCopy(state('checking')),
+    )
   })
 
   it('tells a declined buyer that the cart is kept, without a reason', () => {

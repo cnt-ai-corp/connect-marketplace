@@ -1,12 +1,12 @@
-import { type FormEvent, useState, useSyncExternalStore } from 'react'
+import { type FormEvent, useEffect, useState, useSyncExternalStore } from 'react'
 import type { MetaDescriptor } from 'react-router'
-import { data, Link, useLoaderData } from 'react-router'
-import { MethodCard } from '~/components/installments/method-card'
+import { Link } from 'react-router'
+import { InstallmentOption } from '~/components/installments/installment-option'
 import { useCart } from '~/lib/cart'
 import { formatPrice } from '~/lib/format'
-import { installmentAvailable, readPreviewCode } from '~/lib/installment.server'
 import { type ContactErrors, checkContact } from '~/lib/installment-form'
 import { attemptKey } from '~/lib/installment-key'
+import { type Program, type ProgramView, toPrograms } from '~/lib/installment-view'
 import { composition } from '~/lib/order-reference'
 import { pageMeta } from '~/lib/seo'
 import type { loader as rootLoader } from '~/root'
@@ -24,13 +24,6 @@ const START_MESSAGES: Record<number, string> = {
   503: 'Сервис рассрочки временно недоступен. Попробуйте позже или напишите продавцу.',
 }
 const START_FAILED = 'Не удалось оформить рассрочку. Попробуйте позже или напишите продавцу.'
-
-export async function loader({ request }: { request: Request }) {
-  const preview = readPreviewCode(request)
-  const available = await installmentAvailable(preview)
-  if (!preview) return { available }
-  return data({ available }, { headers: { 'Cache-Control': 'private, no-store' } })
-}
 
 export function meta({ matches }: Route.MetaArgs): MetaDescriptor[] {
   const root = matches.find((match) => match?.id === 'root')?.loaderData as RootData | undefined
@@ -94,13 +87,14 @@ function TextField({ id, label, value, error, autoComplete, multiline, onChange 
 }
 
 export default function Installment() {
-  const { available } = useLoaderData<typeof loader>()
   const cart = useCart()
   const mounted = useSyncExternalStore(
     noopSubscribe,
     () => true,
     () => false,
   )
+  const [programs, setPrograms] = useState<ProgramView[] | null>(null)
+  const [program, setProgram] = useState<Program | null>(null)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
@@ -109,12 +103,42 @@ export default function Installment() {
   const [errors, setErrors] = useState<ContactErrors>({})
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const lines = cart.lines
+
+  // The programmes depend on the cart: every change asks the marketplace again.
+  useEffect(() => {
+    if (lines.length === 0) return
+    let cancelled = false
+    setPrograms(null)
+    fetch('/installment/programs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        items: lines.map((line) => ({ variant_id: line.variantId, quantity: line.quantity })),
+      }),
+    })
+      .then((response) => (response.ok ? response.json() : { programs: [] }))
+      .then((data: unknown) => {
+        if (cancelled) return
+        const list = toPrograms((data as { programs?: unknown } | null)?.programs)
+        setPrograms(list)
+        setProgram((previous) =>
+          list.some((item) => item.program === previous) ? previous : (list[0]?.program ?? null),
+        )
+      })
+      .catch(() => {
+        if (!cancelled) setPrograms([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [lines])
 
   if (!mounted) {
     return <div aria-hidden="true" className="h-96 rounded-3xl bg-card md:rounded-[32px]" />
   }
 
-  if (cart.lines.length === 0) {
+  if (lines.length === 0) {
     return (
       <section className="mx-auto max-w-3xl px-4 pt-16 pb-24 text-center">
         <h1 className="font-display text-3xl font-semibold tracking-[-0.04em]">Рассрочка</h1>
@@ -126,13 +150,15 @@ export default function Installment() {
     )
   }
 
-  if (!available) {
+  if (programs === null) {
+    return <div aria-hidden="true" className="h-96 rounded-3xl bg-card md:rounded-[32px]" />
+  }
+
+  if (programs.length === 0) {
     return (
       <section className="mx-auto max-w-3xl px-4 pt-16 pb-24 text-center">
         <h1 className="font-display text-3xl font-semibold tracking-[-0.04em]">Рассрочка</h1>
-        <p className="mt-4 text-muted">
-          Рассрочка сейчас недоступна. Оформите заказ через чат с продавцом.
-        </p>
+        <p className="mt-4 text-muted">Рассрочка сейчас недоступна.</p>
         <Link to="/cart" className="mt-6 inline-block rounded-full bg-ink px-6 py-3 text-white">
           В корзину
         </Link>
@@ -148,6 +174,7 @@ export default function Installment() {
       setNotice(null)
       return
     }
+    if (!program) return
     setErrors({})
     setNotice(null)
     setBusy(true)
@@ -156,12 +183,11 @@ export default function Installment() {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          key: attemptKey(composition(cart.lines)),
-          items: cart.lines.map((line) => ({
-            variant_id: line.variantId,
-            quantity: line.quantity,
-          })),
+          // A new programme is a new purchase, so it gets a new key.
+          key: attemptKey(`${composition(lines)}|${program}`),
+          items: lines.map((line) => ({ variant_id: line.variantId, quantity: line.quantity })),
           contact: checked.contact,
+          program,
           consent: true,
         }),
       })
@@ -179,14 +205,29 @@ export default function Installment() {
 
   return (
     <section className="mx-auto max-w-[1280px] px-4 pt-6 pb-28 md:pt-12 lg:px-8">
-      <h1 className="font-display text-3xl font-semibold tracking-[-0.04em]">Рассрочка</h1>
+      <h1 className="font-display text-3xl font-semibold tracking-[-0.04em]">Оформление</h1>
 
       <div className="mt-6 md:grid md:grid-cols-[1fr_400px] md:items-start md:gap-8">
         <div className="flex flex-col gap-6">
-          <MethodCard
-            title="Рассрочка через Connect"
-            text="Заполните данные, затем продолжите оформление в Connect."
-          />
+          <fieldset className="flex flex-col gap-3">
+            <legend className="font-display text-xl font-semibold tracking-[-0.04em]">
+              Рассрочка
+            </legend>
+            {programs.map((item) => (
+              <InstallmentOption
+                key={item.program}
+                program={item.program}
+                title={item.title}
+                subtitle={item.subtitle}
+                example={item.example}
+                name="program"
+                value={item.program}
+                checked={program === item.program}
+                onSelect={(value) => setProgram(value as Program)}
+              />
+            ))}
+          </fieldset>
+
           <div className="rounded-3xl bg-card p-6 md:rounded-[32px]">
             <h2 className="font-display text-xl font-semibold tracking-[-0.04em]">Ваши данные</h2>
             <form noValidate onSubmit={submit} className="mt-6 flex flex-col gap-5">
@@ -255,7 +296,7 @@ export default function Installment() {
               </p>
               <button
                 type="submit"
-                disabled={busy}
+                disabled={busy || !program}
                 className="h-14 w-full rounded-full bg-ink font-medium text-white disabled:opacity-40"
               >
                 Продолжить с Connect
@@ -270,9 +311,9 @@ export default function Installment() {
         </div>
 
         <aside className="mt-6 rounded-3xl bg-card p-6 md:sticky md:top-32 md:mt-0 md:w-[400px] md:rounded-[32px]">
-          <h2 className="font-display text-xl font-semibold tracking-[-0.04em]">Состав заказа</h2>
+          <h2 className="font-display text-xl font-semibold tracking-[-0.04em]">Ваш заказ</h2>
           <ul className="mt-4 flex flex-col gap-2 text-sm">
-            {cart.lines.map((line) => (
+            {lines.map((line) => (
               <li key={line.variantId} className="flex justify-between gap-3">
                 <span>
                   {line.name} × {line.quantity}

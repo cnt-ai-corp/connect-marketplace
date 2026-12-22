@@ -1,6 +1,8 @@
 import { defineStoreExtension } from '@spree/sdk'
 import { CACHE_FRESH_MS, CACHE_RETRY_MS, marketEnv, storeClient } from '~/lib/catalog.server'
 import type { InstallmentContact } from '~/lib/installment-form'
+import type { Program, ProgramView } from '~/lib/installment-view'
+import { toPrograms } from '~/lib/installment-view'
 import type { CartItemInput } from '~/lib/json-request.server'
 import { createSwrCache } from '~/lib/swr-cache.server'
 
@@ -22,13 +24,18 @@ export interface InstallmentState {
   order_number: string | null
   total: string | null
   currency: string | null
+  continue_url?: string | null
+  summary?: unknown
 }
 
 export interface InstallmentStart {
   key: string
   items: CartItemInput[]
   contact: InstallmentContact
+  program?: Program
 }
+
+const PROGRAMS_TIMEOUT_MS = 4_000
 
 // `pending` means the marketplace is still creating the request for this key: the browser asks again.
 export type StartResult =
@@ -43,6 +50,10 @@ interface StartResponse {
   data?: { token: string; redirect_url: string }
 }
 
+interface ProgramsResponse {
+  data: unknown
+}
+
 interface StatusResponse {
   data: InstallmentState
 }
@@ -51,6 +62,8 @@ const installmentStore = defineStoreExtension('connectInstallments', ({ request 
   availability: () => request<AvailabilityResponse>('GET', '/connect/installments/availability'),
   start: (body: unknown) =>
     request<StartResponse | undefined>('POST', '/connect/installments', { body }),
+  programs: (body: { items: CartItemInput[] }) =>
+    request<ProgramsResponse>('POST', '/connect/installments/programs', { body }),
   status: (token: string) =>
     request<StatusResponse>('GET', `/connect/installments/${encodeURIComponent(token)}`),
 }))
@@ -109,9 +122,37 @@ export async function startInstallment(
     key: input.key,
     items: input.items,
     contact: input.contact,
+    program: input.program,
   })
   if (!response?.data) return { kind: 'pending' }
   return { kind: 'started', token: response.data.token, redirectUrl: response.data.redirect_url }
+}
+
+// The programmes for these lines. A failure or an answer slower than 4 seconds means none.
+export async function installmentPrograms(
+  items: CartItemInput[],
+  previewCode: string | null = null,
+): Promise<ProgramView[]> {
+  const call = (async () => {
+    const response = await clientFor(previewCode)
+      .extend(installmentStore)
+      .connectInstallments.programs({ items })
+    return toPrograms(response.data)
+  })().catch((error: unknown) => {
+    console.error('Installment programs could not be loaded', {
+      status: field(error, 'status') ?? 'network',
+    })
+    return [] as ProgramView[]
+  })
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<ProgramView[]>((resolve) => {
+    timer = setTimeout(() => resolve([]), PROGRAMS_TIMEOUT_MS)
+  })
+  try {
+    return await Promise.race([call, timeout])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 // null for an unknown token. Other failures throw.

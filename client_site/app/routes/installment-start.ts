@@ -30,10 +30,12 @@ function json(body: unknown, status: number, headers: Record<string, string> = {
 function parseStart(text: string | null): InstallmentStart | null {
   const data = parseJsonObject(text)
   if (!data) return null
-  const { key, items, contact, consent } = data
+  const { key, items, contact, consent, program } = data
   if (typeof key !== 'string' || !UUID.test(key)) return null
   const lines = parseItems(items)
   if (!lines) return null
+  // The programme is optional: a missing one is sent as none, an unknown code is refused.
+  if (program !== undefined && program !== 'bnpl' && program !== 'murabaha') return null
   if (typeof contact !== 'object' || contact === null) return null
   const fields = contact as Record<string, unknown>
   const checked = checkContact({
@@ -44,7 +46,12 @@ function parseStart(text: string | null): InstallmentStart | null {
     consent,
   })
   if (!checked.ok) return null
-  return { key, items: lines, contact: checked.contact }
+  return {
+    key,
+    items: lines,
+    contact: checked.contact,
+    program: program === 'bnpl' || program === 'murabaha' ? program : undefined,
+  }
 }
 
 // Starts an installment for this browser. The token goes into an HttpOnly cookie, never into the answer.

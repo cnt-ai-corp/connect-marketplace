@@ -8,6 +8,16 @@ function get(cookie?: string) {
   return { request, params: {}, context: {} } as unknown as Parameters<typeof loader>[0]
 }
 
+describe('cart headers', () => {
+  it('passes the loader Cache-Control on to the page, and sets nothing otherwise', async () => {
+    const { headers } = await import('~/routes/cart')
+    expect(
+      headers({ loaderHeaders: new Headers({ 'Cache-Control': 'private, no-store' }) }),
+    ).toEqual({ 'Cache-Control': 'private, no-store' })
+    expect(headers({ loaderHeaders: new Headers() })).toEqual({})
+  })
+})
+
 describe('cart loader', () => {
   beforeEach(() => {
     vi.stubEnv('MARKET_API_URL', 'https://market.test')

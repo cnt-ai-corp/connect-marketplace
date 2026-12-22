@@ -1,5 +1,5 @@
 # ТЗ installments-5b: программы на сайте MOVLAEV
-Статус: в работе
+Статус: принято
 Исполнитель: haiku
 Зона: только `client_site/**`. Макеты: `deploy/connect-market/docs/design/installments/`.
 

@@ -179,6 +179,19 @@ describe('POST /installment/start', () => {
     expect(new Headers(init.headers).get('X-Connect-Installments-Preview')).toBe(PREVIEW)
   })
 
+  it('sends the chosen programme to the marketplace', async () => {
+    const fetchMock = marketplace(created)
+    await action(post({ ...BODY, program: 'murabaha' }))
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(String(init.body)).program).toBe('murabaha')
+  })
+
+  it('answers 400 for an unknown programme and makes no marketplace call', async () => {
+    const fetchMock = marketplace(created)
+    expect((await action(post({ ...BODY, program: 'loan' }))).status).toBe(400)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('answers 405 to GET', async () => {
     const { loader } = await import('~/routes/installment-start')
     expect(loader().status).toBe(405)

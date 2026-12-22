@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import type { MetaDescriptor } from 'react-router'
 import { useLoaderData, useRouteLoaderData } from 'react-router'
 import { ChatLinks } from '~/components/chat-links'
-import { DeclinedNotice } from '~/components/installments/declined-notice'
+import { InstallmentDeclined } from '~/components/installments/installment-declined'
+import { InstallmentResult } from '~/components/installments/installment-result'
 import { ResultCard } from '~/components/installments/result-card'
 import { useCart } from '~/lib/cart'
 import { installmentStatus, readInstallmentToken, readPreviewCode } from '~/lib/installment.server'
 import { isFinished, type ResultView, resultCopy } from '~/lib/installment-copy'
 import { forgetAttempt } from '~/lib/installment-key'
+import { httpsUrl, toSummary } from '~/lib/installment-view'
 import { pageMeta } from '~/lib/seo'
 import type { SiteConfig } from '~/lib/types'
 import type { loader as rootLoader } from '~/root'
@@ -46,7 +48,51 @@ export function meta({ matches }: Route.MetaArgs): MetaDescriptor[] {
   })
 }
 
-export default function InstallmentResult() {
+// Chooses the block for the state. Nothing here offers a payment button.
+function outcome(view: ResultView): ReactNode {
+  if (view === null) return <ResultCard {...resultCopy(view)} />
+  const copy = resultCopy(view)
+
+  if (view.status === 'completed') {
+    const summary = toSummary(view.summary)
+    if (summary && view.order_number) {
+      return (
+        <InstallmentResult merchantReference={view.order_number} summary={summary} continueUrl="" />
+      )
+    }
+    return <ResultCard {...copy} orderNumber={view.order_number} />
+  }
+
+  if (view.status === 'waiting') {
+    const continueUrl = httpsUrl(view.continue_url)
+    if (continueUrl) {
+      return (
+        <div className="rounded-3xl bg-card p-6 text-center md:rounded-[32px]">
+          <h1 className="font-display text-3xl font-semibold tracking-[-0.04em]">
+            Рассрочка не оформлена, заказ сохранён
+          </h1>
+          <InstallmentDeclined state="open" resumeUrl={continueUrl} />
+        </div>
+      )
+    }
+    return <ResultCard {...copy} />
+  }
+
+  if (view.status === 'declined') {
+    return (
+      <div className="rounded-3xl bg-card p-6 text-center md:rounded-[32px]">
+        <h1 className="font-display text-3xl font-semibold tracking-[-0.04em]">
+          Рассрочка не оформлена
+        </h1>
+        <InstallmentDeclined state="closed" />
+      </div>
+    )
+  }
+
+  return <ResultCard {...copy} />
+}
+
+export default function InstallmentResultPage() {
   const initial = useLoaderData<typeof loader>().view
   const root = useRouteLoaderData<RootData>('root')
   const config: SiteConfig = root?.config ?? { siteUrl: '', ownerWhatsapp: '', ownerTelegram: '' }
@@ -82,7 +128,7 @@ export default function InstallmentResult() {
     }
   }, [active])
 
-  // Clears the cart once per order number, even when this page is opened again.
+  // The cart is cleared only once the installment is completed, and once per order number.
   useEffect(() => {
     if (!view || !isFinished(view)) return
     forgetAttempt()
@@ -96,16 +142,9 @@ export default function InstallmentResult() {
     clearCart()
   }, [view, clearCart])
 
-  const copy = resultCopy(view)
-
   return (
     <section className="mx-auto max-w-2xl px-4 pt-16 pb-24">
-      <ResultCard
-        title={copy.title}
-        text={copy.text}
-        orderNumber={view?.status === 'completed' ? view.order_number : null}
-      />
-      {view?.status === 'declined' && <DeclinedNotice />}
+      {outcome(view)}
       <div className="mx-auto mt-10 max-w-sm">
         <ChatLinks config={config} message={CHAT_MESSAGE} />
       </div>

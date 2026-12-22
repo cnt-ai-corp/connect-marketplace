@@ -14,7 +14,7 @@ const COPY: Record<InstallmentStatus, (state: InstallmentState) => Copy> = {
     text: 'Завершите оформление в открытом окне. Эта страница обновится сама.',
   }),
   finishing: () => ({
-    title: 'Договор подписан, оформление завершается',
+    title: 'Оформление проверяется',
     text: 'Это занимает немного времени. Страница обновится сама.',
   }),
   completed: (state) => ({
@@ -38,9 +38,11 @@ export const NOT_FOUND_COPY: Copy = {
   text: 'Напишите продавцу, он поможет найти заказ.',
 }
 
+// A status this site does not know yet is shown as «checking», never as an error.
 export function resultCopy(view: ResultView): Copy {
   if (view === null) return NOT_FOUND_COPY
-  return COPY[view.status](view as InstallmentState)
+  const known = Object.hasOwn(COPY, view.status) ? view.status : 'checking'
+  return COPY[known](view as InstallmentState)
 }
 
 // Once a purchase is completed or declined, the page stops polling and the attempt key is no longer needed.

@@ -24,6 +24,12 @@ export async function loader({ request }: { request: Request }) {
   return data({ installment }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
 
+// Route headers come from the loader's headers only when this export passes them on.
+export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
+  const cacheControl = loaderHeaders.get('Cache-Control')
+  return cacheControl ? { 'Cache-Control': cacheControl } : {}
+}
+
 export function meta({ matches }: Route.MetaArgs): MetaDescriptor[] {
   const root = matches.find((match) => match?.id === 'root')?.loaderData as RootData | undefined
   return pageMeta({

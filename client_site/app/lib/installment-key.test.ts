@@ -36,6 +36,12 @@ describe('attemptKey', () => {
     expect(attemptKey('var_1:3', storage)).not.toBe(first)
   })
 
+  it('makes a new key when the programme changes, with the same lines', () => {
+    const storage = memoryStorage()
+    const bnpl = attemptKey('var_1:2|bnpl', storage)
+    expect(attemptKey('var_1:2|murabaha', storage)).not.toBe(bnpl)
+  })
+
   it('makes a new key after the attempt is forgotten', () => {
     const storage = memoryStorage()
     const first = attemptKey('var_1:2', storage)

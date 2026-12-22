@@ -12,6 +12,7 @@ export default [
   route('installment/status', 'routes/installment-status.ts'),
   route('installment/result', 'routes/installment-result.tsx'),
   route('installment/preview', 'routes/installment-preview.ts'),
+  route('installment/programs', 'routes/installment-programs.ts'),
   route('privacy', 'routes/privacy.tsx'),
   route('robots.txt', 'routes/robots.ts'),
   route('sitemap.xml', 'routes/sitemap.ts'),
