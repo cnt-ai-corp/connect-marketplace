@@ -487,4 +487,30 @@ RSpec.describe ConnectMarket::Installments::Gateway do
       expect(gateway.capture(nil, 'fake-1').success?).to be(true)
     end
   end
+
+  describe 'the return address of a site contract' do
+    let(:site) { ConnectMarket::SellerSites::Provision.call(seller:, domain: 'shop.example.test', code: 'shop') }
+
+    before do
+      ConnectMarket::Installments::SiteRequest.create!(seller_site: site, key: 'key-1', token: 'token-1', order:)
+    end
+
+    def contract_return_url
+      gateway.create_payment_session(order: order)
+      client.calls.find { |call| call.first == :create }[1][:return_url]
+    end
+
+    it 'returns the buyer to the temporary address while the main domain has no DNS' do
+      site.update!(temporary_domain: 'shop.tmp.example.test')
+
+      expect(contract_return_url).to eq('https://shop.tmp.example.test/installment/result')
+    end
+
+    it 'returns the buyer to the main domain once the temporary address is removed' do
+      site.update!(temporary_domain: 'shop.tmp.example.test')
+      site.update!(temporary_domain: nil)
+
+      expect(contract_return_url).to eq('https://shop.example.test/installment/result')
+    end
+  end
 end

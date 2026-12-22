@@ -14,6 +14,7 @@ module ConnectMarket
     WHATSAPP_FORMAT = /\A\d{10,15}\z/
     # A telegram value is a phone number with +, or a username.
     TELEGRAM_FORMAT = /\A(\+\d{10,15}|[A-Za-z][A-Za-z0-9_]{4,31})\z/
+    TEMPORARY_DOMAIN_FORMAT = /\A[a-z0-9-]+(\.[a-z0-9-]+)+\z/
 
     belongs_to :seller, class_name: 'Spree::Seller'
     belongs_to :channel, class_name: 'Spree::Channel'
@@ -22,7 +23,10 @@ module ConnectMarket
 
     scope :active, -> { where(active: true) }
 
+    normalizes :temporary_domain, with: ->(value) { value.presence }
+
     validates :domain, presence: true, uniqueness: true
+    validates :temporary_domain, format: { with: TEMPORARY_DOMAIN_FORMAT }, uniqueness: true, allow_nil: true
     validate :settings_are_valid
 
     def self.for_seller(seller)
@@ -37,8 +41,13 @@ module ConnectMarket
       root_category.children.order(:lft)
     end
 
+    # The site is served on the temporary address until the main domain points at it.
     def url
-      "https://#{domain}"
+      "https://#{temporary_domain || domain}"
+    end
+
+    def urls
+      [temporary_domain, domain].compact.uniq.map { |host| "https://#{host}" }
     end
 
     def url_for(product)
