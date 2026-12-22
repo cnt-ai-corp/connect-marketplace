@@ -169,12 +169,13 @@ RSpec.describe 'Installment guards, through the real workflows' do
       expect(result).to be_success
     end
 
-    it 'refuses any refund once the goods were handed over' do
+    it 'refuses a refund until the gateway has confirmed the handover' do
       operation_of(session).update!(handed_over_at: Time.current)
 
       result = Spree.refund_create_workflow.call(payment:, amount: payment.amount, refunder: nil)
 
       expect(result).to be_failure
+      expect(result.error.to_s).to include(I18n.t('connect_market.installments.errors.return_not_ready'))
     end
   end
 end

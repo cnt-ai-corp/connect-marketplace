@@ -47,6 +47,7 @@ module ConnectMarket
         when 'canceled'
           cancel_session(operation)
           release_unless_placed
+        when 'returned' then finish_return(requests)
         end
 
         settle_requests(requests, operation.state)
@@ -66,7 +67,7 @@ module ConnectMarket
       end
 
       def settle_requests(requests, state)
-        outcome = { 'canceled' => 'succeeded', 'expired' => 'succeeded', 'completed' => 'failed' }[state]
+        outcome = { 'canceled' => 'succeeded', 'expired' => 'succeeded', 'returned' => 'succeeded', 'completed' => 'failed' }[state]
         return if outcome.nil?
 
         requests.each do |kind, record|
@@ -149,6 +150,22 @@ module ConnectMarket
           operation.update!(attention: 'canceled_after_dispatch')
         else
           Spree.order_cancel_workflow.call(order: order)
+        end
+      end
+
+      # The goods were returned at the gateway, maybe by another route. The
+      # refund is made here unless one is already in progress. The order stays
+      # completed: the goods had gone out.
+      def finish_return(requests)
+        return if requests[:refund].present?
+
+        payment = @session.own_payment
+        return if payment.nil?
+
+        if payment.completed? && payment.credit_allowed.positive?
+          Spree.refund_create_workflow.call(payment: payment, refunder: nil)
+        elsif payment.status.in?(%w[checkout pending])
+          payment.void!
         end
       end
 

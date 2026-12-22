@@ -15,7 +15,7 @@ module ConnectMarket
         def initialize(qr_url: nil, awaiting_customer: false, **) = super
       end
       Event = Data.define(:id, :operation_id, :occurred_at)
-      STATES = %w[open signed completed canceling declined expired canceled review].freeze
+      STATES = %w[open signed completed canceling declined expired canceled review returning returned].freeze
       # Kinds the gateway may name. Any other kind is dropped, never shown.
       PROGRAMS = %w[bnpl murabaha].freeze
 
@@ -46,6 +46,11 @@ module ConnectMarket
       end
 
       def fulfill(operation_id, idempotency_key:)
+        raise NotImplementedError
+      end
+
+      # => :returned, :returning, :busy, :payout_in_progress or :refused
+      def return_goods(operation_id, idempotency_key:)
         raise NotImplementedError
       end
 

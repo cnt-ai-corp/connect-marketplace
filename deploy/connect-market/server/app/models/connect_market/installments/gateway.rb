@@ -164,7 +164,10 @@ module ConnectMarket
         raise Spree::Core::GatewayError, message('whole_only') unless money.to_d == operation.payment_session.amount.to_d
 
         refund_key = refund_key(options)
-        return success(refund_key) if operation.state == 'canceled'
+        return success(refund_key) if %w[canceled returned].include?(operation.state)
+        return return_goods(operation, refund_key) if operation.handover_confirmed_at
+        # The goods may be on their way: the return is asked only once the gateway has confirmed the handover.
+        raise Spree::Core::GatewayError, message('return_not_ready') if operation.handed_over_at
 
         apply_cancel(operation, remote_cancel(operation, refund_key), refund_key)
       end
@@ -303,6 +306,22 @@ module ConnectMarket
         :unavailable
       rescue Client::Refused
         :refused
+      end
+
+      # The gateway's answer is final only in Sync. A request that may have
+      # reached the gateway is recorded as requested, and its outcome is read later.
+      def return_goods(operation, refund_key)
+        outcome = client!.return_goods(operation.operation_id, idempotency_key: "#{operation.operation_id}-return")
+        case outcome
+        when :returned, :returning then success(refund_key, requested: true)
+        when :busy then raise Spree::Core::GatewayError, message('return_busy')
+        when :payout_in_progress then raise Spree::Core::GatewayError, message('return_payout')
+        else raise Spree::Core::GatewayError, message('return_refused')
+        end
+      rescue Client::Unavailable
+        success(refund_key, requested: true)
+      rescue Client::Refused
+        raise Spree::Core::GatewayError, message('return_refused')
       end
 
       def apply_cancel(operation, outcome, authorization)

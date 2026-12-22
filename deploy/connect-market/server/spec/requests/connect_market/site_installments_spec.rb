@@ -81,7 +81,7 @@ RSpec.describe 'Installments from a seller site' do
 
       expect(response).to have_http_status(:created)
       data = JSON.parse(response.body)['data']
-      expect(data.keys).to match_array(%w[token redirect_url total currency status])
+      expect(data.keys).to match_array(%w[token redirect_url qr_url total currency status])
       expect(data['status']).to eq('waiting')
       expect(data['redirect_url']).to start_with('https://gateway.test/')
       expect(data['currency']).to eq('RUB')
@@ -624,7 +624,7 @@ RSpec.describe 'Installments from a seller site' do
       expect(response).to have_http_status(:ok)
       data = JSON.parse(response.body)['data']
       expect(data.keys).to match_array(%w[status order_number total currency program continue_url summary
-                                          expired awaiting_customer qr_url])
+                                          expired awaiting_customer qr_url returned])
       expect(data['status']).to eq('waiting')
       expect(data['order_number']).to be_nil
       expect(response.body).not_to include('Анна', '79000000000', 'Ленина')
@@ -849,6 +849,33 @@ RSpec.describe 'Installments from a seller site' do
 
       expect(data['qr_url']).to be_nil
       expect(data['continue_url']).to be_nil
+    end
+
+    it 'gives the QR link at the start while the feature is on, and null while it is off' do
+      original = client.method(:create)
+      allow(client).to receive(:create) do |request, idempotency_key:|
+        original.call(request, idempotency_key:).with(qr_url: qr_link)
+      end
+
+      start_installment(body(program: 'bnpl'))
+      expect(JSON.parse(response.body).dig('data', 'qr_url')).to be_nil
+
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+      start_installment(body(program: 'bnpl'))
+      expect(JSON.parse(response.body).dig('data', 'qr_url')).to eq(qr_link)
+    end
+
+    it 'shows a returned purchase as completed, with its order number and the returned flag' do
+      start_installment
+      installment = installment_for(token_from_response)
+      client.set(installment.operation.operation_id, state: 'completed')
+      get_status(installment.token)
+      expect(installment.reload.order&.completed?).to be(true)
+
+      installment.operation.update_columns(state: 'returned', last_checked_at: Time.current)
+      data = status_data(installment)
+
+      expect(data).to include('status' => 'completed', 'returned' => true, 'order_number' => installment.order.number)
     end
 
     it 'shows no QR link when the gateway sends a plain http link' do

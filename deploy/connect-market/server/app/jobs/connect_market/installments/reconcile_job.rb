@@ -18,15 +18,18 @@ module ConnectMarket
       # own side has steps left: an unplaced order, a cancel not yet confirmed,
       # a handover not yet confirmed, or a capture that failed recently.
       DUE_SQL = <<~SQL.squish.freeze
-        (connect_installment_operations.state NOT IN ('declined', 'expired', 'canceled', 'completed'))
+        (connect_installment_operations.state NOT IN ('declined', 'expired', 'canceled', 'completed', 'returned'))
         OR (connect_installment_operations.state = 'completed' AND NOT EXISTS (
           SELECT 1 FROM spree_payment_sessions ps JOIN spree_orders o ON o.id = ps.order_id
           WHERE ps.id = connect_installment_operations.payment_session_id AND o.completed_at IS NOT NULL))
-        OR (connect_installment_operations.cancel_requested_at IS NOT NULL AND connect_installment_operations.state <> 'canceled')
+        OR (connect_installment_operations.cancel_requested_at IS NOT NULL AND connect_installment_operations.state NOT IN ('canceled', 'returned'))
         OR (connect_installment_operations.handed_over_at IS NOT NULL AND connect_installment_operations.handover_confirmed_at IS NULL)
-        OR (connect_installment_operations.handover_confirmed_at > ? AND connect_installment_operations.state <> 'canceled' AND NOT EXISTS (
+        OR (connect_installment_operations.handover_confirmed_at > ? AND connect_installment_operations.state NOT IN ('canceled', 'returned') AND NOT EXISTS (
           SELECT 1 FROM spree_payments p
           WHERE p.response_code = connect_installment_operations.operation_id AND p.status = 'completed'))
+        OR EXISTS (
+          SELECT 1 FROM spree_refunds r JOIN spree_payments rp ON rp.id = r.payment_id
+          WHERE rp.response_code = connect_installment_operations.operation_id AND r.status = 'requested' AND r.transaction_id IS NOT NULL)
       SQL
 
       def perform

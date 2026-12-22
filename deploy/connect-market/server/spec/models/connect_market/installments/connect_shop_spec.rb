@@ -235,6 +235,28 @@ RSpec.describe ConnectMarket::Installments::ConnectShop do
       expect(described_class.disconnect(seller: seller, platform: platform)).to eq(:disconnected)
     end
 
+    it 'refuses while a purchase is being returned, and keeps the keys' do
+      connection = make_connection
+      ConnectMarket::Installments::Account.create!(seller: seller, merchant_id: 'mer_1', status: 'approved',
+                                                   enabled: true, current_connection: connection)
+      ConnectMarket::Installments::Operation.create!(seller: seller, operation_id: 'or_1', fingerprint: 'fp', state: 'returning',
+                                                     handed_over_at: 1.hour.ago, handover_confirmed_at: 1.hour.ago)
+
+      expect(described_class.disconnect(seller: seller, platform: platform)).to eq(:unfinished)
+      expect(connection.reload.api_key).to eq('key_1')
+    end
+
+    it 'does not hold up a disconnect for a returned purchase' do
+      connection = make_connection
+      ConnectMarket::Installments::Account.create!(seller: seller, merchant_id: 'mer_1', status: 'approved',
+                                                   enabled: true, current_connection: connection)
+      ConnectMarket::Installments::Operation.create!(seller: seller, operation_id: 'or_1', fingerprint: 'fp', state: 'returned',
+                                                     handed_over_at: 1.hour.ago, handover_confirmed_at: 1.hour.ago)
+      stub_request(:post, "#{base}/v1/connect/connections/cn_1/revoke").to_return(status: 200, body: '{}')
+
+      expect(described_class.disconnect(seller: seller, platform: platform)).to eq(:disconnected)
+    end
+
     it 'keeps the keys when the gateway does not confirm the revoke' do
       connection = make_connection
       ConnectMarket::Installments::Account.create!(seller: seller, merchant_id: 'mer_1', status: 'approved',

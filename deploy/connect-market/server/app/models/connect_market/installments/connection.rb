@@ -7,7 +7,7 @@ module ConnectMarket
 
       MODES = %w[test live].freeze
       # Operation states after which the gateway will not change the contract.
-      FINAL_STATES = %w[canceled expired declined].freeze
+      FINAL_STATES = %w[canceled expired declined returned].freeze
 
       # Without an encryption key the keys would be stored as plain text.
       def self.encryption_ready?

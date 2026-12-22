@@ -7,7 +7,7 @@ module ConnectMarket
     STATUSES = {
       'open' => 'waiting', 'signed' => 'finishing', 'completed' => 'completed',
       'declined' => 'declined', 'expired' => 'declined', 'canceled' => 'declined',
-      'canceling' => 'checking', 'review' => 'checking'
+      'canceling' => 'checking', 'review' => 'checking', 'returning' => 'completed', 'returned' => 'completed'
     }.freeze
     LIVE_STATES = %w[open signed review canceling].freeze
     REFRESH_AFTER = 5.seconds
@@ -117,6 +117,7 @@ module ConnectMarket
       {
         token: installment.token,
         redirect_url: installment.operation&.payment_session&.external_data&.[]('redirect_url'),
+        qr_url: qr_url(installment.operation),
         total: total,
         currency: currency,
         status: status_of(installment.operation)
@@ -138,7 +139,8 @@ module ConnectMarket
         summary: operation&.summary,
         expired: operation&.state == 'expired',
         awaiting_customer: awaiting_customer?(operation),
-        qr_url: qr_url(operation)
+        qr_url: qr_url(operation),
+        returned: operation&.state == 'returned'
       }
     end
 

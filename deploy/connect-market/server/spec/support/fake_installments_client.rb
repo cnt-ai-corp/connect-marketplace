@@ -9,7 +9,7 @@ class FakeInstallmentsClient < ConnectMarket::Installments::Client
       example: { plan_title: '3 месяца', down_payment: 0, markup: 0, total_amount: 4800000, schedule: [] } }
   ].freeze
 
-  attr_accessor :cancel_result, :fulfill_result, :programs_result, :create_refusal
+  attr_accessor :cancel_result, :fulfill_result, :return_result, :programs_result, :create_refusal
   attr_reader :calls, :program_calls
 
   def initialize
@@ -20,6 +20,7 @@ class FakeInstallmentsClient < ConnectMarket::Installments::Client
     @unavailable = false
     @cancel_result = :canceled
     @fulfill_result = :accepted
+    @return_result = :returning
     @programs_result = DEFAULT_PROGRAMS
     @create_refusal = nil
   end
@@ -84,6 +85,12 @@ class FakeInstallmentsClient < ConnectMarket::Installments::Client
     guard!
     @calls << [:fulfill, operation_id, idempotency_key]
     fulfill_result
+  end
+
+  def return_goods(operation_id, idempotency_key:)
+    guard!
+    @calls << [:return_goods, operation_id, idempotency_key]
+    return_result
   end
 
   def verify_event(raw_body, headers)

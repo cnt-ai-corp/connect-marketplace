@@ -16,4 +16,7 @@ en:
         cancel_pending: The installment is being canceled right now. Place the order again later.
         check_unavailable: Could not check the installment. Try again in a minute.
         not_completed: The installment is being canceled or is not signed yet. Do not ship the goods.
-        refund_after_dispatch: A refund after dispatch is handled by the store.
+        return_not_ready: The goods hand-over is not confirmed yet. Try again in a few minutes.
+        return_busy: Another operation on this purchase is in progress. Try again in a minute.
+        return_payout: Confirm or dispute the money received in the installment dashboard first.
+        return_refused: This purchase cannot be returned here. Contact installment support.

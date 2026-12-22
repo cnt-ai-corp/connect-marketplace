@@ -16,7 +16,8 @@ module ConnectMarket
       QUICK_READ_TIMEOUT = 3 # seconds, for reads the storefront waits on
       STATE_MAP = {
         'open' => 'open', 'processing' => 'signed', 'completed' => 'completed',
-        'canceling' => 'canceling', 'canceled' => 'canceled', 'expired' => 'expired'
+        'canceling' => 'canceling', 'canceled' => 'canceled', 'expired' => 'expired',
+        'returning' => 'returning', 'returned' => 'returned'
       }.freeze
       CANCEL_REFUSED_CODES = %w[already_fulfilled not_cancelable].freeze
       CANCELED_STATUSES = %w[canceled expired].freeze
@@ -105,6 +106,14 @@ module ConnectMarket
         raise refusal(status, data)
       end
 
+      # The 409 codes are read before refusal(), because operation_busy may come
+      # with retryable: true and would otherwise be taken for a plain outage.
+      def return_goods(operation_id, idempotency_key:)
+        status, data = exchange(:post, "#{order_path(operation_id)}/return", bearer(operation_connection(operation_id)),
+                                idempotency_key:, body: {})
+        return_outcome(status, data)
+      end
+
       # Checks the signature of a webhook. The connection is named in the body,
       # so the body is read first, and its signature is checked with that secret.
       def verify_event(raw_body, headers)
@@ -166,7 +175,7 @@ module ConnectMarket
       # purchase is created once more. A second refusal waits for the next try.
       def replace_order(connection, prior, body, idempotency_key)
         return cancel_and_create(connection, prior, body, idempotency_key) if replaceable?(prior)
-        raise Client::Refused, 'installment purchase is already completed' if prior.state == 'completed'
+        raise Client::Refused, 'installment purchase is already completed' if %w[completed returning returned].include?(prior.state)
 
         raise Client::Unavailable, 'previous installment order is still being processed'
       end
@@ -192,6 +201,17 @@ module ConnectMarket
         return :pending if status == 202
         # An expired contract is gone too, so the buyer may open a new one.
         return (data.is_a?(Hash) && CANCELED_STATUSES.include?(data['status']) ? :canceled : :pending) if status.between?(200, 299)
+
+        raise refusal(status, data)
+      end
+
+      def return_outcome(status, data)
+        code = error_code(data)
+        return (status == 200 && data.is_a?(Hash) && data['status'] == 'returned' ? :returned : :returning) if status.between?(200, 299)
+        return :busy if status == 409 && code == 'operation_busy'
+        return :payout_in_progress if status == 409 && code == 'payout_in_progress'
+        return :refused if status == 409 && code == 'invalid_state'
+        return :refused if status == 422 && %w[program_not_available not_available].include?(code)
 
         raise refusal(status, data)
       end

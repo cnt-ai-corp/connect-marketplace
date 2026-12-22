@@ -474,6 +474,73 @@ RSpec.describe ConnectMarket::Installments::HttpClient do
     end
   end
 
+  describe '#return_goods' do
+    let!(:operation) do
+      ConnectMarket::Installments::Operation.create!(seller: seller, operation_id: 'or_1', fingerprint: 'fp', state: 'completed')
+    end
+    let(:return_url) { "#{base}/v1/merchant/orders/or_1/return" }
+
+    it 'posts an empty body with the key and the contract key, and reads returned on 200 with status returned' do
+      stub = stub_request(:post, return_url).with(
+        headers: { 'Idempotency-Key' => 'r-1', 'Authorization' => 'Bearer key_test' }, body: '{}'
+      ).to_return(status: 200, body: order_json.merge(status: 'returned').to_json)
+
+      expect(client.return_goods('or_1', idempotency_key: 'r-1')).to eq(:returned)
+      expect(stub).to have_been_requested.once
+    end
+
+    it 'reads any other 2xx as returning, including 202 and a 200 that is still returning' do
+      stub_request(:post, return_url).to_return(status: 202, body: order_json.merge(status: 'returning').to_json)
+      expect(client.return_goods('or_1', idempotency_key: 'r-2')).to eq(:returning)
+
+      stub_request(:post, return_url).to_return(status: 200, body: order_json.merge(status: 'returning').to_json)
+      expect(client.return_goods('or_1', idempotency_key: 'r-3')).to eq(:returning)
+    end
+
+    it 'maps the 409 and 422 answers to their outcome' do
+      { [409, 'operation_busy'] => :busy, [409, 'payout_in_progress'] => :payout_in_progress,
+        [409, 'invalid_state'] => :refused, [422, 'program_not_available'] => :refused, [422, 'not_available'] => :refused }
+        .each do |(status, code), outcome|
+        stub_request(:post, return_url).to_return(status: status, body: { error: { code: code } }.to_json)
+
+        expect(client.return_goods('or_1', idempotency_key: "r-#{code}")).to eq(outcome)
+      end
+    end
+
+    it 'reads operation_busy as busy even when the gateway marks it retryable' do
+      stub_request(:post, return_url).to_return(status: 409, body: { error: { code: 'operation_busy', retryable: true } }.to_json)
+
+      expect(client.return_goods('or_1', idempotency_key: 'r-busy')).to eq(:busy)
+    end
+
+    it 'raises unavailable on 500, and refused on another 4xx' do
+      stub_request(:post, return_url).to_return(status: 500, body: '')
+      expect { client.return_goods('or_1', idempotency_key: 'r-5') }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
+
+      stub_request(:post, return_url).to_return(status: 404, body: { error: { code: 'unknown' } }.to_json)
+      expect { client.return_goods('or_1', idempotency_key: 'r-4') }.to raise_error(ConnectMarket::Installments::Client::Refused)
+    end
+
+    it 'reads returning and returned contracts from the order' do
+      { 'returning' => 'returning', 'returned' => 'returned' }.each do |gateway, ours|
+        stub_request(:get, "#{base}/v1/merchant/orders/or_1").to_return(
+          status: 200, body: order_json.merge(status: gateway, cancelable: { allowed: false, reason: nil }).to_json
+        )
+
+        expect(client.fetch('or_1').state).to eq(ours)
+      end
+    end
+
+    it 'refuses to create a purchase number whose contract was returned, and creates nothing' do
+      stub_request(:post, orders_url).to_return(
+        status: 409, body: { error: { code: 'reference_in_use' }, order: order_json.merge(orderId: 'or_prior', status: 'returned') }.to_json
+      )
+
+      expect { client.create(request_params, idempotency_key: 'idem-ret') }.to raise_error(ConnectMarket::Installments::Client::Refused)
+      expect(a_request(:post, orders_url)).to have_been_made.once
+    end
+  end
+
   describe '#verify_event' do
     let(:timestamp) { Time.now.to_i }
     let(:body) do

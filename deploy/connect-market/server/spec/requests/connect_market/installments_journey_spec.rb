@@ -267,22 +267,25 @@ RSpec.describe 'Buying in instalments from cart to shipment', type: :request do
   end
 
   describe 'after dispatch' do
-    it 'refuses a refund of the instalment payment and says the store handles it' do
+    it 'asks the gateway to return the goods, and leaves the refund requested' do
       cart = guest_cart
       session = open_session(cart)
       client.set(session.external_id, state: 'completed')
       complete_session(cart, session)
       order = placed_orders.sole
       ship(order)
+      payment = order.payments.valid.sole.reload
 
       result = Spree.refund_create_workflow.call(
-        payment: order.payments.valid.sole.reload,
+        payment: payment,
         reason: Spree::RefundReason.order_canceled_reason(store),
         refunder: nil
       )
 
-      expect(result).to be_failure
-      expect(result.error.to_s).to include(I18n.t('connect_market.installments.errors.refund_after_dispatch'))
+      expect(result).to be_success
+      expect(result.value.status).to eq('requested')
+      expect(client.calls).to include([:return_goods, payment.response_code, "#{payment.response_code}-return"])
+      expect(client.calls.map(&:first)).not_to include(:cancel)
     end
   end
 
