@@ -1,0 +1,126 @@
+require 'rails_helper'
+
+RSpec.describe ConnectMarket::Installments::Sync do
+  let!(:store) { create(:store, default: true) }
+  let(:seller) { create(:seller, :approved, store:) }
+  let(:category) { create(:category, name: 'Phones') }
+  let(:product) { create(:product, store:, seller:, categories: [category]) }
+  let(:client) { FakeInstallmentsClient.new }
+  let(:order) { create(:order_with_line_items, store:, currency: 'RUB', line_items_price: BigDecimal('500'), variants: [product.default_variant]) }
+  let(:gateway) do
+    ConnectMarket::Installments::Gateway.create!(store:, name: 'Рассрочка', active: false,
+                                                 storefront_visible: true, capture_method: 'manual')
+  end
+  let!(:session) do
+    ConnectMarket::Installments::Account.create!(seller:, merchant_id: 'merchant-1', status: 'approved', enabled: true)
+    ConnectMarket::Installments::CategoryCode.create!(category:, code: 'electronics')
+    gateway.create_payment_session(order: order)
+  end
+  let(:operation_id) { session.external_id }
+  let(:hold_calls) { [] }
+  let(:unwind_calls) { [] }
+
+  before do
+    @audience_mode = ConnectMarket::Installments::Audience.mode
+    ConnectMarket::Installments::Audience.mode = 'live'
+    ENV['CONNECT_STOREFRONT_URL'] = 'https://market.example'
+    ConnectMarket::Installments::Client.adapter = client
+    calls = hold_calls
+    stub_const('ConnectMarket::Installments::Hold', Class.new { define_singleton_method(:extend) { |session| calls << session; true } })
+    unwinds = unwind_calls
+    stub_const('ConnectMarket::Installments::Unwind', Class.new { define_singleton_method(:call) { |session, reason:| unwinds << [session, reason] } })
+  end
+
+  after do
+    ConnectMarket::Installments::Client.adapter = nil
+    ConnectMarket::Installments::Audience.mode = @audience_mode
+    ENV.delete('CONNECT_STOREFRONT_URL')
+  end
+
+  def sync!(state)
+    client.set(operation_id, state:)
+    described_class.call(session)
+    session.reload
+  end
+
+  it 'does nothing while the buyer has not signed' do
+    sync!('open')
+    expect(session.status).to eq('pending')
+  end
+
+  it 'moves to processing and extends the hold once signed' do
+    sync!('signed')
+    expect(session.status).to eq('processing')
+    expect(hold_calls).to include(session)
+  end
+
+  it 'fails the session when declined and releases the reservation' do
+    expect(Spree::StockReservations::Release).to receive(:call).with(owner: order).and_call_original
+    sync!('declined')
+    expect(session.status).to eq('failed')
+  end
+
+  it 'expires the session' do
+    sync!('expired')
+    expect(session.status).to eq('expired')
+  end
+
+  it 'cancels the session when the operation is canceled' do
+    sync!('canceled')
+    expect(session.status).to eq('canceled')
+  end
+
+  it 'keeps an unknown state as review, and does not place the order' do
+    sync!('frozen-state')
+    expect(ConnectMarket::Installments::Operation.find_by!(operation_id:).state).to eq('review')
+    expect(order.reload.completed?).to be(false)
+  end
+
+  it 'raises Unavailable so the job can retry when the gateway is down' do
+    client.unavailable!
+    expect { described_class.call(session) }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
+  end
+
+  it 'does nothing for a session without an operation' do
+    session.installment_operation&.destroy!
+    expect { described_class.call(session.reload) }.not_to raise_error
+    expect(client.calls).to be_empty
+  end
+
+  it 'places the order once when completed is delivered twice, with one payment' do
+    sync!('completed')
+    sync!('completed')
+
+    expect(order.reload.completed?).to be(true)
+    expect(Spree::Payment.where(response_code: operation_id).count).to eq(1)
+  end
+
+  it 'takes the payment as authorized, not paid' do
+    sync!('completed')
+    expect(Spree::Payment.find_by!(response_code: operation_id).status).not_to eq('completed')
+  end
+
+  it 'does not place the order when the amount differs from the session' do
+    client.set(operation_id, state: 'completed', amount_minor: 1)
+    described_class.call(session)
+
+    expect(order.reload.completed?).to be(false)
+    expect(session.installment_operation.reload.attention).to eq('amount_mismatch')
+  end
+
+  it 'unwinds the contract when the order is placed and this session holds no payment' do
+    sync!('completed')
+    Spree::Payment.where(response_code: operation_id).delete_all
+
+    sync!('completed')
+    expect(unwind_calls).to eq([[session, { reason: :paid_otherwise }]])
+  end
+
+  it 'moves a requested void to void_succeeded when the operation is canceled' do
+    payment = create(:payment, order:, payment_method: gateway, response_code: operation_id,
+                               amount: session.amount, status: 'requested', requested_action: 'void')
+
+    sync!('canceled')
+    expect(payment.reload.status).to eq('void')
+  end
+end

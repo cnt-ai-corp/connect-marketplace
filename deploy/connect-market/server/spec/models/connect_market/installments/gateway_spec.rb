@@ -1,0 +1,185 @@
+require 'rails_helper'
+
+RSpec.describe ConnectMarket::Installments::Gateway do
+  let!(:store) { create(:store, default: true) }
+  let(:seller) { create(:seller, :approved, store:) }
+  let(:category) { create(:category, name: 'Phones') }
+  let(:product) { create(:product, store:, seller:, categories: [category]) }
+  let(:client) { FakeInstallmentsClient.new }
+  let(:account) do
+    ConnectMarket::Installments::Account.create!(seller:, merchant_id: 'merchant-1', status: 'approved', enabled: true)
+  end
+  let(:order) do
+    create(:order_with_line_items, store:, currency: 'RUB', line_items_price: BigDecimal('500'), variants: [product.default_variant])
+  end
+  let(:gateway) do
+    ConnectMarket::Installments::Gateway.create!(store:, name: 'Рассрочка', active: false,
+                                                 storefront_visible: true, capture_method: 'manual')
+  end
+
+  before do
+    @audience_mode = ConnectMarket::Installments::Audience.mode
+    ConnectMarket::Installments::Audience.mode = 'live'
+    ENV['CONNECT_STOREFRONT_URL'] = 'https://market.example'
+    ConnectMarket::Installments::Client.adapter = client
+    ConnectMarket::Installments::CategoryCode.create!(category:, code: 'electronics')
+    stub_const('ConnectMarket::Installments::Hold', Class.new { def self.extend(_session) = true })
+    account
+  end
+
+  after do
+    ConnectMarket::Installments::Client.adapter = nil
+    ConnectMarket::Installments::Audience.mode = @audience_mode
+    ENV.delete('CONNECT_STOREFRONT_URL')
+  end
+
+  describe 'visibility' do
+    it 'is offered when every condition holds' do
+      expect(gateway.available_for_order?(order)).to be(true)
+    end
+
+    it 'is hidden when no gateway is described' do
+      ConnectMarket::Installments::Client.adapter = nil
+      expect(gateway.available_for_order?(order)).to be(false)
+    end
+
+    it 'is hidden when the seller account is switched off' do
+      account.update!(enabled: false)
+      expect(gateway.available_for_order?(order)).to be(false)
+    end
+
+    it 'is hidden when the purchase is not in roubles' do
+      order.update_column(:currency, 'USD')
+      expect(gateway.available_for_order?(order.reload)).to be(false)
+    end
+
+    it 'is hidden when a product has no installment category' do
+      ConnectMarket::Installments::CategoryCode.delete_all
+      expect(gateway.available_for_order?(order)).to be(false)
+    end
+
+    it 'is hidden when store balance pays part of the purchase and no contract is signed' do
+      allow(order).to receive(:total_applied_store_credit).and_return(BigDecimal('1'))
+      expect(gateway.available_for_order?(order)).to be(false)
+    end
+
+    it 'stays offered for a contract already signed, even after the account was switched off' do
+      session = gateway.create_payment_session(order: order)
+      client.set(session.external_id, state: 'signed')
+      ConnectMarket::Installments::Sync.call(session)
+      account.update!(enabled: false)
+
+      expect(gateway.available_for_order?(order.reload)).to be(true)
+    end
+  end
+
+  describe '#create_payment_session' do
+    it 'takes the amount from the order, ignoring a figure sent by the client' do
+      session = gateway.create_payment_session(order: order, amount: 1)
+
+      expect(session.amount).to eq(order.total)
+      expect(session.external_id).to start_with('fake-')
+    end
+
+    it 'does not send a return address supplied by the client' do
+      gateway.create_payment_session(order: order, external_data: { 'return_url' => 'https://evil.example' })
+
+      request = client.calls.find { |call| call.first == :create }[1]
+      expect(request[:return_url]).to eq('https://market.example/api/installments/return')
+    end
+
+    it 'returns the same operation when nothing changed' do
+      first = gateway.create_payment_session(order: order)
+      second = gateway.create_payment_session(order: order)
+
+      expect(second.id).to eq(first.id)
+      expect(client.calls.count { |call| call.first == :create }).to eq(1)
+    end
+
+    it 'cancels the old operation and creates a new one after the cart changed' do
+      first = gateway.create_payment_session(order: order)
+      order.line_items.first.update!(quantity: 2)
+
+      second = gateway.create_payment_session(order: order.reload)
+
+      expect(second.id).not_to eq(first.id)
+      expect(first.reload.status).to eq('canceled')
+      expect(client.calls.map(&:first)).to include(:cancel)
+    end
+
+    it 'creates nothing when the old operation cannot be canceled' do
+      gateway.create_payment_session(order: order)
+      client.cancel_result = :refused
+      order.line_items.first.update!(quantity: 2)
+
+      expect { gateway.create_payment_session(order: order.reload) }
+        .to raise_error(Spree::Core::GatewayError)
+      expect(ConnectMarket::Installments::Operation.count).to eq(1)
+    end
+
+    it 'refuses when the gateway is unavailable, and leaves no open session' do
+      client.unavailable!
+
+      expect { gateway.create_payment_session(order: order) }.to raise_error(Spree::Core::GatewayError)
+      expect(Spree::PaymentSession.where(payment_method: gateway, status: 'pending').count).to eq(0)
+    end
+
+    it 'works for a buyer without an email address' do
+      order.update!(email: "sub-1@no-email.id.cnt.me")
+
+      expect(gateway.create_payment_session(order: order.reload)).to be_persisted
+    end
+  end
+
+  describe 'the fingerprint of a purchase' do
+    it 'changes when an item is swapped for another of the same price' do
+      before_swap = ConnectMarket::Installments::Fingerprint.for(order)
+      other = create(:product, store:, seller:, categories: [category])
+      order.line_items.first.update!(variant: other.default_variant)
+
+      expect(ConnectMarket::Installments::Fingerprint.for(order.reload)).not_to eq(before_swap)
+    end
+  end
+
+  describe 'refunds and voids' do
+    let!(:session) { gateway.create_payment_session(order: order) }
+
+    it 'refuses a partial refund' do
+      expect { gateway.credit(BigDecimal('1'), session.external_id, {}) }
+        .to raise_error(Spree::Core::GatewayError, /целиком/)
+    end
+
+    it 'raises when the gateway refuses a void' do
+      client.cancel_result = :refused
+
+      expect { gateway.void(session.external_id) }.to raise_error(Spree::Core::GatewayError)
+    end
+
+    it 'answers a void with a clear error when the gateway is down, and the session is unchanged' do
+      client.unavailable!
+
+      expect { gateway.void(session.external_id) }.to raise_error(Spree::Core::GatewayError)
+      expect(session.reload.status).to eq('pending')
+    end
+
+    it 'answers a credit with a clear error when the gateway is down' do
+      client.unavailable!
+
+      expect { gateway.credit(session.amount, session.external_id, {}) }.to raise_error(Spree::Core::GatewayError)
+    end
+
+    it 'answers a void locally once the contract is canceled, without asking the gateway again' do
+      ConnectMarket::Installments::Operation.find_by!(operation_id: session.external_id).update!(state: 'canceled')
+      calls_before = client.calls.size
+
+      expect(gateway.void(session.external_id).success?).to be(true)
+      expect(client.calls.size).to eq(calls_before)
+    end
+  end
+
+  describe 'payment settlement helpers' do
+    it 'does not capture money on its own: capture only confirms the operation' do
+      expect(gateway.capture(nil, 'fake-1').success?).to be(true)
+    end
+  end
+end

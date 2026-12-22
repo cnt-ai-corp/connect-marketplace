@@ -1,0 +1,12 @@
+en:
+  connect_market:
+    installments:
+      errors:
+        unavailable: Installments are not available for this order right now.
+        busy: The previous installment is still being arranged. Try again later.
+        out_of_stock: The item is out of stock.
+        changed: The order has changed. Start the installment again.
+        refused: The installment could not be canceled. Contact support.
+        not_found: Installment not found.
+        not_confirmed: The installment is not confirmed yet.
+        whole_only: An installment purchase can only be refunded in full.
