@@ -208,7 +208,14 @@ module ConnectMarket
       end
 
       def phone_cache_key(phone)
-        "connect_market:installments:phone:#{Digest::SHA256.hexdigest(phone)}"
+        "connect_market:installments:phone:#{Digest::SHA256.hexdigest(phone_identity(phone))}"
+      end
+
+      # One number written with +7, 7 or 8 is one number for the limit. The
+      # order keeps the phone as the buyer wrote it.
+      def phone_identity(phone)
+        digits = phone.delete('+')
+        digits.length == 11 && digits.start_with?('8') ? "7#{digits[1..]}" : digits
       end
 
       def message(key)

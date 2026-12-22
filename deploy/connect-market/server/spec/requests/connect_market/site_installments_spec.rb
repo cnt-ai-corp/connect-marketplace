@@ -180,6 +180,19 @@ RSpec.describe 'Installments from a seller site' do
       expect(response).to have_http_status(:unprocessable_content)
     end
 
+    it 'counts one phone written with +7, 7 or 8 as one number' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      spellings = ['+7 (900) 000-00-00', '79000000000', '89000000000', '+7 900 000 00 00', '8 (900) 000-00-00']
+
+      spellings.each do |phone|
+        start_installment(body(contact: contact.merge(phone: phone)))
+        expect(response).to have_http_status(:created)
+      end
+      start_installment(body(contact: contact.merge(phone: '+79000000000')))
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
     it 'refuses a site without installments' do
       account.update!(enabled: false)
 
@@ -235,6 +248,23 @@ RSpec.describe 'Installments from a seller site' do
       expect(data['status']).to eq('waiting')
       expect(data['order_number']).to be_nil
       expect(response.body).not_to include('Анна', '79000000000', 'Ленина')
+    end
+
+    it 'answers the last known state when the gateway refuses the read, and reports it without buyer data' do
+      start_installment
+      token = token_from_response
+      refused = ConnectMarket::Installments::Client::Refused.new('key revoked for +79000000000')
+      allow(ConnectMarket::Installments::Sync).to receive(:call).and_raise(refused)
+      expect(Rails.error).to receive(:report).with(
+        kind_of(ConnectMarket::Installments::Client::Refused), hash_including(handled: true)
+      ) do |reported, **|
+        expect(reported.message).not_to include('79000000000')
+      end
+
+      get_status(token)
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)['data']['status']).to eq('waiting')
     end
 
     it 'places the order for the seller, with the contact in its note, once the contract is paid' do

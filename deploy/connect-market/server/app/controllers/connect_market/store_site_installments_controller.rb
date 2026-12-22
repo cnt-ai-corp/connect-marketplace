@@ -79,6 +79,12 @@ module ConnectMarket
       ConnectMarket::Installments::Sync.call(session)
     rescue ConnectMarket::Installments::Client::Unavailable
       nil
+    rescue ConnectMarket::Installments::Client::Error => error
+      # The buyer keeps the last known state. The report carries no buyer data.
+      Rails.error.report(error.class.new('Installment status could not be read'), handled: true,
+                         source: 'connect_market.installments.status',
+                         context: { operation_id: operation&.operation_id })
+      nil
     end
 
     def start_payload(installment)
