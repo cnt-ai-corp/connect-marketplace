@@ -14,7 +14,7 @@
    Любая ошибка `create_payment_session` → удалить сессию, черновик и заявку; ошибка шлюза → 503, остальное → 422. Повтор с тем же `key` начинает заново. Заявка старше 2 минут без операции → удалить её с черновиком и начать заново.
 4. Ответ 201: `{ data: { token, redirect_url, total, currency } }`. 404 без сайта; 422 с понятным текстом; лимит 60 в минуту, как у `store_site_orders_controller.rb` (ключ один на всех покупателей, по IP ограничивает сам сайт), и 5 открытых операций на один `phone` за час (телефон искать по SHA256 в `Rails.cache`, сам номер в кэш не писать).
 5. `GET /api/v3/store/connect/installments/:token` → `{ data: { status, order_number, total, currency } }`. `status`: `waiting | finishing | completed | declined | checking`, из `Operation.state`, работает и после удаления черновика. Если операция открыта и `last_checked_at` старше 5 секунд, вызвать `Sync`; `Unavailable` не ошибка. Чужой сайт и неизвестный токен → одинаковый 404. Имя, телефон, адрес, id и причину отказа не отдавать. `order_number` только при `completed`.
-6. `GET /api/v3/store/connect/installments/availability` → `{ data: { available: true|false } }` для сайта: кабинет включён и клиент настроен.
+6. `GET /api/v3/store/connect/installments/availability` → `{ data: { available: true|false } }` для сайта: кабинет включён, клиент настроен и режим `live`, либо режим `test` и верный заголовок `X-Connect-Installments-Preview`. `POST` проверяет то же и ставит заявке `test_buyer: true`, когда заголовок верный. Ответ на неверный код такой же, как без кода. Ответ зависит от заголовка, поэтому `Cache-Control: no-store`.
 7. `filter_parameter_logging.rb`: добавить `:contact`, чтобы имя, телефон и адрес не попадали в логи.
 
 ## Тесты
