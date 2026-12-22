@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { toPrograms } from '~/lib/installment-view'
 import { action } from '~/routes/installment-programs'
 
 type Args = Parameters<typeof action>[0]
@@ -64,6 +65,8 @@ describe('POST /installment/programs', () => {
     expect(response.headers.get('cache-control')).toBe('no-store')
     const body = (await response.json()) as { programs: Array<{ program: string }> }
     expect(body.programs.map((item) => item.program)).toEqual(['bnpl'])
+    // The browser converts this answer with the same converter the form uses: it must not be dropped.
+    expect(toPrograms(body.programs)).toHaveLength(1)
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('https://market.test/api/v3/store/connect/installments/programs')
     expect(JSON.parse(String(init.body))).toEqual(ITEMS)

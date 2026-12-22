@@ -72,6 +72,11 @@ function schedule(value: unknown): Payment[] | null {
   return payments.every((item): item is Payment => item !== null) ? payments : null
 }
 
+// The buyer sees the price before the markup, the markup and the total. The total includes the markup.
+export function priceLines(totalAmount: number, markup: number): { price: number; total: number } {
+  return { price: totalAmount - markup, total: totalAmount }
+}
+
 // Only an https address may be shown as a button; anything else is dropped.
 export function httpsUrl(value: unknown): string | null {
   if (typeof value !== 'string') return null

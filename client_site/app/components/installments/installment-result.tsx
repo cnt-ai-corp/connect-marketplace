@@ -1,4 +1,5 @@
 import { formatDueDate } from '~/components/installments/installment-option'
+import { PriceRows } from '~/components/installments/price-rows'
 import { formatPrice } from '~/lib/format'
 import type { Payment, Program } from '~/lib/installment-view'
 
@@ -40,8 +41,6 @@ export function InstallmentResult({
         <dd className="text-right">{summary.planTitle}</dd>
         <dt className="text-muted">Первый платёж</dt>
         <dd className="text-right">{formatPrice(summary.downPayment)}</dd>
-        <dt className="text-muted">Наценка</dt>
-        <dd className="text-right">{formatPrice(summary.markup)}</dd>
         <dt className="text-muted">Регулярный платёж</dt>
         <dd className="text-right">{formatPrice(summary.regularPayment)}</dd>
         <dt className="text-muted">Последний платёж</dt>
@@ -59,10 +58,9 @@ export function InstallmentResult({
         ))}
       </ol>
 
-      <p className="mt-6 flex justify-between text-lg font-semibold">
-        <span>Итого</span>
-        <span>{formatPrice(summary.totalAmount)}</span>
-      </p>
+      <div className="mt-6">
+        <PriceRows totalAmount={summary.totalAmount} markup={summary.markup} />
+      </div>
 
       {deliveryText && <p className="mt-4 text-sm text-muted">{deliveryText}</p>}
 

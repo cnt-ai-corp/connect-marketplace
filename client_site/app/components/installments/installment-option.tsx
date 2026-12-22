@@ -1,3 +1,4 @@
+import { PriceRows } from '~/components/installments/price-rows'
 import { formatPrice } from '~/lib/format'
 import type { Payment, Program } from '~/lib/installment-view'
 
@@ -79,6 +80,8 @@ export function InstallmentOption({
           </span>
         ))}
       </span>
+
+      <PriceRows totalAmount={example.totalAmount} markup={example.markup} />
 
       <span className="text-xs text-muted">Пример, срок вы выберете на следующем шаге</span>
     </label>

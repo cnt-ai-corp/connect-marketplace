@@ -1,8 +1,7 @@
 import { defineStoreExtension } from '@spree/sdk'
 import { CACHE_FRESH_MS, CACHE_RETRY_MS, marketEnv, storeClient } from '~/lib/catalog.server'
 import type { InstallmentContact } from '~/lib/installment-form'
-import type { Program, ProgramView } from '~/lib/installment-view'
-import { toPrograms } from '~/lib/installment-view'
+import type { Program } from '~/lib/installment-view'
 import type { CartItemInput } from '~/lib/json-request.server'
 import { createSwrCache } from '~/lib/swr-cache.server'
 
@@ -128,24 +127,25 @@ export async function startInstallment(
   return { kind: 'started', token: response.data.token, redirectUrl: response.data.redirect_url }
 }
 
-// The programmes for these lines. A failure or an answer slower than 4 seconds means none.
+// The programmes for these lines, as the marketplace sent them: the browser turns them into the view.
+// A failure or an answer slower than 4 seconds means none.
 export async function installmentPrograms(
   items: CartItemInput[],
   previewCode: string | null = null,
-): Promise<ProgramView[]> {
+): Promise<unknown[]> {
   const call = (async () => {
     const response = await clientFor(previewCode)
       .extend(installmentStore)
       .connectInstallments.programs({ items })
-    return toPrograms(response.data)
+    return Array.isArray(response.data) ? response.data : []
   })().catch((error: unknown) => {
     console.error('Installment programs could not be loaded', {
       status: field(error, 'status') ?? 'network',
     })
-    return [] as ProgramView[]
+    return [] as unknown[]
   })
   let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<ProgramView[]>((resolve) => {
+  const timeout = new Promise<unknown[]>((resolve) => {
     timer = setTimeout(() => resolve([]), PROGRAMS_TIMEOUT_MS)
   })
   try {

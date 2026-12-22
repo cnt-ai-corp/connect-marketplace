@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { InstallmentDeclined } from '~/components/installments/installment-declined'
 import { InstallmentOption } from '~/components/installments/installment-option'
 import { InstallmentResult } from '~/components/installments/installment-result'
+import { PriceRows } from '~/components/installments/price-rows'
 
 const SCHEDULE = [
   { n: 1, dueDate: '2026-01-05', amount: 600000 },
@@ -88,6 +89,52 @@ describe('InstallmentResult', () => {
     )
     expect(markup).toContain('href="https://pay.test/x"')
     expect(markup).toContain('Продолжить')
+  })
+})
+
+describe('price rows', () => {
+  // Копейки: 5 088 000 итого, наценка 288 000 → цена 48 000, наценка 2 880, итого 50 880 ₽.
+  const TOTAL = 5088000
+  const MARKUP = 288000
+
+  it('shows the price before markup, the markup and the total in roubles', () => {
+    const markup = html(createElement(PriceRows, { totalAmount: TOTAL, markup: MARKUP }))
+    expect(markup).toContain('48\u00a0000\u00a0₽')
+    expect(markup).toContain('2\u00a0880\u00a0₽')
+    expect(markup).toContain('50\u00a0880\u00a0₽')
+    expect(markup).toContain('Цена')
+    expect(markup).toContain('Наценка')
+    expect(markup).toContain('Итого')
+  })
+
+  it('writes «Нет» for a zero markup, and the price equals the total', () => {
+    const markup = html(createElement(PriceRows, { totalAmount: TOTAL, markup: 0 }))
+    expect(markup).toContain('Нет')
+    expect(markup.split('50\u00a0880\u00a0₽').length - 1).toBe(2)
+  })
+
+  it('shows the same rows inside an option card', () => {
+    const markup = html(
+      createElement(InstallmentOption, {
+        ...OPTION,
+        example: { ...OPTION.example, totalAmount: TOTAL, markup: MARKUP },
+      }),
+    )
+    expect(markup).toContain('48\u00a0000\u00a0₽')
+    expect(markup).toContain('Пример, срок вы выберете на следующем шаге')
+  })
+
+  it('shows the total once in the result summary', () => {
+    const markup = html(
+      createElement(InstallmentResult, {
+        merchantReference: 'R-7',
+        summary: { ...SUMMARY, totalAmount: TOTAL, markup: MARKUP },
+        continueUrl: '',
+      }),
+    )
+    expect(markup.split('Итого').length - 1).toBe(1)
+    expect(markup).toContain('48\u00a0000\u00a0₽')
+    expect(markup).toContain('50\u00a0880\u00a0₽')
   })
 })
 
