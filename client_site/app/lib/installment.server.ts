@@ -25,6 +25,8 @@ export interface InstallmentState {
   currency: string | null
   continue_url?: string | null
   summary?: unknown
+  expired?: boolean
+  awaiting_customer?: boolean
 }
 
 export interface InstallmentStart {
@@ -165,6 +167,30 @@ export async function installmentPrograms(
   }
 }
 
+// Copies only the fields this site shows, so a field the marketplace adds (such as a QR link) never reaches the browser.
+function stateFrom(data: InstallmentState): InstallmentState {
+  const {
+    status,
+    order_number,
+    total,
+    currency,
+    continue_url,
+    summary,
+    expired,
+    awaiting_customer,
+  } = data
+  return {
+    status,
+    order_number,
+    total,
+    currency,
+    continue_url,
+    summary,
+    expired,
+    awaiting_customer,
+  }
+}
+
 // null for an unknown token. Other failures throw.
 export async function installmentStatus(
   token: string,
@@ -174,7 +200,7 @@ export async function installmentStatus(
     const response = await clientFor(previewCode)
       .extend(installmentStore)
       .connectInstallments.status(token)
-    return response.data
+    return response.data ? stateFrom(response.data) : null
   } catch (error) {
     if (field(error, 'status') === 404) return null
     throw error

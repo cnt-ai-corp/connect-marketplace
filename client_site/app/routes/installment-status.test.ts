@@ -61,6 +61,30 @@ describe('GET /installment/status', () => {
     expect(text).not.toContain(TOKEN)
   })
 
+  it('never answers a QR link, even when the marketplace sends one', async () => {
+    marketplace(
+      () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              status: 'finishing',
+              order_number: null,
+              total: null,
+              currency: null,
+              awaiting_customer: true,
+              continue_url: 'https://pay.example.test/installment/1',
+              qr_url: 'https://pay.example.test/qr/1',
+            },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    )
+    const text = await (await loader(get(`installment=${TOKEN}`))).text()
+    expect(text).toContain('awaiting_customer')
+    expect(text).not.toContain('qr_url')
+    expect(text).not.toContain('/qr/1')
+  })
+
   it('answers 404 when the marketplace does not know the token', async () => {
     marketplace(
       () =>

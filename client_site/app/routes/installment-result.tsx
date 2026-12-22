@@ -5,7 +5,12 @@ import { useLoaderData, useRouteLoaderData } from 'react-router'
 import { ChatLinks } from '~/components/chat-links'
 import { ResultCard } from '~/components/installments/result-card'
 import { useCart } from '~/lib/cart'
-import { installmentStatus, readInstallmentToken, readPreviewCode } from '~/lib/installment.server'
+import {
+  type InstallmentState,
+  installmentStatus,
+  readInstallmentToken,
+  readPreviewCode,
+} from '~/lib/installment.server'
 import { isFinished, type ResultView, resultCopy } from '~/lib/installment-copy'
 import { forgetAttempt } from '~/lib/installment-key'
 import { nextPollDelay, readStatus } from '~/lib/installment-poll'
@@ -81,6 +86,43 @@ function outcome(view: ResultView, siteUrl: string): ReactNode {
       )
     }
     return <ResultCard {...copy} />
+  }
+
+  const state = view as InstallmentState
+
+  if (state.status === 'declined' && state.expired === true) {
+    return (
+      <>
+        <ResultCard {...copy} />
+        <div className="mt-6 text-center">
+          <a
+            href="/installment"
+            className="inline-block min-h-11 rounded-full bg-ink px-6 py-3 text-white"
+          >
+            Создать заново
+          </a>
+        </div>
+      </>
+    )
+  }
+
+  if (state.status === 'finishing' && state.awaiting_customer === true) {
+    const continueUrl = httpsUrl(state.continue_url)
+    return (
+      <>
+        <ResultCard {...copy} />
+        {continueUrl && (
+          <div className="mt-6 text-center">
+            <a
+              href={continueUrl}
+              className="inline-block min-h-11 rounded-full bg-ink px-6 py-3 text-white"
+            >
+              Продолжить
+            </a>
+          </div>
+        )}
+      </>
+    )
   }
 
   if (view.status === 'declined') {
