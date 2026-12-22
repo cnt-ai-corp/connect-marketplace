@@ -28,6 +28,7 @@ class AddConnectInstallmentConnections < ActiveRecord::Migration[8.1]
     add_reference :connect_installment_accounts, :current_connection,
                   foreign_key: { to_table: :connect_installment_connections }
     add_reference :connect_installment_operations, :installment_connection,
-                  foreign_key: { to_table: :connect_installment_connections }
+                  foreign_key: { to_table: :connect_installment_connections },
+                  index: { name: 'index_installment_operations_on_connection_id' }
   end
 end

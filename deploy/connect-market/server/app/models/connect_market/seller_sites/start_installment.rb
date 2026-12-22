@@ -22,7 +22,9 @@ module ConnectMarket
       # described, the seller's account is usable, and the mode lets this buyer in.
       def self.open_for_site?(site:, preview_code: nil)
         return false if Installments::Client.current.nil?
-        return false unless Installments::Account.find_by(seller: site.seller)&.usable?
+        account = Installments::Account.find_by(seller: site.seller)
+        return false unless account&.usable?
+        return false if account.test_connection_for_live_audience?
 
         case Installments::Audience.current_mode
         when 'live' then true

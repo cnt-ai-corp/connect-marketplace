@@ -316,6 +316,18 @@ RSpec.describe 'Installments from a seller site' do
       expect(JSON.parse(response.body)).to eq('data' => { 'available' => false })
     end
 
+    it 'is not offered to everybody in live mode while the seller is on a test connection' do
+      allow(ConnectMarket::Installments::Connection).to receive(:encryption_ready?).and_return(true)
+      test_connection = ConnectMarket::Installments::Connection.create!(
+        seller: seller, connection_id: 'cn_test', merchant_id: 'merchant-1', mode: 'test',
+        api_key: 'key_test', webhook_secret: 'whsec_test'
+      )
+      account.update!(current_connection: test_connection)
+
+      get '/api/v3/store/connect/installments/availability', headers: store_headers(key)
+      expect(JSON.parse(response.body)).to eq('data' => { 'available' => false })
+    end
+
     it 'is available in test mode only with the code, and a test buyer\'s request is flagged on start' do
       ConnectMarket::Installments::Audience.mode = 'test'
       ENV['CONNECT_INSTALLMENTS_TEST_CODE'] = 'k' * 24

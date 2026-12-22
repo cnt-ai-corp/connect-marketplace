@@ -122,7 +122,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "installment_connection_id"
-    t.index ["installment_connection_id"], name: "index_connect_installment_operations_on_installment_connection_id"
+    t.index ["installment_connection_id"], name: "index_installment_operations_on_connection_id"
     t.index ["operation_id"], name: "index_connect_installment_operations_on_operation_id", unique: true
     t.index ["payment_session_id"], name: "index_connect_installment_operations_on_payment_session_id", unique: true
   end
@@ -136,10 +136,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.boolean "test_buyer", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["connect_installment_operation_id"], name: "index_installment_requests_on_operation_id"
     t.index ["order_id"], name: "index_connect_installment_requests_on_order_id"
     t.index ["seller_site_id", "key"], name: "index_connect_installment_requests_on_seller_site_id_and_key", unique: true
     t.index ["token"], name: "index_connect_installment_requests_on_token", unique: true
-    t.index ["connect_installment_operation_id"], name: "index_installment_requests_on_operation_id"
   end
 
   create_table "connect_seller_api_keys", force: :cascade do |t|

@@ -82,7 +82,7 @@ module ConnectMarket
       )
     end
 
-    # Returns to the seller's team page of the panel. The installment card is not in the panel yet.
+    # Returns to the seller's team page of the panel.
     def redirect_to_panel(seller, outcome)
       store = seller&.store || Spree::Store.default
       page = seller ? "/#{seller.prefixed_id}/settings/team" : ''

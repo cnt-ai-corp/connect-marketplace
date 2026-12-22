@@ -20,6 +20,11 @@ module ConnectMarket
       def approved? = status == 'approved'
 
       def usable? = approved? && enabled? && merchant_id.present?
+
+      # A test shop must not show to everybody, even when the audience is live.
+      def test_connection_for_live_audience?
+        Audience.current_mode == 'live' && current_connection.present? && !current_connection.live?
+      end
     end
   end
 end

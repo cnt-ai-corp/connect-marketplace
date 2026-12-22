@@ -11,7 +11,7 @@ en:
         not_found: Installment not found.
         not_confirmed: The installment is not confirmed yet.
         whole_only: An installment purchase can only be refunded in full.
-        cancel_forbidden: "The installment can no longer be canceled: the contract is signed."
+        cancel_forbidden: 'The installment can no longer be canceled: the contract is signed.'
         cancel_unavailable: Installments are not available right now. Try again later.
         cancel_pending: The installment is being canceled right now. Place the order again later.
         check_unavailable: Could not check the installment. Try again in a minute.

@@ -68,6 +68,16 @@ RSpec.describe ConnectMarket::Installments::HttpClient do
         described_class.new(api_url: 'http://installments.test', platform_id: 'p', platform_secret: 's')
       end.to raise_error(ArgumentError)
     end
+
+    ['http://installments.test', 'https://', 'not a url'].each do |bad_address|
+      it "returns nil and logs once without the value for a bad address (#{bad_address.split(':').first})" do
+        with_env('CONNECT_INSTALLMENTS_API_URL' => bad_address, 'CONNECT_INSTALLMENTS_PLATFORM_ID' => 'p',
+                 'CONNECT_INSTALLMENTS_PLATFORM_SECRET' => 's') do
+          expect(Rails.logger).to receive(:error).with('installments are not configured: bad API address').once
+          expect(described_class.from_env).to be_nil
+        end
+      end
+    end
   end
 
   describe '#create' do

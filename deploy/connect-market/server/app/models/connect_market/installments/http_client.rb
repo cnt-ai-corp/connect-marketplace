@@ -24,13 +24,18 @@ module ConnectMarket
         IOError, OpenSSL::SSL::SSLError, Timeout::Error
       ].freeze
 
-      # Nil unless all three settings are present.
+      # Nil unless all three settings are present and the address is usable.
+      # A bad address must not stop the marketplace from booting, so it is
+      # logged without the value: the value may be a secret typed by mistake.
       def self.from_env
         return unless ENV_KEYS.all? { |key| ENV[key].present? }
 
         new(api_url: ENV.fetch('CONNECT_INSTALLMENTS_API_URL'),
             platform_id: ENV.fetch('CONNECT_INSTALLMENTS_PLATFORM_ID'),
             platform_secret: ENV.fetch('CONNECT_INSTALLMENTS_PLATFORM_SECRET'))
+      rescue ArgumentError, URI::Error
+        Rails.logger.error('installments are not configured: bad API address')
+        nil
       end
 
       def initialize(api_url:, platform_id:, platform_secret:)
