@@ -42,7 +42,7 @@
 
 ## Готово, когда
 - спеки `spec/models/connect_market/installments` → `0 failures`
-- проверка типов и тесты панели продавца → exit 0
+- каждый файл `deploy/connect-market/dashboard-brand/locales/*.json` читается `node -e "JSON.parse(...)"`, в diff каждого ровно одна изменённая строка
 - `git status --porcelain` показывает только файлы зоны
 
 ## Отчёт
