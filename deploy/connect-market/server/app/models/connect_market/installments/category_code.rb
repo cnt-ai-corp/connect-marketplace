@@ -23,7 +23,7 @@ module ConnectMarket
 
       # A category without its own code takes its nearest ancestor's.
       def self.nearest_code(category)
-        ids = category.self_and_ancestors.order(lft: :desc).pluck(:id)
+        ids = category.self_and_ancestors.reorder(lft: :desc).pluck(:id)
         codes = where(category_id: ids).pluck(:category_id, :code).to_h
         ids.filter_map { |id| codes[id] }.first
       end

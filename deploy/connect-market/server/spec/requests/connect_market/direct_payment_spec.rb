@@ -22,8 +22,12 @@ RSpec.describe 'Paying the seller directly' do
     create(:delivery_method) if Spree::DeliveryMethod.none?
   end
 
+  # The product sells from its own seller's stock, so that seller needs a location with stock.
   def add_item(cart, item_seller)
     item_product = create(:product, store: store, seller: item_seller, price: 12)
+    location = Spree::StockLocation.find_by(seller: item_seller) ||
+               create(:stock_location, seller: item_seller, default: true, backorderable_default: false)
+    location.stock_level_or_create(item_product.default_variant).adjust_count_on_hand(10)
     create(:line_item, order: cart, variant: item_product.default_variant, quantity: 1)
     cart.reload
   end

@@ -22,7 +22,9 @@ RSpec.describe ConnectMarket::PaidToSeller do
   end
 
   it 'is true when a valid payment uses a method that is paid to the seller' do
-    create(:payment, order: order, payment_method: direct_method, amount: order.total)
+    product = create(:product, store: store, seller: seller, price: 12)
+    create(:line_item, order: order, variant: product.default_variant, quantity: 1)
+    create(:payment, order: order, payment_method: direct_method, amount: order.total, source: nil)
 
     expect(described_class.order?(order.reload)).to be(true)
   end
