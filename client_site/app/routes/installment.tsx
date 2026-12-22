@@ -210,7 +210,7 @@ export default function Installment() {
       <div className="mt-6 md:grid md:grid-cols-[1fr_400px] md:items-start md:gap-8">
         <div className="flex flex-col gap-6">
           <fieldset className="flex flex-col gap-3">
-            <legend className="font-display text-xl font-semibold tracking-[-0.04em]">
+            <legend className="mb-3 font-display text-xl font-semibold tracking-[-0.04em]">
               Рассрочка
             </legend>
             {programs.map((item) => (

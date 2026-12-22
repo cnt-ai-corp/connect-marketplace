@@ -87,9 +87,11 @@ function outcome(view: ResultView, siteUrl: string): ReactNode {
       <>
         <h1 className="sr-only">Рассрочка</h1>
         <InstallmentDeclined state="closed" />
-        <a href="/cart" className="mt-6 inline-block rounded-full bg-ink px-6 py-3 text-white">
-          Вернуться в корзину
-        </a>
+        <div className="mt-6 text-center">
+          <a href="/cart" className="inline-block rounded-full bg-ink px-6 py-3 text-white">
+            Вернуться в корзину
+          </a>
+        </div>
       </>
     )
   }
@@ -149,7 +151,7 @@ export default function InstallmentResultPage() {
 
   return (
     <section className="mx-auto max-w-2xl px-4 pt-16 pb-24">
-      {outcome(view, config.siteUrl)}
+      <div className="mx-auto max-w-[560px]">{outcome(view, config.siteUrl)}</div>
       <div className="mx-auto mt-10 max-w-sm">
         <ChatLinks config={config} message={CHAT_MESSAGE} />
       </div>
