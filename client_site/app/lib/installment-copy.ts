@@ -50,12 +50,23 @@ const UNFINISHED_COPY: Copy = {
   text: 'Продолжите, чтобы закончить покупку.',
 }
 
+// The contract was completed and later returned: the buyer gets the money back through the partner.
+function returnedCopy(state: InstallmentState): Copy {
+  return {
+    title: 'Возврат оформлен',
+    text: state.order_number
+      ? `Номер заказа: ${state.order_number}. Уплаченное вам возвращает партнёр рассрочки.`
+      : 'Уплаченное вам возвращает партнёр рассрочки.',
+  }
+}
+
 // A status this site does not know yet is shown as «checking», never as an error.
 export function resultCopy(view: ResultView): Copy {
   if (view === null) return NOT_FOUND_COPY
   const state = view as InstallmentState
   if (state.status === 'declined' && state.expired === true) return EXPIRED_COPY
   if (state.status === 'finishing' && state.awaiting_customer === true) return UNFINISHED_COPY
+  if (state.status === 'completed' && state.returned === true) return returnedCopy(state)
   const known = Object.hasOwn(COPY, view.status) ? view.status : 'checking'
   return COPY[known](state)
 }

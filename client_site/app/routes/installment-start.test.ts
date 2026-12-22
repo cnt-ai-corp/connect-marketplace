@@ -125,6 +125,39 @@ describe('POST /installment/start', () => {
     })
   })
 
+  it('says a QR code exists for a secure QR address, and never sends the address', async () => {
+    const qrUrl = 'https://gateway.test/qr/abc'
+    marketplace(() =>
+      Response.json({
+        data: {
+          token: TOKEN,
+          redirect_url: REDIRECT,
+          status: 'open',
+          qr_url: qrUrl,
+        },
+      }),
+    )
+    const text = await (await action(post(BODY))).text()
+
+    expect(JSON.parse(text)).toEqual({ redirectUrl: REDIRECT, qr: true })
+    expect(text).not.toContain(qrUrl)
+    expect(text).not.toContain('/qr/abc')
+  })
+
+  it.each([
+    ['a null address', null],
+    ['no address', undefined],
+    ['an http address', 'http://gateway.test/qr/abc'],
+  ])('leaves the QR flag out for %s', async (_, qrUrl) => {
+    marketplace(() =>
+      Response.json({ data: { token: TOKEN, redirect_url: REDIRECT, qr_url: qrUrl } }),
+    )
+    const text = await (await action(post(BODY))).text()
+
+    expect(JSON.parse(text)).toEqual({ redirectUrl: REDIRECT })
+    expect(text).not.toContain('qr')
+  })
+
   it('answers with the redirect only, and puts the token in an HttpOnly cookie', async () => {
     marketplace(created)
     const response = await action(post(BODY))

@@ -100,5 +100,10 @@ export async function action({ request }: ActionFunctionArgs) {
     return json({ redirectUrl: '/installment/result' }, 200, cookie)
   if (!isSecureUrl(started.redirectUrl)) return json({ error: 'bad_redirect' }, 502)
 
-  return json({ redirectUrl: started.redirectUrl }, 200, cookie)
+  // The browser only learns that a QR code exists; the address stays on the server.
+  return json(
+    { redirectUrl: started.redirectUrl, ...(started.qr ? { qr: true } : {}) },
+    200,
+    cookie,
+  )
 }

@@ -61,7 +61,7 @@ describe('GET /installment/status', () => {
     expect(text).not.toContain(TOKEN)
   })
 
-  it('never answers a QR link, even when the marketplace sends one', async () => {
+  it('answers the QR address for the result page, and drops fields this site does not show', async () => {
     marketplace(
       () =>
         new Response(
@@ -74,15 +74,30 @@ describe('GET /installment/status', () => {
               awaiting_customer: true,
               continue_url: 'https://pay.example.test/installment/1',
               qr_url: 'https://pay.example.test/qr/1',
+              partner_note: 'not shown',
             },
           }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),
     )
     const text = await (await loader(get(`installment=${TOKEN}`))).text()
-    expect(text).toContain('awaiting_customer')
-    expect(text).not.toContain('qr_url')
-    expect(text).not.toContain('/qr/1')
+    expect(JSON.parse(text).qr_url).toBe('https://pay.example.test/qr/1')
+    expect(text).not.toContain('partner_note')
+    expect(text).not.toContain(TOKEN)
+  })
+
+  it('answers the returned flag for a returned contract', async () => {
+    marketplace(
+      () =>
+        new Response(
+          JSON.stringify({
+            data: { status: 'completed', order_number: 'R-1042', returned: true },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    )
+    const text = await (await loader(get(`installment=${TOKEN}`))).text()
+    expect(JSON.parse(text).returned).toBe(true)
   })
 
   it('answers 404 when the marketplace does not know the token', async () => {

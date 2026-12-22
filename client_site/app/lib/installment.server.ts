@@ -27,6 +27,8 @@ export interface InstallmentState {
   summary?: unknown
   expired?: boolean
   awaiting_customer?: boolean
+  qr_url?: string | null
+  returned?: boolean
 }
 
 export interface InstallmentStart {
@@ -41,8 +43,9 @@ const PROGRAMS_TIMEOUT_MS = 4_000
 
 // `pending` means the marketplace is still creating the request for this key: the browser asks again.
 // `status` is the marketplace's state of the contract; null when an older marketplace does not send it.
+// `qr` is true only when the marketplace sent a secure QR address. The address itself never leaves the server here.
 export type StartResult =
-  | { kind: 'started'; token: string; redirectUrl: string; status: string | null }
+  | { kind: 'started'; token: string; redirectUrl: string; status: string | null; qr: boolean }
   | { kind: 'pending' }
 
 interface AvailabilityResponse {
@@ -50,7 +53,7 @@ interface AvailabilityResponse {
 }
 
 interface StartResponse {
-  data?: { token: string; redirect_url: string; status?: string | null }
+  data?: { token: string; redirect_url: string; status?: string | null; qr_url?: string | null }
 }
 
 interface ProgramsResponse {
@@ -134,6 +137,7 @@ export async function startInstallment(
     token: response.data.token,
     redirectUrl: response.data.redirect_url,
     status: response.data.status ?? null,
+    qr: typeof response.data.qr_url === 'string' && isSecureUrl(response.data.qr_url),
   }
 }
 
@@ -167,7 +171,8 @@ export async function installmentPrograms(
   }
 }
 
-// Copies only the fields this site shows, so a field the marketplace adds (such as a QR link) never reaches the browser.
+// Copies only the fields this site shows; a field the marketplace adds later never reaches the browser.
+// qr_url is copied because the result page draws the code from it; it never goes into an address, a log or storage.
 function stateFrom(data: InstallmentState): InstallmentState {
   const {
     status,
@@ -178,6 +183,8 @@ function stateFrom(data: InstallmentState): InstallmentState {
     summary,
     expired,
     awaiting_customer,
+    qr_url,
+    returned,
   } = data
   return {
     status,
@@ -188,6 +195,8 @@ function stateFrom(data: InstallmentState): InstallmentState {
     summary,
     expired,
     awaiting_customer,
+    qr_url,
+    returned,
   }
 }
 

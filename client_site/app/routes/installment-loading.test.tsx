@@ -108,6 +108,7 @@ describe('installment page while it waits', () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.clearAllMocks()
+    Reflect.deleteProperty(window, 'matchMedia')
   })
 
   it('shows the loading text after 1 s and the slow text with retry after 6 s; retry starts again', async () => {
@@ -155,7 +156,7 @@ describe('installment page while it waits', () => {
 
   it('links to the received address when the page is still open after 6 s', async () => {
     vi.mocked(loadPrograms).mockResolvedValue(programs)
-    vi.mocked(startUntilKnown).mockResolvedValue({ kind: 'redirect', url: PAGE_URL })
+    vi.mocked(startUntilKnown).mockResolvedValue({ kind: 'redirect', url: PAGE_URL, qr: false })
     await render()
     await act(async () => submit())
     await wait(5999)
@@ -168,7 +169,7 @@ describe('installment page while it waits', () => {
 
   it('hides the link and enables the submit button after a page is restored from the cache', async () => {
     vi.mocked(loadPrograms).mockResolvedValue(programs)
-    vi.mocked(startUntilKnown).mockResolvedValue({ kind: 'redirect', url: PAGE_URL })
+    vi.mocked(startUntilKnown).mockResolvedValue({ kind: 'redirect', url: PAGE_URL, qr: false })
     await render()
     await act(async () => submit())
     await wait(6000)
@@ -199,6 +200,24 @@ describe('installment page while it waits', () => {
     })
     expect(text()).toContain('Три платежа')
     expect(headings()).toHaveLength(1)
+  })
+
+  it.each([
+    { device: 'computer with a QR code', desktop: true, qr: true, target: '/installment/result' },
+    { device: 'phone with a QR code', desktop: false, qr: true, target: PAGE_URL },
+    { device: 'computer without a QR code', desktop: true, qr: false, target: PAGE_URL },
+  ])('opens $target for a $device', async ({ desktop, qr, target }) => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: () => ({ matches: desktop }),
+    })
+    vi.mocked(loadPrograms).mockResolvedValue(programs)
+    vi.mocked(startUntilKnown).mockResolvedValue({ kind: 'redirect', url: PAGE_URL, qr })
+    await render()
+    await act(async () => submit())
+    await wait(6000)
+    expect(assign).toHaveBeenCalledWith(target)
+    expect(container.querySelector(`a[href="${target}"]`)).not.toBeNull()
   })
 
   it('renders the same heading on the server, before the browser mounts', () => {

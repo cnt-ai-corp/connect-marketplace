@@ -1,4 +1,8 @@
-import { InstallmentDeclined, InstallmentResult } from '@cnt-ai/connect-installments'
+import {
+  InstallmentDeclined,
+  InstallmentQrBlock,
+  InstallmentResult,
+} from '@cnt-ai/connect-installments'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { MetaDescriptor } from 'react-router'
 import { useLoaderData, useRouteLoaderData } from 'react-router'
@@ -53,12 +57,28 @@ export function meta({ matches }: Route.MetaArgs): MetaDescriptor[] {
   })
 }
 
+// The code is drawn only while the buyer must sign on the phone. The block and the notice below both read this.
+function qrAddress(view: ResultView): string | null {
+  if (view === null) return null
+  const state = view as InstallmentState
+  const signing =
+    state.status === 'waiting' || (state.status === 'finishing' && state.awaiting_customer === true)
+  return signing ? httpsUrl(state.qr_url) : null
+}
+
+interface Live {
+  failed: boolean
+  refresh: () => void
+}
+
 // Chooses the block for the state. Nothing here offers a payment button.
-function outcome(view: ResultView, siteUrl: string): ReactNode {
+function outcome(view: ResultView, siteUrl: string, live: Live): ReactNode {
   if (view === null) return <ResultCard {...resultCopy(view)} />
   const copy = resultCopy(view)
 
   if (view.status === 'completed') {
+    // A returned contract is shown before the schedule: the schedule no longer applies.
+    if (view.returned === true) return <ResultCard {...copy} />
     const summary = toSummary(view.summary)
     if (summary && view.order_number) {
       return (
@@ -75,6 +95,23 @@ function outcome(view: ResultView, siteUrl: string): ReactNode {
     return <ResultCard {...copy} orderNumber={view.order_number} />
   }
 
+  const state = view as InstallmentState
+  const qrUrl = qrAddress(view)
+  if (qrUrl) {
+    return (
+      <>
+        <h1 className="sr-only">Рассрочка</h1>
+        <InstallmentQrBlock
+          state={state.status === 'waiting' ? 'waiting' : 'processing'}
+          offline={live.failed}
+          qrUrl={qrUrl}
+          pageUrl={httpsUrl(state.continue_url) ?? undefined}
+          onRefresh={live.refresh}
+        />
+      </>
+    )
+  }
+
   if (view.status === 'waiting') {
     const continueUrl = httpsUrl(view.continue_url)
     if (continueUrl) {
@@ -87,8 +124,6 @@ function outcome(view: ResultView, siteUrl: string): ReactNode {
     }
     return <ResultCard {...copy} />
   }
-
-  const state = view as InstallmentState
 
   if (state.status === 'declined' && state.expired === true) {
     return (
@@ -154,6 +189,7 @@ export default function InstallmentResultPage() {
   const openedAt = useRef(Date.now())
   const checkNow = useRef<() => void>(() => {})
   const active = view !== null && !isFinished(view)
+  const showQr = qrAddress(view) !== null
 
   // Checks the cookie-based status every 5 seconds for two minutes, then every 15 seconds for eight more, then stops.
   // A check is also made when the tab becomes visible again and when the buyer presses the button.
@@ -221,10 +257,13 @@ export default function InstallmentResultPage() {
   return (
     <section className="mx-auto max-w-2xl px-4 pt-16 pb-24">
       <div className="mx-auto max-w-[560px]">
-        {outcome(view, config.siteUrl)}
-        {active && (slow || failed) && (
+        {outcome(view, config.siteUrl, { failed, refresh: () => checkNow.current() })}
+        {/* With the code on screen, the block shows «Нет связи» itself, so only a slow check gets a notice. */}
+        {active && (showQr ? !failed && slow : slow || failed) && (
           <div className="mt-6 text-center text-sm text-muted">
-            <p>{failed ? 'Не удалось обновить статус.' : 'Оформление ещё проверяется.'}</p>
+            {!showQr && (
+              <p>{failed ? 'Не удалось обновить статус.' : 'Оформление ещё проверяется.'}</p>
+            )}
             {lastCheckedAt && (
               <p>
                 Последняя проверка:{' '}

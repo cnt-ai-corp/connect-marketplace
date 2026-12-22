@@ -10,7 +10,7 @@ export interface ProgramLine {
 }
 
 export type StartOutcome =
-  | { kind: 'redirect'; url: string }
+  | { kind: 'redirect'; url: string; qr: boolean }
   | { kind: 'refused'; status: 400 | 403 | 422 }
   | { kind: 'unknown' }
   // Another tab has started a newer purchase: this page must not send its old key again.
@@ -65,9 +65,9 @@ export async function startOnce(body: string, fetcher: Fetcher = fetch): Promise
       return { kind: 'refused', status }
     }
     if (status !== 200) return { kind: 'unknown' }
-    const data = (await response.json()) as { redirectUrl?: unknown } | null
+    const data = (await response.json()) as { redirectUrl?: unknown; qr?: unknown } | null
     const url = data?.redirectUrl === RESULT_PATH ? RESULT_PATH : httpsUrl(data?.redirectUrl)
-    return url ? { kind: 'redirect', url } : { kind: 'unknown' }
+    return url ? { kind: 'redirect', url, qr: data?.qr === true } : { kind: 'unknown' }
   } catch {
     return { kind: 'unknown' }
   } finally {

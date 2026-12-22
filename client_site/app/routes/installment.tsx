@@ -4,6 +4,7 @@ import type { MetaDescriptor } from 'react-router'
 import { Link } from 'react-router'
 import { InstallmentSkeleton } from '~/components/installment-skeleton'
 import { useCart } from '~/lib/cart'
+import { isDesktop } from '~/lib/desktop'
 import { formatPrice } from '~/lib/format'
 import { type ContactErrors, checkContact } from '~/lib/installment-form'
 import { currentAttempt, isCurrentAttempt, settleAttempt } from '~/lib/installment-key'
@@ -18,6 +19,7 @@ import type { Route } from './+types/installment'
 type RootData = Awaited<ReturnType<typeof rootLoader>>
 
 const noopSubscribe = () => () => {}
+const RESULT_PATH = '/installment/result'
 
 const START_FAILED = 'Не удалось оформить рассрочку. Попробуйте позже или напишите продавцу.'
 const START_MESSAGES: Record<number, string> = {
@@ -244,8 +246,10 @@ export default function Installment() {
     if (current.signal.aborted) return
     if (outcome.kind === 'redirect') {
       settleAttempt(key)
-      setOpenUrl(outcome.url)
-      window.location.assign(outcome.url)
+      // A computer shows the QR code on the result page; a phone goes to the payment page itself.
+      const target = outcome.qr && isDesktop() ? RESULT_PATH : outcome.url
+      setOpenUrl(target)
+      window.location.assign(target)
       return
     }
     if (outcome.kind === 'superseded') {

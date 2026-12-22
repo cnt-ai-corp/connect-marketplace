@@ -18,9 +18,10 @@ vi.mock('~/lib/installment.server', () => ({
   readInstallmentToken: () => null,
   readPreviewCode: () => null,
 }))
-vi.mock('@cnt-ai/connect-installments', async () => {
+vi.mock('@cnt-ai/connect-installments', async (importOriginal) => {
   const { createElement } = await import('react')
   return {
+    ...(await importOriginal<typeof import('@cnt-ai/connect-installments')>()),
     InstallmentDeclined: ({ state }: { state: string }) =>
       createElement('p', null, `Блок отказа (${state})`),
     InstallmentResult: () => createElement('p', null, 'Итог'),
@@ -28,6 +29,7 @@ vi.mock('@cnt-ai/connect-installments', async () => {
 })
 
 const PAGE_URL = 'https://pay.example.test/installment/1'
+const QR_URL = 'https://pay.example.test/qr/1'
 
 function render(view: Partial<InstallmentState> & { status: InstallmentState['status'] }) {
   loader.view = { order_number: null, total: null, currency: null, ...view }
@@ -86,5 +88,53 @@ describe('installment result page', () => {
     const html = render({ status: 'finishing', continue_url: PAGE_URL })
     expect(html).toContain('Оформление проверяется')
     expect(html).not.toContain('Продолжить')
+  })
+
+  it('draws the QR code while the buyer must sign, and links only to the payment page', () => {
+    const html = render({ status: 'waiting', continue_url: PAGE_URL, qr_url: QR_URL })
+    expect(html).toContain('role="img"')
+    expect(html).toContain('Наведите камеру телефона на код.')
+    expect(html).toContain(`href="${PAGE_URL}"`)
+    expect(html).not.toContain('Блок отказа')
+    expect(html).not.toContain(QR_URL)
+    expect(html).not.toMatch(/href="[^"]*\/qr\//)
+  })
+
+  it('draws the QR code for a finishing contract that waits for the buyer', () => {
+    const html = render({
+      status: 'finishing',
+      awaiting_customer: true,
+      continue_url: PAGE_URL,
+      qr_url: QR_URL,
+    })
+    expect(html).toContain('role="img"')
+    expect(html).toContain('Закрыли страницу на телефоне?')
+    expect(html).not.toContain('Продолжить')
+    expect(html).not.toContain(QR_URL)
+  })
+
+  it('keeps the old waiting block when no QR address came', () => {
+    const html = render({ status: 'waiting', continue_url: PAGE_URL })
+    expect(html).toContain('Блок отказа (open)')
+    expect(html).not.toContain('role="img"')
+  })
+
+  it('draws no QR code for a finishing contract that does not wait for the buyer', () => {
+    const html = render({ status: 'finishing', continue_url: PAGE_URL, qr_url: QR_URL })
+    expect(html).not.toContain('role="img"')
+    expect(html).not.toContain(QR_URL)
+  })
+
+  it('says the contract was returned, with the order number when there is one', () => {
+    const withNumber = render({ status: 'completed', order_number: 'R-1042', returned: true })
+    expect(withNumber).toContain('Возврат оформлен')
+    expect(withNumber).toContain(
+      'Номер заказа: R-1042. Уплаченное вам возвращает партнёр рассрочки.',
+    )
+    expect(withNumber).not.toContain('Заказ оформлен')
+
+    const withoutNumber = render({ status: 'completed', returned: true })
+    expect(withoutNumber).toContain('Уплаченное вам возвращает партнёр рассрочки.')
+    expect(withoutNumber).not.toContain('Номер заказа')
   })
 })

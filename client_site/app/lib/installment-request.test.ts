@@ -29,7 +29,7 @@ afterEach(() => {
 describe('startOnce', () => {
   it('is a redirect for a 200 with an https address', async () => {
     const { fetcher } = fetcherOf(ok)
-    expect(await startOnce(BODY, fetcher)).toEqual({ kind: 'redirect', url: REDIRECT })
+    expect(await startOnce(BODY, fetcher)).toEqual({ kind: 'redirect', url: REDIRECT, qr: false })
   })
 
   it.each([
@@ -59,7 +59,11 @@ describe('startOnce', () => {
 
   it('is a redirect to the result page for a 200 with exactly that path', async () => {
     const { fetcher } = fetcherOf(() => reply(200, { redirectUrl: '/installment/result' }))
-    expect(await startOnce(BODY, fetcher)).toEqual({ kind: 'redirect', url: '/installment/result' })
+    expect(await startOnce(BODY, fetcher)).toEqual({
+      kind: 'redirect',
+      url: '/installment/result',
+      qr: false,
+    })
   })
 
   it.each(['/other', '//evil.example', '/installment/result/extra'])(
@@ -84,7 +88,7 @@ describe('startUntilKnown', () => {
     await vi.advanceTimersByTimeAsync(9_999)
     expect(mock).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(1)
-    expect(await pending).toEqual({ kind: 'redirect', url: REDIRECT })
+    expect(await pending).toEqual({ kind: 'redirect', url: REDIRECT, qr: false })
     expect(mock).toHaveBeenCalledTimes(2)
     expect(onUnknown).toHaveBeenCalledTimes(1)
     const [first, second] = mock.mock.calls as unknown as Array<[string, RequestInit]>
@@ -201,6 +205,7 @@ describe('request timeouts without AbortSignal.timeout', () => {
     expect(await startOnce(BODY, (async () => ok()) as unknown as Fetcher)).toEqual({
       kind: 'redirect',
       url: REDIRECT,
+      qr: false,
     })
     expect(spy).not.toHaveBeenCalled()
   })
