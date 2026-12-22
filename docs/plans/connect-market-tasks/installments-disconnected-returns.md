@@ -21,12 +21,12 @@
 - `deploy/connect-market/server/app/models/connect_market/installments/guard_refund.rb`
 - `deploy/connect-market/server/config/locales/connect_market_installments.{ru,en}.yml`
 - `deploy/connect-market/server/spec/models/connect_market/installments/lifecycle/guards_spec.rb`
-- тексты рассрочки в `packages/seller-dashboard-starter/src/connect-market/`: только `disconnect.confirm_message`
+- `deploy/connect-market/dashboard-brand/locales/*.json`: только ключ `disconnect.confirm_message` рассрочки, все языки
 
 ## Шаги
 1. `guard_refund.rb`: договор найден, состояние не `canceled` и не `returned`, подключение есть и `active?` ложно → отказ с новым ключом `return_disconnected`. Проверка идёт раньше остальных отказов. Подключения нет (`nil`) → поведение прежнее.
 2. `return_disconnected`: «Магазин отключён от рассрочки. Оформите возврат в кабинете рассрочки, здесь статус не обновится.» В en — перевод.
-3. К `disconnect.confirm_message` в каждом языке добавь в конец предложение: «Возвраты по прежним покупкам в рассрочку оформляйте в кабинете рассрочки: здесь их статус обновляться не будет.» Прежний текст не менять.
+3. К `disconnect.confirm_message` рассрочки во всех файлах `deploy/connect-market/dashboard-brand/locales/` на языке файла добавь в конец предложение: «Возвраты по прежним покупкам в рассрочку оформляйте в кабинете рассрочки: здесь их статус обновляться не будет.» Прежний текст не менять.
 
 ## Тесты — написать
 1. Отозванное подключение → отказ с этим текстом, записи возврата нет, обращений к серверу рассрочки нет.
