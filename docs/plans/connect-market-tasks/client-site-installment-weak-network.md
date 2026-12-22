@@ -10,7 +10,7 @@
 - Там же сбой загрузки программ превращается в пустой список, и покупатель читает «Рассрочка сейчас недоступна».
 - `client_site/app/lib/installment.server.ts`, `installmentPrograms`: сбой и тайм-аут дают `[]`.
 - `client_site/app/routes/installment-result.tsx`: опрос молча кончается через 2 минуты, запрос без тайм-аута.
-- `client_site/app/lib/installment-key.ts`: при закрытом хранилище каждый вызов даёт новый ключ.
+- `client_site/app/lib/installment-key.ts`: ключ лежит в `sessionStorage`, поэтому новая вкладка открывает второй договор на ту же покупку. При закрытом хранилище каждый вызов даёт новый ключ.
 - Лимит сайта на `/installment/start` — 10 запросов в минуту с адреса.
 - Тесты: vitest, окружение `node`, только `app/**/*.test.ts`. Библиотеки для рендера React нет и ставить её нельзя, поэтому логика выносится в модули `app/lib`.
 
@@ -35,7 +35,11 @@
 ## Шаги
 1. `installment.server.ts`: `installmentPrograms` возвращает `Promise<unknown[] | null>`. `null`: сеть, тайм-аут 4 с, 429, 5xx, ответ без массива `data`. `[]`: пустой массив от сервера или ошибка со статусом 400–499, кроме 429.
 2. `installment-programs.ts`: при `null` ответ `Response.json({ error: 'unavailable' }, { status: 503, headers: NO-STORE })`, где заголовок тот же `Cache-Control: no-store`. Исправить комментарий над `loader`.
-3. `installment-key.ts`: переменная модуля `memory: Attempt | null`. `attemptKey` пишет в неё всегда. Если чтение хранилища бросило исключение или хранилище пусто, а `memory` есть и `composition` совпадает, вернуть ключ из `memory`. `forgetAttempt` обнуляет `memory`.
+3. `installment-key.ts`: ключ общий для всех вкладок и живёт 30 минут, как открытый договор.
+   - Хранилище по умолчанию у `attemptKey` и `forgetAttempt` — `window.localStorage` вместо `window.sessionStorage`.
+   - В `Attempt` добавить `at: number`. Сигнатура: `attemptKey(composition, storage = window.localStorage, now = Date.now())`. Сохранённый ключ годится, если `composition` совпадает и `now - at < 30 * 60 * 1000`. Запись без `at` не годится. `at` при повторном использовании не обновлять.
+   - Переменная модуля `memory: Attempt | null`: `attemptKey` пишет в неё всегда. Если чтение хранилища бросило исключение, а `memory` годится по тем же правилам, вернуть её ключ. `forgetAttempt` обнуляет `memory`.
+   - Обращение к `window.localStorage` может само бросить исключение, когда хранилище закрыто. Поэтому брать его внутри `try`, а не в значении параметра по умолчанию: параметр сделать `storage?: Storage`.
 4. `installment-request.ts`:
    - `loadPrograms(items, fetcher = fetch): Promise<ProgramView[] | null>`. POST `/installment/programs`, `signal: AbortSignal.timeout(15_000)`. Не 2xx, исключение или `programs` не массив → `null`. Иначе `toPrograms(...)`.
    - `type StartOutcome = { kind: 'redirect'; url: string } | { kind: 'refused'; status: 400 | 403 | 422 } | { kind: 'unknown' }`.
@@ -59,7 +63,7 @@
 ## Тесты — написать
 1. `installmentPrograms`: 503, обрыв, тайм-аут 4 с, 429 → `null`; 422 и пустой массив → `[]`.
 2. Маршрут программ: `null` → 503, `[]` → 200 и пустой список.
-3. `attemptKey` с хранилищем, которое бросает: два вызова с тем же составом дают один ключ, с другим — другой, после `forgetAttempt` — новый.
+3. `attemptKey`: два вызова с одним хранилищем (как две вкладки) дают один ключ; через 30 минут — новый; старая запись без `at` — новый. С хранилищем, которое бросает: два вызова с тем же составом дают один ключ, с другим — другой, после `forgetAttempt` — новый.
 4. `startOnce`: 200 с https → `redirect`; 200 с `http:` или без адреса → `unknown`; 202, 429, 502, 503, исключение → `unknown`; 400, 403, 422 → `refused`.
 5. `startUntilKnown` на поддельных таймерах: 202, затем 200 → `redirect`, тело обоих запросов одинаковое, пауза 10 с; вечные 503 → `unknown`, не больше 12 вызовов; 422 после 503 → `refused`; `abort` во время паузы → новых вызовов нет.
 6. `loadPrograms`: 503, исключение, не массив → `null`; пустой массив → `[]`.
