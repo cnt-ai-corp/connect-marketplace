@@ -22,4 +22,5 @@ WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 USER node
 EXPOSE 3000
+# MARKET_API_URL, MARKET_PUBLISHABLE_KEY and MARKET_SELLER_ID must be set when the container starts.
 CMD ["./node_modules/.bin/react-router-serve", "./build/server/index.js"]

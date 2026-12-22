@@ -1,6 +1,5 @@
 import { type Category, createClient, type Product, type Variant } from '@spree/sdk'
-import { photoPositions } from '~/lib/demo-data.server'
-import { demoFetch } from '~/lib/demo-fetch.server'
+import { createSwrCache } from '~/lib/swr-cache.server'
 import {
   type Catalog,
   type CatalogCategory,
@@ -9,8 +8,8 @@ import {
   SAMPLE_PHOTO_ALT,
 } from '~/lib/types'
 
-const CACHE_MS = 60_000
-let cache: { value: Catalog; expiresAt: number } | null = null
+export const CACHE_FRESH_MS = 30_000
+export const CACHE_RETRY_MS = 10_000
 
 type ProductMedia = NonNullable<Product['media']>[number]
 
@@ -20,27 +19,24 @@ export interface MarketEnv {
   sellerId: string
 }
 
-// The live site needs all three variables; none of them means the demo catalog.
-export function marketMode(): MarketEnv | null {
-  const apiUrl = process.env.MARKET_API_URL ?? ''
-  const publishableKey = process.env.MARKET_PUBLISHABLE_KEY ?? ''
-  const sellerId = process.env.MARKET_SELLER_ID ?? ''
-  const count = [apiUrl, publishableKey, sellerId].filter(Boolean).length
-  if (count === 0) return null
-  if (count < 3) {
-    throw new Error('Set MARKET_API_URL, MARKET_PUBLISHABLE_KEY and MARKET_SELLER_ID together')
+// The site shows only the marketplace's products, so all three variables are required.
+export function marketEnv(): MarketEnv {
+  const apiUrl = (process.env.MARKET_API_URL ?? '').trim()
+  const publishableKey = (process.env.MARKET_PUBLISHABLE_KEY ?? '').trim()
+  const sellerId = (process.env.MARKET_SELLER_ID ?? '').trim()
+  if (!apiUrl || !publishableKey || !sellerId) {
+    throw new Error('Set MARKET_API_URL, MARKET_PUBLISHABLE_KEY and MARKET_SELLER_ID')
   }
   return { apiUrl, publishableKey, sellerId }
 }
 
-export function storeClient(market: MarketEnv | null) {
+export function storeClient(market: MarketEnv) {
   return createClient({
-    baseUrl: market ? market.apiUrl : 'https://demo.invalid',
-    publishableKey: market ? market.publishableKey : 'demo',
+    baseUrl: market.apiUrl,
+    publishableKey: market.publishableKey,
     locale: 'ru',
     currency: 'RUB',
     country: 'RU',
-    ...(market ? {} : { fetch: demoFetch }),
   })
 }
 
@@ -53,10 +49,6 @@ function toMinor(amount: string | null | undefined): number {
 
 function slugOf(permalink: string): string {
   return permalink.split('/').pop() ?? ''
-}
-
-function imageName(url: string): string {
-  return (url.split('/').pop() ?? '').replace(/\.[^.]+$/, '')
 }
 
 function optionValue(variant: Variant, type: 'size' | 'color') {
@@ -80,13 +72,13 @@ function toVariant(variant: Variant, fallbackPriceMinor: number): CatalogVariant
 }
 
 // The API keeps focal points as 0–1 fractions of the image (spree/api media serializer).
-function imagePosition(media: ProductMedia | undefined, image: string): string {
+function imagePosition(media: ProductMedia | undefined): string {
   const x = media?.focal_point_x
   const y = media?.focal_point_y
   if (typeof x === 'number' && typeof y === 'number') {
     return `${Math.round(x * 100)}% ${Math.round(y * 100)}%`
   }
-  return photoPositions[imageName(image)] ?? 'center'
+  return 'center'
 }
 
 function toProduct(product: Product): CatalogProduct {
@@ -109,7 +101,7 @@ function toProduct(product: Product): CatalogProduct {
     categorySlug: category ? slugOf(category.permalink) : '',
     categoryName: category?.name ?? '',
     image,
-    imagePosition: imagePosition(mainMedia, image),
+    imagePosition: imagePosition(mainMedia),
     images: images.length ? images : [image],
     samplePhoto: mainMedia?.alt === SAMPLE_PHOTO_ALT,
     metaTitle: product.meta_title ?? null,
@@ -120,29 +112,35 @@ function toProduct(product: Product): CatalogProduct {
   }
 }
 
-async function loadCatalog(): Promise<Catalog> {
-  const market = marketMode()
-  const client = storeClient(market)
-
-  const rawProducts: Product[] = []
+async function loadProducts(client: ReturnType<typeof storeClient>, sellerId: string) {
+  const products: Product[] = []
   for (let page = 1, pages = 1; page <= pages; page++) {
     const response = await client.products.list({
       page,
       limit: 100,
       expand: ['variants', 'media', 'categories'],
-      ...(market ? { q: { seller_id_eq: market.sellerId } } : {}),
+      q: { seller_id_eq: sellerId },
     })
-    rawProducts.push(...response.data)
+    products.push(...response.data)
     pages = response.meta.pages
   }
+  return products
+}
 
-  const sellerId = market?.sellerId
+async function loadCatalog(): Promise<Catalog> {
+  const market = marketEnv()
+  const client = storeClient(market)
+
+  const [rawProducts, categoriesResponse] = await Promise.all([
+    loadProducts(client, market.sellerId),
+    client.categories.list({ limit: 100 }),
+  ])
+
   const products = rawProducts
-    .filter((product) => !sellerId || product.seller_id === sellerId)
+    .filter((product) => product.seller_id === market.sellerId)
     .map(toProduct)
     .filter((product) => product.priceMinor > 0)
 
-  const categoriesResponse = await client.categories.list({ limit: 100 })
   const categories: CatalogCategory[] = []
   for (const category of categoriesResponse.data) {
     if (category.is_root) continue
@@ -167,15 +165,12 @@ async function loadCatalog(): Promise<Catalog> {
   return { products, categories }
 }
 
-export async function getCatalog(): Promise<Catalog> {
-  const now = Date.now()
-  if (cache && cache.expiresAt > now) return cache.value
-  try {
-    const value = await loadCatalog()
-    cache = { value, expiresAt: now + CACHE_MS }
-    return value
-  } catch (error) {
-    if (cache) return cache.value
-    throw error
-  }
+const catalogCache = createSwrCache<Catalog>({
+  load: loadCatalog,
+  freshMs: CACHE_FRESH_MS,
+  retryMs: CACHE_RETRY_MS,
+})
+
+export function getCatalog(): Promise<Catalog> {
+  return catalogCache.get()
 }

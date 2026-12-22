@@ -3,7 +3,7 @@ import { pageMeta, productJsonLd } from '~/lib/seo'
 import type { CatalogProduct } from '~/lib/types'
 
 const product: CatalogProduct = {
-  id: 'prod_demo_1',
+  id: 'prod_1',
   slug: 'pukhovik',
   name: 'Пуховик',
   description: 'Лёгкий пуховик.',

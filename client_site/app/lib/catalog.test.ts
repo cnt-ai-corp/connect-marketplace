@@ -1,58 +1,5 @@
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { getCatalog } from '~/lib/catalog.server'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatPrice } from '~/lib/format'
-
-beforeAll(() => {
-  delete process.env.MARKET_API_URL
-  delete process.env.MARKET_PUBLISHABLE_KEY
-  delete process.env.MARKET_SELLER_ID
-})
-
-describe('getCatalog without env (demo fixtures)', () => {
-  it('returns 20 products in 5 categories', async () => {
-    const catalog = await getCatalog()
-    expect(catalog.products).toHaveLength(20)
-    expect(catalog.categories).toHaveLength(5)
-  })
-
-  it('gives every product variants, a photo and a positive price with unique slugs', async () => {
-    const { products } = await getCatalog()
-    for (const product of products) {
-      expect(product.variants.length).toBeGreaterThan(0)
-      expect(product.image).not.toBe('')
-      expect(product.priceMinor).toBeGreaterThan(0)
-    }
-    expect(new Set(products.map((p) => p.slug)).size).toBe(products.length)
-  })
-
-  it('shows colors and sizes by their label, never by the internal name', async () => {
-    const { products } = await getCatalog()
-    const variants = products.flatMap((product) => product.variants)
-    for (const variant of variants) {
-      expect(variant.color.startsWith('color-')).toBe(false)
-    }
-    const fleece = products.find((product) => product.name === 'Флисовая куртка на молнии')
-    expect(fleece?.variants.some((variant) => variant.color === 'Серый')).toBe(true)
-    expect(variants.some((variant) => variant.size === 'L')).toBe(true)
-  })
-
-  it('has a file in public for every image', async () => {
-    const { products } = await getCatalog()
-    const publicDir = join(process.cwd(), 'public')
-    for (const product of products) {
-      for (const image of product.images) {
-        expect(existsSync(join(publicDir, image))).toBe(true)
-      }
-    }
-  })
-
-  it('marks every demo photo as a sample photo', async () => {
-    const { products } = await getCatalog()
-    expect(products.every((product) => product.samplePhoto)).toBe(true)
-  })
-})
 
 const SELLER = 'sel_test'
 const PAGE = {
@@ -117,6 +64,86 @@ function setMarketEnv() {
   vi.stubEnv('MARKET_SELLER_ID', SELLER)
 }
 
+describe('getCatalog from a small marketplace fixture', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it('lists the categories that have products and drops empty and root ones', async () => {
+    setMarketEnv()
+    stubMarket(
+      () => [apiProduct('a', SELLER), apiProduct('b', SELLER)],
+      [
+        { name: 'Куртки', permalink: 'root-code/jackets', is_root: false },
+        { name: 'Пусто', permalink: 'root-code/empty', is_root: false },
+        { name: 'Корень', permalink: 'root-code', is_root: true },
+      ],
+    )
+    const catalog = await freshCatalog()
+    expect(catalog.categories.map((category) => category.slug)).toEqual(['jackets'])
+    expect(catalog.categories[0].count).toBe(2)
+  })
+
+  it('gives every product variants, a photo and a positive price, and drops a free one', async () => {
+    setMarketEnv()
+    stubMarket(() => [
+      apiProduct('a', SELLER),
+      apiProduct('b', SELLER),
+      apiProduct('free', SELLER, { price: { amount: '0.00' } }),
+    ])
+    const { products } = await freshCatalog()
+    expect(products.map((product) => product.slug)).toEqual(['a', 'b'])
+    for (const product of products) {
+      expect(product.variants.length).toBeGreaterThan(0)
+      expect(product.priceMinor).toBe(150000)
+    }
+    expect(new Set(products.map((p) => p.slug)).size).toBe(products.length)
+  })
+
+  it('shows colors and sizes by their label, never by the internal name', async () => {
+    setMarketEnv()
+    const variant = {
+      id: 'v1',
+      in_stock: true,
+      price: { amount: '1500.00' },
+      option_values: [
+        { name: 'l', label: 'L', option_type_name: 'size' },
+        { name: 'color-1', label: 'Серый', color_code: '#888888', option_type_name: 'color' },
+      ],
+    }
+    stubMarket(() => [apiProduct('fleece', SELLER, { variants: [variant] })])
+    const { products } = await freshCatalog()
+    const [shown] = products[0].variants
+    expect(shown.color).toBe('Серый')
+    expect(shown.colorCode).toBe('#888888')
+    expect(shown.size).toBe('L')
+  })
+
+  it('keeps the photo addresses the API gives, with the main photo first', async () => {
+    setMarketEnv()
+    const main = { id: 'm1', alt: 'Наше', large_url: 'https://cdn.market.test/main.webp' }
+    const side = { id: 'm2', alt: 'Наше', large_url: 'https://cdn.market.test/side.webp' }
+    stubMarket(() => [apiProduct('photos', SELLER, { primary_media: main, media: [side, main] })])
+    const [product] = (await freshCatalog()).products
+    expect(product.image).toBe('https://cdn.market.test/main.webp')
+    expect(product.images).toEqual([
+      'https://cdn.market.test/side.webp',
+      'https://cdn.market.test/main.webp',
+    ])
+  })
+
+  it('falls back to the thumbnail when the product has no photos', async () => {
+    setMarketEnv()
+    stubMarket(() => [
+      apiProduct('bare', SELLER, { thumbnail_url: 'https://cdn.market.test/thumb.webp' }),
+    ])
+    const [product] = (await freshCatalog()).products
+    expect(product.image).toBe('https://cdn.market.test/thumb.webp')
+    expect(product.images).toEqual(['https://cdn.market.test/thumb.webp'])
+  })
+})
+
 describe('getCatalog in live mode', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
@@ -131,8 +158,10 @@ describe('getCatalog in live mode', () => {
       apiProduct('theirs', 'sel_other'),
     ])
     const catalog = await freshCatalog()
-    const requested = decodeURIComponent(String(fetchMock.mock.calls[0][0]))
-    expect(requested).toContain('q[seller_id_eq]=sel_test')
+    const productCall = fetchMock.mock.calls
+      .map(([input]) => decodeURIComponent(String(input)))
+      .find((url) => url.includes('/products'))
+    expect(productCall).toContain('q[seller_id_eq]=sel_test')
     expect(catalog.products.map((product) => product.slug)).toEqual(['mine'])
   })
 
@@ -145,13 +174,13 @@ describe('getCatalog in live mode', () => {
     expect(catalog.products[0].categoryName).toBe('')
   })
 
-  it('throws when only some of the three variables are set', async () => {
+  it('throws when a marketplace variable is missing', async () => {
     vi.stubEnv('MARKET_API_URL', 'https://market.test')
     vi.stubEnv('MARKET_PUBLISHABLE_KEY', '')
     vi.stubEnv('MARKET_SELLER_ID', '')
     stubMarket(() => [])
     await expect(freshCatalog()).rejects.toThrow(
-      'Set MARKET_API_URL, MARKET_PUBLISHABLE_KEY and MARKET_SELLER_ID together',
+      'Set MARKET_API_URL, MARKET_PUBLISHABLE_KEY and MARKET_SELLER_ID',
     )
   })
 
@@ -175,6 +204,7 @@ describe('getCatalog in live mode', () => {
     expect(sampleProduct?.samplePhoto).toBe(true)
     expect(sampleProduct?.imagePosition).toBe('25% 80%')
     expect(ownProduct?.samplePhoto).toBe(false)
+    expect(ownProduct?.imagePosition).toBe('center')
   })
 
   it('takes the SEO texts from the API and leaves them null when absent', async () => {
@@ -205,7 +235,7 @@ describe('getCatalog in live mode', () => {
     expect(catalog.categories[0].description).toBe('Про куртки')
   })
 
-  it('removes a product that the API no longer returns once the cache expires', async () => {
+  it('serves the old list at once after the cache goes stale, then shows the new one', async () => {
     setMarketEnv()
     vi.useFakeTimers({ toFake: ['Date'] })
     let items = [apiProduct('stays', SELLER), apiProduct('goes', SELLER)]
@@ -215,9 +245,12 @@ describe('getCatalog in live mode', () => {
     expect((await load()).products).toHaveLength(2)
 
     items = [apiProduct('stays', SELLER)]
-    vi.setSystemTime(Date.now() + 61_000)
-    const after = await load()
-    expect(after.products.map((product) => product.slug)).toEqual(['stays'])
+    vi.setSystemTime(Date.now() + 31_000)
+    expect((await load()).products).toHaveLength(2)
+    await vi.waitFor(async () => {
+      const after = await load()
+      expect(after.products.map((product) => product.slug)).toEqual(['stays'])
+    })
   })
 })
 
