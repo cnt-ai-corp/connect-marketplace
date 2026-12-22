@@ -9,6 +9,7 @@ import {
 import type { CartLine } from '~/lib/types'
 
 const SITE = 'https://movlaev.ru'
+const REF = 'M-A2B3C4'
 
 const sweater: CartLine = {
   variantId: 'var_1',
@@ -34,10 +35,12 @@ const scarf: CartLine = {
 
 describe('buildOrderMessage', () => {
   it('writes the full order text for one line with quantity 2', () => {
-    const text = buildOrderMessage([sweater], SITE)
+    const text = buildOrderMessage([sweater], SITE, REF)
     expect(text).toBe(
       [
         'Здравствуйте! Хочу заказать:',
+        '',
+        'Код заказа: M-A2B3C4',
         '',
         '1. Свитшот серый',
         'Размер L, цвет Серый',
@@ -50,7 +53,7 @@ describe('buildOrderMessage', () => {
   })
 
   it('numbers lines and skips empty size and colour', () => {
-    const text = buildOrderMessage([sweater, scarf], SITE)
+    const text = buildOrderMessage([sweater, scarf], SITE, REF)
     expect(text).toContain(
       '2. Шарф & #1 + тёплый\n1 шт. × 1\u00a0200\u00a0₽ = 1\u00a0200\u00a0₽\nhttps://movlaev.ru/product/sharf',
     )
@@ -58,7 +61,7 @@ describe('buildOrderMessage', () => {
   })
 
   it('uses the singular form for one item', () => {
-    expect(buildOrderMessage([scarf], SITE)).toContain('Итого: 1 товар на 1\u00a0200\u00a0₽')
+    expect(buildOrderMessage([scarf], SITE, REF)).toContain('Итого: 1 товар на 1\u00a0200\u00a0₽')
   })
 })
 
@@ -113,23 +116,33 @@ function makeLines(count: number): CartLine[] {
 
 describe('telegramOrder', () => {
   it('sends the full order when it fits', () => {
-    const result = telegramOrder([sweater], SITE)
-    expect(result).toEqual({ text: buildOrderMessage([sweater], SITE), needsPaste: false })
+    const result = telegramOrder([sweater], SITE, REF)
+    expect(result).toEqual({ text: buildOrderMessage([sweater], SITE, REF), needsPaste: false })
     expect(encodeURIComponent(result.text).length).toBeLessThanOrEqual(TELEGRAM_TEXT_LIMIT)
   })
 
   it('sends a short list with every product when the full order is too long', () => {
     const lines = makeLines(12)
-    const result = telegramOrder(lines, SITE)
+    const result = telegramOrder(lines, SITE, REF)
     expect(result.needsPaste).toBe(false)
-    expect(result.text).not.toBe(buildOrderMessage(lines, SITE))
+    expect(result.text).not.toBe(buildOrderMessage(lines, SITE, REF))
     for (const line of lines) expect(result.text).toContain(`${line.name}, L, Серый — 2 шт.`)
     expect(encodeURIComponent(result.text).length).toBeLessThanOrEqual(TELEGRAM_TEXT_LIMIT)
   })
 
   it('asks to paste the list when even the short order is too long', () => {
-    const result = telegramOrder(makeLines(60), SITE)
+    const result = telegramOrder(makeLines(60), SITE, REF)
     expect(result.needsPaste).toBe(true)
     expect(encodeURIComponent(result.text).length).toBeLessThanOrEqual(TELEGRAM_TEXT_LIMIT)
+  })
+
+  it('puts the order code in all three texts, right after the greeting', () => {
+    const full = telegramOrder([sweater], SITE, REF).text
+    const short = telegramOrder(makeLines(12), SITE, REF).text
+    const paste = telegramOrder(makeLines(60), SITE, REF).text
+    for (const text of [full, short, paste]) {
+      expect(text.split('\n\n')[1]).toBe(`Код заказа: ${REF}`)
+    }
+    expect(paste.startsWith('Здравствуйте! Хочу сделать заказ')).toBe(true)
   })
 })

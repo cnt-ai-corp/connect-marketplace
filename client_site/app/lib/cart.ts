@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import type { CartLine } from '~/lib/types'
 
-const KEY = 'movlaev-cart-v1'
+const KEY = 'movlaev-cart-v2'
+// Old carts may hold product ids that no longer exist, so they are dropped, not migrated.
+const OLD_KEY = 'movlaev-cart-v1'
 const MAX_QUANTITY = 99
 const EMPTY: CartLine[] = []
 
@@ -27,6 +29,7 @@ function isCartLine(value: unknown): value is CartLine {
 
 function read(): CartLine[] {
   try {
+    window.localStorage.removeItem(OLD_KEY)
     const raw = window.localStorage.getItem(KEY)
     if (!raw) return EMPTY
     const parsed: unknown = JSON.parse(raw)

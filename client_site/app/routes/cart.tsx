@@ -5,6 +5,7 @@ import { TelegramIcon, WhatsAppIcon } from '~/components/messenger-icons'
 import { useCart } from '~/lib/cart'
 import { formatPrice } from '~/lib/format'
 import { buildOrderMessage, telegramLink, telegramOrder, whatsappLink } from '~/lib/order-message'
+import { orderReference } from '~/lib/order-reference'
 import { pageMeta } from '~/lib/seo'
 import type { loader as rootLoader } from '~/root'
 import type { Route } from './+types/cart'
@@ -53,13 +54,34 @@ export default function Cart() {
     )
   }
 
-  const message = buildOrderMessage(cart.lines, config.siteUrl)
+  const reference = orderReference(cart.lines)
+  const message = buildOrderMessage(cart.lines, config.siteUrl, reference)
   const whatsapp = whatsappLink(message, config.ownerWhatsapp)
-  const telegramMessage = telegramOrder(cart.lines, config.siteUrl)
+  const telegramMessage = telegramOrder(cart.lines, config.siteUrl, reference)
   const telegram = telegramLink(telegramMessage.text, config.ownerTelegram, config.siteUrl)
 
   function copyFullOrder() {
     navigator.clipboard?.writeText(message).catch(() => {})
+  }
+
+  // The chat opens from the link itself; this request only records the same order in the marketplace.
+  function sendOrder(messenger: 'whatsapp' | 'telegram') {
+    const body = JSON.stringify({
+      reference,
+      messenger,
+      items: cart.lines.map((line) => ({ variant_id: line.variantId, quantity: line.quantity })),
+    })
+    fetch('/order', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'content-type': 'application/json' },
+      body,
+    }).catch(() => {})
+  }
+
+  function onTelegramClick() {
+    sendOrder('telegram')
+    if (telegramMessage.needsPaste) copyFullOrder()
   }
 
   return (
@@ -144,6 +166,7 @@ export default function Cart() {
               href={whatsapp}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => sendOrder('whatsapp')}
               className="flex h-14 items-center justify-center gap-2 rounded-full bg-[#1f8f4e] font-medium text-white"
             >
               <WhatsAppIcon />
@@ -153,7 +176,7 @@ export default function Cart() {
               href={telegram}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={telegramMessage.needsPaste ? copyFullOrder : undefined}
+              onClick={onTelegramClick}
               className="flex h-14 items-center justify-center gap-2 rounded-full bg-[#1f7fb8] font-medium text-white"
             >
               <TelegramIcon />
