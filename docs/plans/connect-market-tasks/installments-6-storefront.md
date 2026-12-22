@@ -1,5 +1,5 @@
 # ТЗ installments-6: рассрочка на витрине market.cnt.me
-Статус: в работе
+Статус: принято
 Исполнитель: haiku
 Репозиторий витрины `connect-market-storefront`, не маркетплейс. Правила: его `AGENTS.md` и `CONNECT_MARKET.md`.
 

@@ -1,5 +1,5 @@
 # ТЗ installments-6b: программы и итог рассрочки на витрине
-Статус: в работе
+Статус: принято
 Исполнитель: haiku
 Репозиторий витрины `connect-market-storefront`, ветка `orch/installments`, рабочая папка указана в задании. Правила: его `AGENTS.md` и `CONNECT_MARKET.md`.
 
