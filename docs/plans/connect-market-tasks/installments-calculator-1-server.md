@@ -32,6 +32,9 @@
 5. `routes.rb`: рядом с `installments/programs` добавь `post 'installments/calculator', to: 'store_installment_calculators#create'`.
 6. `fake_installments_client.rb`: `attr_accessor :calculator_result`, `attr_reader :calculator_calls`, метод `calculator(request)` по образцу `programs`. По умолчанию `{ valid_until: 5.minutes.from_now, options: [] }`.
 
+## Поправка (важнее шагов)
+- Первая проверка до всех остальных, и для сайта, и для маркетплейса: нет активного способа оплаты (`Spree::PaymentMethod.active.where(type: ConnectShop::GATEWAY_TYPE)` пуст) → `EMPTY`. Витрина сама доступность не проверяет, поэтому скрывает рассрочку только сервер. Исключение одно: сайт с верным кодом предпросмотра.
+
 ## Тесты — написать
 1. HTTP: верный ответ разобран; вариант с `unavailableReason` пропущен; дробная сумма портит только свой вариант; нет `options` → `Unavailable`; 401 → `Refused`.
 2. Цена из запроса браузера не используется: лишнее поле `price` в строке ни на что не влияет.
@@ -40,7 +43,8 @@
 5. Разные категории, товар без кода, нет счёта, режим закрыт → `options: []` и ни одного вызова рассрочки.
 6. Сайт в режиме `test`: без кода предпросмотра `[]`, с кодом варианты есть.
 7. Маркетплейс: товары двух продавцов → `[]`; тестовое подключение при `live` → `[]`.
-8. Рассрочка недоступна → 503. Неверные строки → 422.
+8. Способ оплаты неактивен: маркетплейс при режиме `live` → `[]` и ни одного вызова рассрочки; сайт без кода предпросмотра → `[]`.
+9. Рассрочка недоступна → 503. Неверные строки → 422.
 
 ## ✅ Делать
 - [ ] `spec.sh <корень твоего worktree> spec/models/connect_market/installments spec/requests/connect_market/store_installment_calculators_spec.rb spec/requests/connect_market/site_installments_spec.rb spec/requests/connect_market/store_installment_programs_spec.rb` → 0 failures
