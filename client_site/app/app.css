@@ -34,3 +34,15 @@ body {
     transition: none !important;
   }
 }
+
+/* The package sets its variables on these classes, so the site colours go on the same elements with a stronger selector. */
+:root .cnt-inst-option,
+:root .cnt-inst-result,
+:root .cnt-inst-declined {
+  --cnt-inst-text: var(--color-ink);
+  --cnt-inst-text-muted: var(--color-muted);
+  --cnt-inst-bg: var(--color-card);
+  --cnt-inst-border: var(--color-line);
+  --cnt-inst-border-selected: var(--color-ink);
+  --cnt-inst-accent: var(--color-ink);
+}

@@ -2,12 +2,14 @@ import { InstallmentOption } from '@cnt-ai/connect-installments'
 import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { MetaDescriptor } from 'react-router'
 import { Link } from 'react-router'
+import { InstallmentSkeleton } from '~/components/installment-skeleton'
 import { useCart } from '~/lib/cart'
 import { formatPrice } from '~/lib/format'
 import { type ContactErrors, checkContact } from '~/lib/installment-form'
 import { currentAttempt, isCurrentAttempt, settleAttempt } from '~/lib/installment-key'
 import { loadPrograms, startUntilKnown } from '~/lib/installment-request'
 import type { Program, ProgramView } from '~/lib/installment-view'
+import { useLoadingStage } from '~/lib/loading-stage'
 import { composition } from '~/lib/order-reference'
 import { pageMeta } from '~/lib/seo'
 import type { loader as rootLoader } from '~/root'
@@ -106,11 +108,22 @@ export default function Installment() {
   const [notice, setNotice] = useState<string | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  // The address of the installment page, known only after the server answers. Kept until the page leaves.
+  const [openUrl, setOpenUrl] = useState<string | null>(null)
+  const [sends, setSends] = useState(0)
+  const listStage = useLoadingStage(programs === null && !loadFailed, attempt)
+  const sendStage = useLoadingStage(phase === 'sending' && openUrl === null, sends)
+  const linkStage = useLoadingStage(openUrl !== null, openUrl)
   // The body and its key are made once per submit: every repeat sends them unchanged.
   const pendingBody = useRef<string | null>(null)
   const pendingKey = useRef<string | null>(null)
   const controller = useRef<AbortController | null>(null)
   const lines = cart.lines
+
+  function retryLoad() {
+    setLoadFailed(false)
+    setAttempt((count) => count + 1)
+  }
 
   // The programmes depend on the cart: every change asks the marketplace again.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a retry changes `attempt` so the programmes load again
@@ -144,6 +157,7 @@ export default function Installment() {
       controller.current?.abort()
       pendingBody.current = null
       pendingKey.current = null
+      setOpenUrl(null)
       setPhase('idle')
     }
     window.addEventListener('pageshow', onShow)
@@ -177,10 +191,7 @@ export default function Installment() {
         <div className="mt-6 flex flex-col items-center gap-3">
           <button
             type="button"
-            onClick={() => {
-              setLoadFailed(false)
-              setAttempt((count) => count + 1)
-            }}
+            onClick={retryLoad}
             className="min-h-11 rounded-full bg-ink px-6 py-3 text-white"
           >
             Повторить
@@ -194,13 +205,7 @@ export default function Installment() {
   }
 
   if (programs === null) {
-    return (
-      <div className="h-96 rounded-3xl bg-card md:rounded-[32px]">
-        <p role="status" className="p-6 text-muted">
-          Загружаем условия рассрочки…
-        </p>
-      </div>
-    )
+    return <InstallmentSkeleton stage={listStage} onRetry={retryLoad} />
   }
 
   if (programs.length === 0) {
@@ -233,6 +238,7 @@ export default function Installment() {
     if (current.signal.aborted) return
     if (outcome.kind === 'redirect') {
       settleAttempt(key)
+      setOpenUrl(outcome.url)
       window.location.assign(outcome.url)
       return
     }
@@ -266,6 +272,7 @@ export default function Installment() {
     // A new programme or a changed cart is a new purchase: its key comes with the keys it replaces.
     const { key, replaces } = currentAttempt(`${composition(lines)}|${program}`)
     pendingKey.current = key
+    setSends((count) => count + 1)
     pendingBody.current = JSON.stringify({
       key,
       replaces,
@@ -378,7 +385,29 @@ export default function Installment() {
                   Продолжить с Connect
                 </button>
               </fieldset>
-              {phase === 'checking' && (
+              {openUrl !== null && (
+                <>
+                  <p role="status" className="text-sm text-muted">
+                    Открываем страницу рассрочки…
+                  </p>
+                  {linkStage === 'slow' && (
+                    <a
+                      href={openUrl}
+                      className="flex h-14 w-full items-center justify-center rounded-full bg-ink font-medium text-white"
+                    >
+                      Перейти к рассрочке
+                    </a>
+                  )}
+                </>
+              )}
+              {openUrl === null && phase === 'sending' && (
+                <p role="status" className="text-sm text-muted">
+                  {sendStage === 'slow'
+                    ? 'Соединение медленное. Продолжаем оформление.'
+                    : 'Открываем страницу рассрочки…'}
+                </p>
+              )}
+              {openUrl === null && phase === 'checking' && (
                 <p role="status" className="text-sm text-muted">
                   Проверяем оформление. Не закрывайте страницу.
                 </p>

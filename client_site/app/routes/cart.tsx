@@ -17,10 +17,19 @@ type RootData = Awaited<ReturnType<typeof rootLoader>>
 
 const noopSubscribe = () => () => {}
 
+// A slow installment check must not hold the cart page: after this wait it counts as not available.
+const INSTALLMENT_WAIT_MS = 1500
+
 // A test buyer's page is never stored by a cache, so the shared cache cannot show it to others.
 export async function loader({ request }: { request: Request }) {
   const preview = readPreviewCode(request)
-  const installment = await installmentAvailable(preview)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const installment = await Promise.race([
+    installmentAvailable(preview),
+    new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(false), INSTALLMENT_WAIT_MS)
+    }),
+  ]).finally(() => clearTimeout(timer))
   if (!preview) return { installment }
   return data({ installment }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
