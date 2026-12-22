@@ -15,6 +15,12 @@ This repository is **Connect Market**, a closed product built on a fork of Spree
 9. **MCP servers** exist for staff, sellers and customers. Follow the research in `docs/plans/connect-market-mcp-research.md`: least privilege, a separate audience per role, and a small tool surface so agents are not overloaded.
 10. **Every audience gets connection docs**, in Russian and in plain language: staff, sellers, customers and outside developers using our SDKs. They follow best practice: setup per client, keys and OAuth, scopes, revocation, troubleshooting and security.
 11. **Git:** work on `main` of the fork; take upstream with the `sync-marketplace` skill. Ruby specs for our app run with `deploy/connect-market/server/script/vps-rspec.sh <id>`. Runs are serialized because that VPS is small.
+12. **QR first, and it works on a weak network.** A task that does not answer these five points does not start:
+    - **One operation.** The screen, the API and MCP call the same action with the same permissions. If an action has no MCP tool, write down why.
+    - **A link and a QR code.** Anything a person acts on has a link that works both in the app and on the website. An app that does not know the action asks the person to update it.
+    - **Four connection states.** Describe what happens on a good connection, on a weak one, with one side offline and with both sides offline. Each state has a test.
+    - **Repeating is safe.** Every write carries an idempotency key. A timeout means the outcome is unknown. Show success only after the server confirms it.
+    - **No secrets in a QR code.** It holds no personal data, PIN or ready-made sign-in, and scanning it confirms nothing. The person completes PIN entry, payment and consent on their own device.
 
 Area rules live next to the code and load when you work there: `spree/AGENTS.md` (Ruby gems, APIs, RSpec), `packages/AGENTS.md` (TypeScript packages, dashboards, Playwright) and `docs/AGENTS.md` (documentation site). Anything not covered follows standard Ruby on Rails 8.1 and React / TanStack / Vite practice — these files only record what this codebase does differently or what has bitten us before.
 
