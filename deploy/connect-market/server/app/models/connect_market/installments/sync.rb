@@ -37,8 +37,12 @@ module ConnectMarket
         when 'signed', 'review'
           # Only a pending session moves on: a completed one must not go back.
           @session.process if @session.can_process?
-          Hold.extend(@session, deadline: operation.waiting_for_down_payment? ? operation.down_payment_expires_at : nil,
-                                waiting: operation.waiting_for_down_payment?)
+          if placed_another_way?
+            close_unneeded(operation)
+          else
+            Hold.extend(@session, deadline: operation.waiting_for_down_payment? ? operation.down_payment_expires_at : nil,
+                                  waiting: operation.waiting_for_down_payment?)
+          end
         when 'completed' then place_order(operation)
         when 'declined'
           @session.fail if @session.can_fail?
@@ -108,9 +112,7 @@ module ConnectMarket
         @session.reload
         owner = @session.owner
         placed = owner.is_a?(Spree::Order) && owner.completed?
-        if placed && @session.own_payment.nil?
-          return Unwind.call(@session, reason: :paid_otherwise)
-        end
+        return close_unneeded(operation) if placed_another_way?
         return if placed && @session.own_payment.present?
 
         begin
@@ -144,6 +146,9 @@ module ConnectMarket
             payment.void!
           end
         end
+
+        # An order paid another way does not depend on this contract, so it stays.
+        return unless Spree::Payment.exists?(payment_method_id: @session.payment_method_id, response_code: @session.external_id)
 
         order = @session.owner
         return unless order.is_a?(Spree::Order) && order.completed? && !order.canceled?
@@ -192,6 +197,26 @@ module ConnectMarket
       def other_open_sessions?(owner)
         owner.payment_sessions.where(payment_method_id: @session.payment_method_id, status: %w[pending processing])
              .where.not(id: @session.id).exists?
+      end
+
+      # The buyer placed the order with another method, so this contract is not needed.
+      def placed_another_way?
+        owner = @session.owner
+        owner.is_a?(Spree::Order) && owner.completed? && @session.own_payment.nil?
+      end
+
+      # A contract is not canceled once the buyer says the first payment was handed
+      # over: the money is with the seller, so staff settle it with both sides.
+      def close_unneeded(operation)
+        return Unwind.call(@session, reason: :paid_otherwise) unless down_payment_handed_over?(operation)
+
+        operation.update!(attention: 'paid_otherwise') if operation.attention.nil?
+      end
+
+      def down_payment_handed_over?(operation)
+        return true if operation.down_payment_state == 'received'
+
+        operation.down_payment_state == 'awaiting' && operation.down_payment_claimed_at.present?
       end
     end
   end

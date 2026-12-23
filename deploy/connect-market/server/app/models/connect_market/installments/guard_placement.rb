@@ -13,6 +13,7 @@ module ConnectMarket
         if operation.cancel_requested_at && operation.state != 'canceled' && operation.attention != 'cancel_refused'
           return workflow.reject!(I18n.t('connect_market.installments.errors.cancel_pending'))
         end
+        return workflow.reject!(I18n.t('connect_market.installments.errors.contract_signed')) if signed_and_unpaid?(operation)
         return workflow.reject!(I18n.t('connect_market.installments.errors.changed')) if Fingerprint.for(owner) != operation.fingerprint
         return unless owner.is_a?(Spree::Order) && short_of_stock?(owner)
 
@@ -20,6 +21,12 @@ module ConnectMarket
       end
 
       private
+
+      # The buyer signed, and may already have handed the first payment over. Only
+      # the contract itself may place this order, and then its payment exists.
+      def signed_and_unpaid?(operation)
+        operation.state.in?(%w[signed review]) && operation.payment_session&.own_payment.nil?
+      end
 
       def contract_in_use?(owner, operation)
         return true if operation.payment_session&.status.in?(%w[processing completed])

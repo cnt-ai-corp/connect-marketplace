@@ -7,6 +7,7 @@ en:
         already_placed: The order is already placed.
         out_of_stock: The item is out of stock.
         changed: The order has changed. Start the installment again.
+        contract_signed: 'The installment contract is already signed. Finish the purchase with it, or refuse it on the contract page.'
         refused: The installment could not be canceled. Contact support.
         not_found: Installment not found.
         not_confirmed: The installment is not confirmed yet.

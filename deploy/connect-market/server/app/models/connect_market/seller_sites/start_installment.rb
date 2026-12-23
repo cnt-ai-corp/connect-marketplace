@@ -107,6 +107,7 @@ module ConnectMarket
 
       # A paid contract for this cart comes back as it is. The buyer may not have seen its result yet, so
       # nothing is canceled or opened for it. Another cart, or another kind when one is asked, is skipped.
+      # A signed contract with a first payment in progress comes back too: the money may already be with the seller.
       def paid_replaced(earlier_requests, lines)
         wanted = cart_lines(lines)
         earlier_requests.each do |earlier|
@@ -116,7 +117,7 @@ module ConnectMarket
           next if program.present? && operation.program != program
 
           sync!(operation)
-          return earlier if operation.reload.state == 'completed'
+          return earlier if operation.reload.state == 'completed' || operation.down_payment_in_progress?
         end
         nil
       end
@@ -170,6 +171,7 @@ module ConnectMarket
         sync!(operation)
 
         state = operation.reload.state
+        raise Error, message(:previous_in_progress) if operation.down_payment_in_progress?
         return cancel_open!(operation) if state == 'open' || (state == 'signed' && awaiting_customer?(operation))
 
         case state

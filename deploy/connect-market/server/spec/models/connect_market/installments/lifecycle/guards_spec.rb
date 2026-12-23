@@ -32,6 +32,46 @@ RSpec.describe 'Installment guards, through the real workflows' do
       expect(result).to be_success
       expect(client.calls).to be_empty
     end
+
+    it 'refuses another way of paying while the signed contract is not paid for' do
+      session = open_contract
+      session.update!(status: 'processing')
+      operation_of(session).update!(state: 'signed')
+      check = create(:check_payment_method, store:)
+      order.payments.create!(payment_method: check, amount: order.total)
+
+      result = Spree.order_complete_workflow.call(order:)
+
+      expect(result).to be_failure
+      expect(result.error.to_s).to eq(I18n.t('connect_market.installments.errors.contract_signed'))
+      expect(order.reload.completed?).to be(false)
+    end
+
+    it 'refuses another way of paying while the contract is in review' do
+      session = open_contract
+      session.update!(status: 'processing')
+      operation_of(session).update!(state: 'review')
+      check = create(:check_payment_method, store:)
+      order.payments.create!(payment_method: check, amount: order.total)
+
+      result = Spree.order_complete_workflow.call(order:)
+
+      expect(result).to be_failure
+      expect(order.reload.completed?).to be(false)
+    end
+
+    it 'places an order paid on delivery when the contract was canceled' do
+      session = open_contract
+      session.update!(status: 'canceled')
+      operation_of(session).update!(state: 'canceled')
+      check = create(:check_payment_method, store:)
+      order.payments.create!(payment_method: check, amount: order.total)
+
+      result = Spree.order_complete_workflow.call(order:)
+
+      expect(result).to be_success
+      expect(order.reload.completed?).to be(true)
+    end
   end
 
   describe 'cancelling an order' do

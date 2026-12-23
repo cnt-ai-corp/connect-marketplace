@@ -363,6 +363,41 @@ RSpec.describe 'Installments from a seller site' do
       expect(creates).to eq(1)
     end
 
+    it 'returns the earlier contract of the same cart while its first payment waits, and cancels nothing' do
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+      old = start_first
+      client.set(old.operation.operation_id, state: 'signed', awaiting_customer: true,
+                 down_payment: ConnectMarket::Installments::Client::DownPayment.new(
+                   amount_minor: 250_000, state: 'awaiting', expires_at: 3.days.from_now, claimed_at: nil, seller_url: nil
+                 ))
+      client.calls.clear
+
+      start_replacing
+
+      expect(response).to have_http_status(:created)
+      expect(token_from_response).to eq(old.reload.token)
+      expect(client.calls.map(&:first)).not_to include(:cancel)
+      expect(creates).to eq(0)
+    end
+
+    it 'refuses a different cart while the earlier contract waits for its first payment, and cancels nothing' do
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+      old = start_first
+      client.set(old.operation.operation_id, state: 'signed', awaiting_customer: true,
+                 down_payment: ConnectMarket::Installments::Client::DownPayment.new(
+                   amount_minor: 250_000, state: 'awaiting', expires_at: 3.days.from_now, claimed_at: nil, seller_url: nil
+                 ))
+      client.calls.clear
+
+      start_installment(body(replaces: [old_key], items: [{ variant_id: variant.prefixed_id, quantity: 2 }]))
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body)['error']['message']).to eq(
+        I18n.t('connect_market.errors.site_installments.previous_in_progress')
+      )
+      expect(client.calls.map(&:first)).not_to include(:cancel)
+    end
+
     %w[expired declined canceled].each do |state|
       it "opens the new contract without a cancel request when the earlier one is #{state}" do
         old = start_first
