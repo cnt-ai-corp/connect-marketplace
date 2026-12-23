@@ -45,7 +45,7 @@ export function ConnectMarketDownPaymentsCard({ sellerId }: { sellerId: string }
 
   return (
     <Card>
-      <CardHeader className="flex flex-col gap-1">
+      <CardHeader className="flex flex-col items-start gap-1">
         <CardTitle>{t(`${K}.title`)}</CardTitle>
         <CardDescription>{t(`${K}.description`)}</CardDescription>
       </CardHeader>
