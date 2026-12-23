@@ -130,4 +130,22 @@ RSpec.describe ConnectMarket::Installments::ReconcileJob do
 
     expect(Spree::Order.exists?(order.id)).to be(true)
   end
+
+  it 'reports an overdue first payment once, even when it is flagged long after the contract opened' do
+    session = open_contract
+    operation = operation_of(session)
+    operation.update!(last_checked_at: 1.minute.ago)
+    operation.update_column(:created_at, 5.days.ago)
+    client.set(operation.operation_id, state: 'signed',
+               down_payment: ConnectMarket::Installments::Client::DownPayment.new(
+                 amount_minor: 250_000, state: 'awaiting', expires_at: 25.hours.ago, claimed_at: nil, seller_url: nil
+               ))
+    expect(Rails.error).to receive(:report).once.with(
+      kind_of(ConnectMarket::Installments::Client::Error), hash_including(handled: true)
+    )
+
+    2.times { described_class.perform_now }
+
+    expect(operation.reload.attention).to eq('processing_too_long')
+  end
 end

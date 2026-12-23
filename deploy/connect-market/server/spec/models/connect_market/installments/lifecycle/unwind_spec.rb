@@ -71,6 +71,18 @@ RSpec.describe ConnectMarket::Installments::Unwind do
       expect(order.reload.canceled?).to be(false)
     end
 
+    it 'reports a contract the buyer paid another way once, however often it syncs' do
+      operation.update_column(:created_at, 2.days.ago)
+      expect(Rails.error).to receive(:report).once.with(
+        kind_of(ConnectMarket::Installments::Client::Error), hash_including(handled: true)
+      )
+
+      sign!(down_payment: down_payment(state: 'awaiting', claimed: 1.hour.ago))
+      ConnectMarket::Installments::Sync.call(session)
+
+      expect(operation.reload.attention).to eq('paid_otherwise')
+    end
+
     it 'cancels the contract when the first payment was not received' do
       sign!(down_payment: down_payment(state: 'not_received'))
 

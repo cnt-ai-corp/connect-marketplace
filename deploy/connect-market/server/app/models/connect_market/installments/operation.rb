@@ -50,6 +50,16 @@ module ConnectMarket
                            handled: true, context: { operation_id: }, source:)
       end
 
+      # Marks a contract that people must settle, and tells staff at once. An
+      # earlier problem is kept, as it is the first cause, so this reports once.
+      def needs_staff!(reason, source:)
+        return unless attention.nil?
+
+        update!(attention: reason)
+        Rails.error.report(Client::Error.new("Installment needs attention: #{reason}"),
+                           handled: true, context: { operation_id: }, source:)
+      end
+
       private
 
       def use_seller_connection

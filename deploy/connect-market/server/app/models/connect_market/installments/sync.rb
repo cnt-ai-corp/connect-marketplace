@@ -210,7 +210,7 @@ module ConnectMarket
       def close_unneeded(operation)
         return Unwind.call(@session, reason: :paid_otherwise) unless down_payment_handed_over?(operation)
 
-        operation.update!(attention: 'paid_otherwise') if operation.attention.nil?
+        operation.needs_staff!('paid_otherwise', source: 'connect_market.installments.sync')
       end
 
       def down_payment_handed_over?(operation)

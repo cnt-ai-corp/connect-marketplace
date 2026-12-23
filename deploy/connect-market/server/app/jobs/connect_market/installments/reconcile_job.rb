@@ -13,6 +13,7 @@ module ConnectMarket
       PROBLEM_REPORTED_AFTER = 1.hour
       DRAFT_KEPT_FOR = 24.hours
       SETTLED_STATES = %w[declined expired canceled].freeze
+      REPORTED_AT_ONCE = %w[paid_otherwise processing_too_long].freeze
 
       # A contract is due while the gateway can still change it, or while our
       # own side has steps left: an unplaced order, a cancel not yet confirmed,
@@ -107,8 +108,8 @@ module ConnectMarket
       def flag_problems(operation, seen)
         # A down payment may be due days after signing, so its own deadline is the start.
         signed_since = (operation.waiting_for_down_payment? && operation.down_payment_expires_at) || operation.created_at
-        if operation.state == 'signed' && signed_since < SIGNED_FOR.ago && operation.attention.nil?
-          operation.update!(attention: 'processing_too_long')
+        if operation.state == 'signed' && signed_since < SIGNED_FOR.ago
+          operation.needs_staff!('processing_too_long', source: 'connect_market.installments.reconcile')
         end
         report_old_problem(operation, seen)
       end
@@ -117,6 +118,8 @@ module ConnectMarket
       # between the previous check and this one.
       def report_old_problem(operation, seen)
         return if operation.attention.nil?
+        # Staff heard about these when they were marked; a cancel that hangs is a new problem.
+        return if REPORTED_AT_ONCE.include?(operation.attention) && operation.cancel_requested_at.nil?
 
         started = [operation.blocked_at, operation.cancel_requested_at, operation.handed_over_at].compact.min
         started ||= operation.created_at

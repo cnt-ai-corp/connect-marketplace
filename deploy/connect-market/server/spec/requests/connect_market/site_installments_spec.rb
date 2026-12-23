@@ -380,6 +380,25 @@ RSpec.describe 'Installments from a seller site' do
       expect(creates).to eq(0)
     end
 
+    it 'answers a repeated start with the same contract while the earlier one waits for its first payment' do
+      ENV['CONNECT_INSTALLMENTS_QR'] = '1'
+      old = start_first
+      client.set(old.operation.operation_id, state: 'signed', awaiting_customer: true,
+                 down_payment: ConnectMarket::Installments::Client::DownPayment.new(
+                   amount_minor: 250_000, state: 'awaiting', expires_at: 3.days.from_now, claimed_at: nil, seller_url: nil
+                 ))
+      retry_key = SecureRandom.uuid
+
+      2.times do
+        start_installment(body(key: retry_key, replaces: [old_key]))
+        expect(response).to have_http_status(:created)
+        expect(token_from_response).to eq(old.reload.token)
+      end
+
+      expect(creates).to eq(1)
+      expect(client.calls.map(&:first)).not_to include(:cancel)
+    end
+
     it 'refuses a different cart while the earlier contract waits for its first payment, and cancels nothing' do
       ENV['CONNECT_INSTALLMENTS_QR'] = '1'
       old = start_first
