@@ -39,6 +39,11 @@ module ConnectMarket
         raise NotImplementedError
       end
 
+      # => { valid_until: Time, options: Array }, options possibly empty
+      def calculator(request)
+        raise NotImplementedError
+      end
+
       # => Hash of the completed contract's summary, or nil
       def summary(operation_id)
         raise NotImplementedError

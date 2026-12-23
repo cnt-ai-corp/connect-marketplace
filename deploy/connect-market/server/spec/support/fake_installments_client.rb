@@ -9,20 +9,28 @@ class FakeInstallmentsClient < ConnectMarket::Installments::Client
       example: { plan_title: '3 месяца', down_payment: 0, markup: 0, total_amount: 4800000, schedule: [] } }
   ].freeze
 
-  attr_accessor :cancel_result, :fulfill_result, :return_result, :programs_result, :create_refusal
-  attr_reader :calls, :program_calls
+  attr_accessor :cancel_result, :fulfill_result, :return_result, :programs_result, :create_refusal, :calculator_result
+  attr_reader :calls, :program_calls, :calculator_calls
 
   def initialize
     @operations = {}
     @calls = []
     @program_calls = []
+    @calculator_calls = []
     @summaries = {}
     @unavailable = false
     @cancel_result = :canceled
     @fulfill_result = :accepted
     @return_result = :returning
     @programs_result = DEFAULT_PROGRAMS
+    @calculator_result = { valid_until: 5.minutes.from_now, options: [] }
     @create_refusal = nil
+  end
+
+  def calculator(request)
+    guard!
+    @calculator_calls << request
+    calculator_result
   end
 
   # Sets what summary answers for an operation.

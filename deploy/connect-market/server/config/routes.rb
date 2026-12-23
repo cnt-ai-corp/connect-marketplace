@@ -73,6 +73,7 @@ Rails.application.routes.draw do
     post 'orders', to: 'store_site_orders#create'
     post 'installments', to: 'store_site_installments#create'
     post 'installments/programs', to: 'store_site_installments#programs'
+    post 'installments/calculator', to: 'store_installment_calculators#create'
     get 'carts/:id/installment_programs', to: 'store_installment_programs#index'
     get 'orders/:id/installment', to: 'store_order_installments#show'
     get 'installments/availability', to: 'store_site_installments#availability'

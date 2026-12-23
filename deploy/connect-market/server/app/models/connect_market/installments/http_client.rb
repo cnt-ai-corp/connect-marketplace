@@ -14,6 +14,7 @@ module ConnectMarket
       SIGNATURE_TOLERANCE = 300 # seconds
       TITLE_LIMIT = 200
       QUICK_READ_TIMEOUT = 3 # seconds, for reads the storefront waits on
+      CALCULATOR_INTERVALS = { 'week' => 'week', 'two_weeks' => 'two_weeks', 'month' => 'month' }.freeze
       STATE_MAP = {
         'open' => 'open', 'processing' => 'signed', 'completed' => 'completed',
         'canceling' => 'canceling', 'canceled' => 'canceled', 'expired' => 'expired',
@@ -83,6 +84,18 @@ module ConnectMarket
           discountAmount: request.fetch(:discount_minor)
         })
         programs_from(data)
+      end
+
+      def calculator(request)
+        connection = Account.find_by(merchant_id: request.fetch(:merchant_id))&.current_connection
+        raise Client::Refused, 'no active installment connection' unless connection&.active?
+
+        data = gateway_call(:post, '/v1/merchant/calculator', bearer(connection), read_timeout: QUICK_READ_TIMEOUT, body: {
+          currency: request.fetch(:currency),
+          price: request.fetch(:price),
+          category: request.fetch(:category)
+        })
+        calculator_from(data)
       end
 
       def summary(operation_id)
@@ -279,6 +292,31 @@ module ConnectMarket
           example: { plan_title: example.fetch('planTitle').to_s, down_payment: whole(example.fetch('downPayment')),
                      markup: whole(example.fetch('markup')), total_amount: whole(example.fetch('totalAmount')),
                      schedule: schedule_from(example.fetch('schedule')) } }
+      rescue KeyError, ArgumentError, TypeError
+        nil
+      end
+
+      def calculator_from(data)
+        rows = data['options']
+        raise Client::Unavailable, 'installments gateway sent an unreadable calculator', cause: nil unless rows.is_a?(Array)
+
+        { valid_until: Time.iso8601(data.fetch('validUntil')), options: rows.filter_map { |row| calculator_option_from(row) } }
+      rescue KeyError, ArgumentError, TypeError
+        raise Client::Unavailable, 'installments gateway sent an unreadable calculator', cause: nil
+      end
+
+      # An option without a selected plan, or of an unknown kind, is dropped. A bad amount drops only its own option.
+      def calculator_option_from(row)
+        return nil unless row.is_a?(Hash) && row['selected'].is_a?(Hash) && Client::PROGRAMS.include?(row['program'])
+
+        selected = row['selected']
+        installments = whole(selected.fetch('installments'))
+        return nil if installments < 1
+
+        { program: row['program'], title: row.fetch('title').to_s, down_payment: whole(selected.fetch('downPayment')),
+          installments: installments, interval: CALCULATOR_INTERVALS[selected['interval']],
+          regular_payment: whole(selected.fetch('regularPayment')), markup: whole(selected.fetch('markup')),
+          total_amount: whole(selected.fetch('totalAmount')) }
       rescue KeyError, ArgumentError, TypeError
         nil
       end

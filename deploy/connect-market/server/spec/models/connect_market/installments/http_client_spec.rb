@@ -678,6 +678,68 @@ RSpec.describe ConnectMarket::Installments::HttpClient do
     end
   end
 
+  describe '#calculator' do
+    let(:calculator_url) { "#{base}/v1/merchant/calculator" }
+    let(:calculator_request) { { merchant_id: 'mer_test', currency: 'RUB', price: 10_000_000, category: 'electronics' } }
+    let(:valid_until) { '2027-01-22T10:00:00Z' }
+    let(:selected) do
+      { installments: 3, interval: 'month', downPayment: 0, regularPayment: 3_333_334, markup: 0, totalAmount: 10_000_000 }
+    end
+
+    it 'reads the options that have a selected plan and drops the others' do
+      stub_request(:post, calculator_url).to_return(status: 200, body: { validUntil: valid_until, options: [
+        { program: 'bnpl', title: 'Без наценки', selected: selected, extra: 'y' },
+        { program: 'bnpl', title: 'Нет плана', unavailableReason: 'amount_too_low' },
+        { program: 'loan', title: 'Другое', selected: selected }
+      ] }.to_json)
+
+      answer = client.calculator(calculator_request)
+
+      expect(answer).to eq(valid_until: Time.iso8601(valid_until), options: [
+        { program: 'bnpl', title: 'Без наценки', down_payment: 0, installments: 3, interval: 'month',
+          regular_payment: 3_333_334, markup: 0, total_amount: 10_000_000 }
+      ])
+    end
+
+    it 'drops only the option whose amount is fractional' do
+      stub_request(:post, calculator_url).to_return(status: 200, body: { validUntil: valid_until, options: [
+        { program: 'bnpl', title: 'Дробная', selected: selected.merge(regularPayment: 1.5) },
+        { program: 'bnpl', title: 'Целая', selected: selected }
+      ] }.to_json)
+
+      expect(client.calculator(calculator_request)[:options].map { |option| option[:title] }).to eq(['Целая'])
+    end
+
+    it 'keeps an unknown interval as nil and drops an option with fewer than one instalment' do
+      stub_request(:post, calculator_url).to_return(status: 200, body: { validUntil: valid_until, options: [
+        { program: 'bnpl', title: 'Год', selected: selected.merge(interval: 'year') },
+        { program: 'bnpl', title: 'Ноль', selected: selected.merge(installments: 0) }
+      ] }.to_json)
+
+      options = client.calculator(calculator_request)[:options]
+
+      expect(options.map { |option| [option[:title], option[:interval]] }).to eq([['Год', nil]])
+    end
+
+    it 'answers Unavailable when options is not a list' do
+      stub_request(:post, calculator_url).to_return(status: 200, body: { validUntil: valid_until, options: 'x' }.to_json)
+
+      expect { client.calculator(calculator_request) }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
+    end
+
+    it 'answers Unavailable when the answer has no options' do
+      stub_request(:post, calculator_url).to_return(status: 200, body: { validUntil: valid_until }.to_json)
+
+      expect { client.calculator(calculator_request) }.to raise_error(ConnectMarket::Installments::Client::Unavailable)
+    end
+
+    it 'answers Refused for a revoked key' do
+      stub_request(:post, calculator_url).to_return(status: 401, body: { error: { code: 'unauthorized' } }.to_json)
+
+      expect { client.calculator(calculator_request) }.to raise_error(ConnectMarket::Installments::Client::Refused)
+    end
+  end
+
   # The published examples are fixtures copied unchanged: they must pass as written.
   describe '#programs and #summary' do
     let(:programs_url) { "#{base}/v1/merchant/programs" }
