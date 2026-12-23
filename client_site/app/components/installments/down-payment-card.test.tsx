@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DownPaymentCard } from '~/components/installments/down-payment-card'
 
@@ -176,5 +177,64 @@ describe('DownPaymentCard, the seller did not receive the payment', () => {
     )
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Договор подписан')
     expect(screen.getByRole('link', { name: 'Передать взнос' })).toBeTruthy()
+  })
+})
+
+describe('DownPaymentCard after the buyer marked the payment, or after the deadline', () => {
+  const FORBIDDEN = ['Передайте продавцу', 'Передать взнос']
+
+  it('says the payment is handed over, with no payment prompt and a link to the contract', () => {
+    render(
+      <DownPaymentCard
+        amount={2_500_000}
+        expiresAt={FUTURE}
+        claimedAt="2027-01-02T10:00:00Z"
+        continueHref={PAGE_URL}
+      />,
+    )
+    const text = document.body.textContent ?? ''
+    expect(text).toContain(
+      'Первый взнос 25\u00a0000\u00a0₽. Заказ оформится, когда продавец подтвердит получение.',
+    )
+    expect(text).toContain('Вы отметили, что взнос передан. Ждём подтверждения продавца.')
+    expect(screen.getByRole('link', { name: 'Открыть договор' }).getAttribute('href')).toBe(
+      PAGE_URL,
+    )
+    for (const word of FORBIDDEN) expect(text).not.toContain(word)
+  })
+
+  it('warns not to pay once the deadline passed without a mark', async () => {
+    render(
+      <DownPaymentCard
+        amount={2_500_000}
+        expiresAt={PAST}
+        claimedAt={null}
+        continueHref={PAGE_URL}
+      />,
+    )
+    expect(await screen.findByText('Ждём ответа продавца.')).toBeTruthy()
+    const text = document.body.textContent ?? ''
+    expect(text).toContain(
+      'Срок передачи взноса 25\u00a0000\u00a0₽ вышел. Не передавайте деньги, пока продавец не ответит.',
+    )
+    expect(screen.getByRole('link', { name: 'Открыть договор' }).getAttribute('href')).toBe(
+      PAGE_URL,
+    )
+    for (const word of FORBIDDEN) expect(text).not.toContain(word)
+  })
+
+  it('shows the normal waiting text before the browser clock has loaded', () => {
+    const html = renderToString(
+      <DownPaymentCard
+        amount={2_500_000}
+        expiresAt={PAST}
+        claimedAt={null}
+        continueHref={PAGE_URL}
+      />,
+    )
+    expect(html).toContain('Передайте продавцу первый взнос')
+    expect(html).toContain('Передать взнос')
+    expect(html).not.toContain('Срок передачи')
+    expect(html).not.toContain('Ждём ответа продавца')
   })
 })

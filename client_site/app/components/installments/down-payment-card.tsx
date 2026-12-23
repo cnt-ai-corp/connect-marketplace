@@ -29,6 +29,8 @@ export function DownPaymentCard({ amount, expiresAt, claimedAt, state, continueH
 
   const money = formatKopecks(amount)
   const notReceived = state === 'not_received'
+  const expires = expiresAt ? Date.parse(expiresAt) : Number.NaN
+  const passed = now !== null && Number.isFinite(expires) && expires <= now
 
   if (notReceived) {
     return (
@@ -41,21 +43,40 @@ export function DownPaymentCard({ amount, expiresAt, claimedAt, state, continueH
     )
   }
 
-  const expires = expiresAt ? Date.parse(expiresAt) : Number.NaN
-  let deadline: string | null = null
+  // The buyer already said the money was handed over: no payment prompt, so nothing is paid twice.
   if (claimedAt) {
-    deadline = 'Вы отметили, что взнос передан. Ждём подтверждения продавца.'
-  } else if (now !== null && Number.isFinite(expires)) {
-    deadline =
-      expires > now
-        ? `Передать нужно до ${new Date(expires).toLocaleString('ru-RU', {
-            day: 'numeric',
-            month: 'long',
-            hour: '2-digit',
-            minute: '2-digit',
-          })}. Осталось ${Math.floor((expires - now) / 3_600_000)} ч ${Math.floor(((expires - now) % 3_600_000) / 60_000)} мин.`
-        : 'Ждём ответа продавца.'
+    return (
+      <Card
+        title="Договор подписан"
+        text={`Первый взнос ${money}. Заказ оформится, когда продавец подтвердит получение.`}
+        deadline="Вы отметили, что взнос передан. Ждём подтверждения продавца."
+        buttonLabel="Открыть договор"
+        continueHref={continueHref}
+      />
+    )
   }
+
+  if (passed) {
+    return (
+      <Card
+        title="Договор подписан"
+        text={`Срок передачи взноса ${money} вышел. Не передавайте деньги, пока продавец не ответит.`}
+        deadline="Ждём ответа продавца."
+        buttonLabel="Открыть договор"
+        continueHref={continueHref}
+      />
+    )
+  }
+
+  const deadline =
+    now !== null && Number.isFinite(expires) && expires > now
+      ? `Передать нужно до ${new Date(expires).toLocaleString('ru-RU', {
+          day: 'numeric',
+          month: 'long',
+          hour: '2-digit',
+          minute: '2-digit',
+        })}. Осталось ${Math.floor((expires - now) / 3_600_000)} ч ${Math.floor(((expires - now) % 3_600_000) / 60_000)} мин.`
+      : null
 
   return (
     <Card
