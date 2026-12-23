@@ -22,8 +22,9 @@ registerSlot<{ sellerId: string }>('seller.team.after', {
   position: 80,
 })
 
+// A first payment waits for the seller's answer, so it stands above everything else. The card is hidden when there are none.
 registerSlot<{ sellerId: string }>('seller.team.after', {
   id: 'connect-market-down-payments',
   component: ConnectMarketDownPaymentsCard,
-  position: 90,
+  position: 70,
 })
