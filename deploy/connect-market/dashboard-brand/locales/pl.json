@@ -3,6 +3,8 @@
     "installments": {
       "title": "Raty",
       "description": "Sprzedawajcie na raty przez partnera. Decyzję o wniosku podejmuje partner.",
+      "nav_label": "Zespół i raty",
+      "nav_description": "Członkowie zespołu, raty i klucze API",
       "status": {
         "none": "Niepodłączona",
         "pending": "W rozpatrywaniu",

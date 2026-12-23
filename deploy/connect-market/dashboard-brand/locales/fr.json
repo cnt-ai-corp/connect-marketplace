@@ -3,6 +3,8 @@
     "installments": {
       "title": "Paiement en plusieurs fois",
       "description": "Vendez en plusieurs fois via un partenaire. C'est le partenaire qui décide de chaque demande.",
+      "nav_label": "Équipe et paiement échelonné",
+      "nav_description": "Membres de l’équipe, paiement échelonné et clés API",
       "status": {
         "none": "Non connectée",
         "pending": "En cours d'examen",

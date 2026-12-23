@@ -3,6 +3,8 @@
     "installments": {
       "title": "Trả góp",
       "description": "Bán trả góp qua đối tác. Đối tác quyết định từng đơn đăng ký.",
+      "nav_label": "Nhóm và trả góp",
+      "nav_description": "Thành viên nhóm, trả góp và khóa API",
       "status": {
         "none": "Chưa kết nối",
         "pending": "Đang xét duyệt",

@@ -3,6 +3,8 @@
     "installments": {
       "title": "Installments",
       "description": "Sell in installments through a partner. The partner decides on each application.",
+      "nav_label": "Team and installments",
+      "nav_description": "Team members, installments and API keys",
       "status": {
         "none": "Not connected",
         "pending": "Under review",

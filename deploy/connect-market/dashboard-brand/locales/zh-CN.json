@@ -3,6 +3,8 @@
     "installments": {
       "title": "分期付款",
       "description": "通过合作方提供分期付款销售。申请由合作方审核。",
+      "nav_label": "团队与分期付款",
+      "nav_description": "团队成员、分期付款和 API 密钥",
       "status": {
         "none": "未接入",
         "pending": "审核中",

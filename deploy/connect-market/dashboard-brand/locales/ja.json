@@ -3,6 +3,8 @@
     "installments": {
       "title": "分割払い",
       "description": "パートナー経由で分割払いを販売できます。申し込みの審査はパートナーが行います。",
+      "nav_label": "チームと分割払い",
+      "nav_description": "チームメンバー、分割払い、APIキー",
       "status": {
         "none": "未接続",
         "pending": "審査中",

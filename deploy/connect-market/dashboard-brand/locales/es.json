@@ -3,6 +3,8 @@
     "installments": {
       "title": "Pagos a plazos",
       "description": "Venda a plazos a través de un socio. El socio decide sobre la solicitud.",
+      "nav_label": "Equipo y pago a plazos",
+      "nav_description": "Miembros del equipo, pago a plazos y claves API",
       "status": {
         "none": "No conectada",
         "pending": "En revisión",

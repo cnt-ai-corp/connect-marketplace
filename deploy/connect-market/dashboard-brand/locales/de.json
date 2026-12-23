@@ -3,6 +3,8 @@
     "installments": {
       "title": "Ratenzahlung",
       "description": "Verkaufen Sie in Raten über einen Partner. Über den Antrag entscheidet der Partner.",
+      "nav_label": "Team und Ratenzahlung",
+      "nav_description": "Teammitglieder, Ratenzahlung und API-Schlüssel",
       "status": {
         "none": "Nicht verbunden",
         "pending": "In Prüfung",

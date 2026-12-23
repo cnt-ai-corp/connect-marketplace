@@ -1,7 +1,14 @@
-import { registerSlot } from '@spree/seller-dashboard'
+import { registerSlot, settingsNav } from '@spree/seller-dashboard'
 import { ConnectMarketApiKeysCard } from './api-keys-card'
 import { ConnectMarketDownPaymentsCard } from './down-payments-card'
 import { ConnectMarketInstallmentsCard } from './installments-card'
+
+// The panel has no separate page for instalments yet, so the menu entry of the page that holds the card names it.
+settingsNav.update('settings.team', {
+  labelKey: 'connect_market.installments.nav_label',
+  descriptionKey: 'connect_market.installments.nav_description',
+  keywords: ['users', 'staff', 'invite', 'members', 'installments', 'рассрочка', 'api'],
+})
 
 registerSlot<{ sellerId: string }>('seller.team.after', {
   id: 'connect-market-api-keys',
@@ -12,7 +19,7 @@ registerSlot<{ sellerId: string }>('seller.team.after', {
 registerSlot<{ sellerId: string }>('seller.team.after', {
   id: 'connect-market-installments',
   component: ConnectMarketInstallmentsCard,
-  position: 110,
+  position: 80,
 })
 
 registerSlot<{ sellerId: string }>('seller.team.after', {
