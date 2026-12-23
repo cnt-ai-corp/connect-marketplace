@@ -75,7 +75,7 @@ describe('currentAttempt', () => {
     expect(third.replaces).toEqual([first.key, second.key])
   })
 
-  it('sends an empty list after the attempt is settled', () => {
+  it('keeps the replaced keys after the attempt is settled', () => {
     const storage = memoryStorage()
     const first = currentAttempt('var_1:2', storage)
     const changed = currentAttempt('var_1:3', storage)
@@ -83,7 +83,20 @@ describe('currentAttempt', () => {
     settleAttempt(changed.key, storage)
     const after = currentAttempt('var_1:3', storage)
     expect(after.key).toBe(changed.key)
-    expect(after.replaces).toEqual([])
+    expect(after.replaces).toEqual([first.key])
+  })
+
+  it('returns the settled key with the replaced key when the same cart is asked again', () => {
+    const storage = memoryStorage()
+    const start = 1_000_000
+    const first = currentAttempt('var_1:2', storage, start)
+    const taken = currentAttempt('var_1:2', storage, start + 30 * MINUTE)
+    expect(taken.key).not.toBe(first.key)
+    expect(taken.replaces).toEqual([first.key])
+    settleAttempt(taken.key, storage)
+    const again = currentAttempt('var_1:2', storage, start + 30 * MINUTE)
+    expect(again.key).toBe(taken.key)
+    expect(again.replaces).toEqual([first.key])
   })
 
   it('makes a new key after 30 minutes and names the old key in replaces', () => {

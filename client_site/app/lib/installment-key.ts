@@ -111,12 +111,13 @@ export function currentAttempt(
   return { key: next.key, replaces: [...next.replaces] }
 }
 
-// Called once the marketplace has opened the contract: the keys it replaced are closed, so nothing is sent again.
+// Called once the marketplace has answered with a contract. The replaced keys stay: the answer may be an earlier
+// contract, which only they lead to. The marketplace skips the keys that are already closed.
 export function settleAttempt(key: string, storage?: Storage): void {
   const target = resolveStorage(storage)
   const { attempt } = recordFor(target)
   if (!attempt || attempt.key !== key) return
-  save(target, { ...attempt, replaces: [], opened: true })
+  save(target, { ...attempt, opened: true })
 }
 
 // True while the stored purchase still has this key. A page that finds another key stops sending its old one.
