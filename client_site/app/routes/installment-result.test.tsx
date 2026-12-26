@@ -129,12 +129,14 @@ describe('installment result page', () => {
     const withNumber = render({ status: 'completed', order_number: 'R-1042', returned: true })
     expect(withNumber).toContain('Возврат оформлен')
     expect(withNumber).toContain(
-      'Номер заказа: R-1042. Уплаченное вам возвращает партнёр рассрочки.',
+      'Номер заказа: R-1042. Первый взнос, если вы его передавали, возвращает продавец. Остальное уплаченное возвращает партнёр рассрочки.',
     )
     expect(withNumber).not.toContain('Заказ оформлен')
 
     const withoutNumber = render({ status: 'completed', returned: true })
-    expect(withoutNumber).toContain('Уплаченное вам возвращает партнёр рассрочки.')
+    expect(withoutNumber).toContain(
+      'Первый взнос, если вы его передавали, возвращает продавец. Остальное уплаченное возвращает партнёр рассрочки.',
+    )
     expect(withoutNumber).not.toContain('Номер заказа')
   })
 })

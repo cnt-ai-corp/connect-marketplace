@@ -50,13 +50,13 @@ const UNFINISHED_COPY: Copy = {
   text: 'Продолжите, чтобы закончить покупку.',
 }
 
-// The contract was completed and later returned: the buyer gets the money back through the partner.
+// The contract was completed and later returned: the seller gives back the first payment, the partner the rest.
 function returnedCopy(state: InstallmentState): Copy {
   return {
     title: 'Возврат оформлен',
     text: state.order_number
-      ? `Номер заказа: ${state.order_number}. Уплаченное вам возвращает партнёр рассрочки.`
-      : 'Уплаченное вам возвращает партнёр рассрочки.',
+      ? `Номер заказа: ${state.order_number}. Первый взнос, если вы его передавали, возвращает продавец. Остальное уплаченное возвращает партнёр рассрочки.`
+      : 'Первый взнос, если вы его передавали, возвращает продавец. Остальное уплаченное возвращает партнёр рассрочки.',
   }
 }
 
