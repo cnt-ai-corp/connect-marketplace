@@ -30,7 +30,7 @@ env:
 
 jobs:
   build-web:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubicloud-standard-4' }}
     outputs:
       image: ${{ steps.meta.outputs.image }}
       sha: ${{ steps.meta.outputs.sha }}
@@ -66,7 +66,7 @@ jobs:
 
   release-web:
     needs: build-web
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER_LIGHT || 'ubicloud-standard-2' }}
     environment: connect-cloud
     steps:
       # The release script comes from the branch this run started on, not from
@@ -153,7 +153,7 @@ jobs:
 
   build-storefront:
     needs: [build-web, release-web]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubicloud-standard-4' }}
     outputs:
       image: ${{ steps.meta.outputs.image }}
     steps:
@@ -207,7 +207,7 @@ jobs:
 
   release-storefront:
     needs: build-storefront
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER_LIGHT || 'ubicloud-standard-2' }}
     environment: connect-cloud
     steps:
       # The release script comes from the branch this run started on, not from

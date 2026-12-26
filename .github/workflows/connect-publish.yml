@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubicloud-standard-4' }}
     env:
       CONNECT_PATCH: ${{ inputs.connect_patch || '0' }}
     steps:

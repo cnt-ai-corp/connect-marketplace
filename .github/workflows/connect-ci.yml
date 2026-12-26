@@ -22,7 +22,7 @@ on:
 
 jobs:
   rspec:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubicloud-standard-4' }}
     container: ruby:4.0.10-slim
     services:
       postgres:
@@ -60,7 +60,7 @@ jobs:
         run: bundle exec rspec
 
   i18n:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER_LIGHT || 'ubicloud-standard-2' }}
     steps:
       - uses: actions/checkout@v4
       - name: Test the Russian tool
