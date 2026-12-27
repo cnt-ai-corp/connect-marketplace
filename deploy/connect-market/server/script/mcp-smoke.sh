@@ -60,9 +60,10 @@ check() {
 }
 
 check "admin MCP refuses without a token" POST /api/v3/admin/mcp 401 'WWW-Authenticate:.*protected-resource/admin'
-check "store MCP refuses without a token" POST /api/v3/store/mcp 401 'WWW-Authenticate:.*protected-resource/store'
+check "store MCP refuses without a token" POST /api/v3/store/mcp 401 'WWW-Authenticate:.*oauth-protected-resource/api/v3/store/mcp'
 check "seller MCP refuses without a key" POST /api/v3/seller/mcp 401
 check "admin protected-resource metadata" GET /api/v3/oauth/protected-resource/admin 200
+check "store metadata at the address MCP clients are sent to" GET /.well-known/oauth-protected-resource/api/v3/store/mcp 200 '' '"shop"'
 check "store protected-resource metadata lists shop" GET /api/v3/oauth/protected-resource/store 200 '' '"shop"'
 check "authorization server metadata" GET /.well-known/oauth-authorization-server 200
 

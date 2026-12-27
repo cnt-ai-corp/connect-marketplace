@@ -30,6 +30,7 @@ Connect Market runs on Connect Cloud (`https://my.launch.cnt.me`), since 14 Dece
 
 - `market.cnt.me` sends `/api/v3`, `/dashboard`, `/sellers`, `/rails`, `/oauth`, `/.well-known`, `/jobs`, `/assets` and `/up` to Rails, and every other path to the storefront. These are plain prefixes: `/uploads` also goes to Rails. Do not give a storefront page a name that starts with one of them.
 - DNS: bunny.net zone `cnt.me`, A record `market`.
+- The CDN address serves files only. An edge rule on its bunny.net pull zone blocks every path except `/rails/active_storage/` and `/assets/`. Add a new file path to that rule before using it.
 - Health checks are set on the containers, not in this repository. Rails: path `/up`, start period 45 s. Storefront: command `wget -qO /dev/null http://127.0.0.1:3001/favicon.ico`, because `localhost` means IPv6 in that image and the storefront listens on IPv4.
 - The platform copies the database every night and keeps each copy for 14 days. `databases.backup_now` makes one at once.
 
