@@ -47,7 +47,7 @@ A Connect Market feature inside `spree/` or `packages/` is fine, but it is the o
    docker run --rm -v "$PWD:/src" -w /src/deploy/connect-market/server ruby:$(cat deploy/connect-market/server/.ruby-version)-slim \
      sh -c 'apt-get update -qq && apt-get install -y -qq git >/dev/null && bundle lock --add-platform x86_64-linux aarch64-linux'
    ```
-   With no Docker locally, run it on the marketplace server (`ssh marketplace`; see the deploy README). Commit the new `Gemfile.lock`.
+   Commit the new `Gemfile.lock`.
 6. **Check the image builds.** If anything under `spree/`, `packages/`, the lockfiles or `deploy/` changed, build it: `docker build -f deploy/connect-market/Dockerfile .`. Then run `pnpm test:changed` for our own feature code (not for upstream code — upstream's CI covers that).
 7. **Push.** `git push origin main`.
 8. **Switch off new upstream workflows.** Upstream may have added files under `.github/workflows/`. In this fork only `connect-*.yml` may run:
@@ -57,7 +57,7 @@ A Connect Market feature inside `spree/` or `packages/` is fine, but it is the o
      xargs -r -n1 gh workflow disable -R cnt-ai-corp/connect-marketplace
    ```
 9. **Close the drift issue.** Run `gh workflow run connect-upstream-check.yml -R cnt-ai-corp/connect-marketplace`. It closes the issue once `main` has caught up.
-10. **Release, if asked.** A deploy is a GitHub Release with a `market-v*` tag, for example `gh release create market-v2026.12.06 -R cnt-ai-corp/connect-marketplace --target main --generate-notes`. The `Connect Market deploy` workflow builds the image and ships it to market.cnt.me. Watch it with `gh run watch`.
+10. **Release, if asked.** Run `gh workflow run connect-cloud-deploy.yml -R cnt-ai-corp/connect-marketplace --ref main` and watch it with `gh run watch`. A GitHub Release does not deploy.
 
 ## Report
 

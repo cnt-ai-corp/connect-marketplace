@@ -16,7 +16,6 @@ Connect Market is our fork of Spree. It runs at **https://market.cnt.me**:
 
 - `Dockerfile` — one image built from the repository root. It holds the Rails app (`server/`, which runs the Spree gems of this monorepo) and the dashboard and seller panel, built from `packages/`.
 - `cloud/release.py` — makes the Connect Cloud API calls of a release.
-- `compose.yml`, `Caddyfile`, `deploy.sh`, `env.example` — the old server. See "Old server" below.
 
 ## Where it runs
 
@@ -54,9 +53,13 @@ Settings:
 
 A new database password (`databases.reset_password`, or `containers.link` with `url` or `password`) disconnects the app until `CLOUD_DATABASE_URL` is updated and released.
 
-## Old server
+## Workflow runners
 
-RepoCloud VPS `connect-marketplace` (instance 55060) is kept as the way back until the owner decides to remove it. Its Rails and storefront containers are stopped, its PostgreSQL holds the data as of the move, and its Caddy passes every request to Connect Cloud. **Do not start the old app:** its background jobs would run on old data. The workflows `connect-deploy.yml` and `connect-backup.yml` belong to it and are disabled in GitHub.
+Our workflows run on Ubicloud: `ubicloud-standard-4` for specs, image builds and packages, `ubicloud-standard-2` for the rest. If Ubicloud is down, set the repository variables `CI_RUNNER` and `CI_RUNNER_LIGHT` to a Lizard label, for example `lizard-medium-ubuntu-2404`, and delete them afterwards.
+
+## Way back
+
+The old RepoCloud server is gone. If a release is bad, roll the container back in Connect Cloud (`deployments.rollback`). If data is lost, restore the `market` database from a nightly backup: they are kept for 14 days.
 
 ## Upstream
 
@@ -92,4 +95,4 @@ Approving needs a staff role with the `write_oauth_applications` permission. Tok
 
 - The database is copied by Connect Cloud, see "Where it runs". The way back was tested on 14 December 2026: a downloaded copy restored into PostgreSQL 18 matched the live database.
 - Uploaded files are not part of the database copies.
-- `connect-backup.yml` and `backup/` copied the old server's database and are disabled. Copies made before the move stay in the bunny.net zone `connect-market-backups`.
+- Encrypted copies of the old server's database, made before the move, stay in the bunny.net zone `connect-market-backups`.

@@ -21,7 +21,7 @@ Design: `docs/plans/connect-market-platform-integrations.md`. Each task file in 
    - If you believe another file must change, stop and say so in your report. Do not change it.
 2. **Never run git commands that write:** commit, push, add, stash, checkout, reset, restore, rebase, merge, `rm` of tracked files. Other agents work in the same folder at the same time. `git status` and `git diff` are fine.
 3. **Never touch production.**
-   - No ssh except through `deploy/connect-market/server/script/vps-rspec.sh`.
+   - No ssh.
    - No deploys, no `gh release`, no `gh workflow run` unless your task says so.
 4. **Secrets.** Never print, log, write or commit a secret, token or password. Read secrets only from where the task says.
 5. **Brand.** New user-visible text never mentions Spree, "open source", "открытый исходный код", spreecommerce.org or github.com/spree. The brand is **Connect Market**.
@@ -42,12 +42,12 @@ Design: `docs/plans/connect-market-platform-integrations.md`. Each task file in 
 
 ## Running Ruby specs
 
-The local Ruby is too old. Specs run on the VPS with Ruby 4. Pass your task ID in lowercase (for example `t01`) so your run is isolated:
+The local Ruby is too old. Specs run in local Docker with Ruby 4. Pass your task ID in lowercase (for example `t01`) so your run is isolated:
 
 ```bash
 cd <корень репозитория>
-deploy/connect-market/server/script/vps-rspec.sh t01 spec/models/connect_market   # some specs
-deploy/connect-market/server/script/vps-rspec.sh t01                               # all specs
+deploy/connect-market/server/script/local-rspec.sh t01 spec/models/connect_market   # some specs
+deploy/connect-market/server/script/local-rspec.sh t01                               # all specs
 ```
 
 - A run takes 2–5 minutes.
